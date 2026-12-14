@@ -4,15 +4,18 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { type Database } from '@/integrations/supabase/types';
 import { useAppStore } from '@/store/appStore';
+import { usePlants } from '@/hooks/usePlants';
 import { useROTrainsForPlant } from '@/hooks/useROTrains';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { fmtNum } from '@/lib/calculations';
 import { cn } from '@/lib/utils';
 import { deriveTrainStatus, TrainCard } from './index';
 import { loadThresholds, DEFAULT_THRESHOLDS } from '@/features/compliance';
 import { useTrainHourlyGaps, type TrainHourlyGap } from '@/hooks/useTrainHourlyGaps';
-import { Search, X, ShieldAlert, Gauge, LayoutGrid, ChevronDown } from 'lucide-react';
+import { Search, X, ShieldAlert, Gauge, LayoutGrid, ChevronDown, Download } from 'lucide-react';
 import { PlantPicker } from './shared/PlantPicker';
+import { ExportDowntimeDialog } from './components/ExportDowntimeDialog';
 
 // ─── Overview Dashboard ───────────────────────────────────────────────────────
 export function Overview() {
@@ -22,6 +25,9 @@ export function Overview() {
   const [viewMode, setViewMode] = useState<'compact' | 'diagnostics'>('diagnostics');
   const [search, setSearch] = useState('');
   const [showOfflineMobile, setShowOfflineMobile] = useState(false);
+  const [exportDowntimeOpen, setExportDowntimeOpen] = useState(false);
+  const { data: plants } = usePlants();
+  const currentPlantName = plants?.find((p) => p.id === plantId)?.name ?? '';
   const lastSyncedPlantRef = useRef<string | null>(null);
   useEffect(() => {
     if (selectedPlantId === lastSyncedPlantRef.current) return;
@@ -252,6 +258,20 @@ export function Overview() {
             </button>
           )}
         </div>
+
+        {plantId && (trains?.length ?? 0) > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setExportDowntimeOpen(true)}
+            className="h-8 gap-1.5 text-xs shrink-0"
+            title="Download downtime events and missing-hour logs across RO trains"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Export Downtime</span>
+          </Button>
+        )}
       </div>
 
 
@@ -362,6 +382,16 @@ export function Overview() {
           <p className="text-xs font-semibold text-foreground">Select a plant</p>
           <p className="text-3xs text-muted-foreground">Choose a facility from the picker above to load its RO train topology.</p>
         </Card>
+      )}
+
+      {plantId && (
+        <ExportDowntimeDialog
+          open={exportDowntimeOpen}
+          onOpenChange={setExportDowntimeOpen}
+          plantId={plantId}
+          plantName={currentPlantName}
+          trains={trains ?? []}
+        />
       )}
     </div>
   );

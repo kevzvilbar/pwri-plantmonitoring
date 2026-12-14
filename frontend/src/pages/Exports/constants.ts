@@ -51,6 +51,8 @@ export const EXPORT_CATEGORIES: ExportCategory[] = [
       { id: 'pump_readings',            label: 'Pump Readings',          description: 'HPP / booster pump amps, voltage and pressure',          dateCol: 'reading_datetime' },
       { id: 'afm_readings',             label: 'AFM / MMF Readings',     description: 'Backwash meter, ΔP and inlet/outlet pressure per unit',  dateCol: 'reading_datetime' },
       { id: 'cip_logs',                 label: 'CIP Logs',               description: 'Clean-in-place run records per train',                    dateCol: 'start_datetime' },
+      { id: 'train_status_log',         label: 'RO Train Status & Downtime Log', description: 'Offline, maintenance and running status transitions with reasons', dateCol: 'confirmed_at' },
+      { id: 'ro_train_data_gaps',       label: 'RO Train Missing-Hour Reasons',  description: 'Logged operator reasons for missing hourly RO/pre-treatment readings', dateCol: 'gap_start_at' },
     ],
   },
   {

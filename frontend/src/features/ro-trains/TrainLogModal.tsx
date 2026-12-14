@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { usePlants } from '@/hooks/usePlants';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { isOfflineReadingRow } from '@/lib/hourlyReadingGuard';
 import { planStrayReadingShift, type StrayReadingRef, type StrayReadingShift } from '@/lib/trainStatusTimeline';
@@ -55,6 +56,8 @@ interface TrainLogModalProps {
 export function TrainLogModal({ trainId, trainLabel, plantId, onClose, initialTab, highlightId }: TrainLogModalProps) {
   const qc = useQueryClient();
   const { isManager, isDataAnalyst, activeOperator, user } = useAuth();
+  const { data: plants } = usePlants();
+  const plantName = plants?.find((p) => p.id === plantId)?.name ?? '';
   const hasFullAccess = isManager || isDataAnalyst;
   const actorLabel = () =>
     `${activeOperator?.first_name ?? ''} ${activeOperator?.last_name ?? ''}`.trim()
@@ -380,11 +383,16 @@ export function TrainLogModal({ trainId, trainLabel, plantId, onClose, initialTa
     queryFn: async () => {
       const { data, error } = await supabase
         .from('train_status_log')
-        .select('status,reason,confirmed_at')
+        .select('status,reason,confirmed_at,confirmed_by')
         .eq('train_id', trainId)
         .order('confirmed_at', { ascending: true });
       if (error) return [];
-      return (data ?? []).map((r) => ({ status: r.status, reason: r.reason, confirmed_at: r.confirmed_at }));
+      return (data ?? []).map((r) => ({
+        status: r.status,
+        reason: r.reason,
+        confirmed_at: r.confirmed_at,
+        confirmed_by: r.confirmed_by ?? null,
+      }));
     },
     staleTime: 30_000,
   });
@@ -394,7 +402,7 @@ export function TrainLogModal({ trainId, trainLabel, plantId, onClose, initialTa
     queryFn: async () => {
       const { data, error } = await supabase
         .from('ro_train_data_gaps')
-        .select('id,source_table,gap_start_at,reason_category,reason_detail')
+        .select('id,source_table,gap_start_at,reason_category,reason_detail,logged_by')
         .eq('train_id', trainId);
       if (error) return [];
       return data ?? [];
@@ -407,9 +415,9 @@ export function TrainLogModal({ trainId, trainLabel, plantId, onClose, initialTa
   const [highlightJumped, setHighlightJumped] = useState(false);
 
   const actions = useTrainLogActions({
-    trainId, plantId, qc, isManager, activeOperator, hasFullAccess, trainLabel,
+    trainId, plantId, plantName, qc, isManager, activeOperator, hasFullAccess, trainLabel,
     logs, preLogs, statusLogRows, gapReasonRows,
-    dateFrom, untilNextDay,
+    dateFrom, dateTo, untilNextDay,
     gapDialogTarget, setGapDialogTarget, gapDialogBusy, setGapDialogBusy,
     togglingId, setTogglingId,
     replaceReadingId, setReplaceReadingId,
@@ -462,6 +470,8 @@ export function TrainLogModal({ trainId, trainLabel, plantId, onClose, initialTa
             setShowImportRO={setShowImportRO}
             setShowImportPretreat={setShowImportPretreat}
             exportCSV={actions.exportCSV}
+            exportDowntimeCSV={actions.exportDowntimeCSV}
+            exportingDowntime={actions.exportingDowntime}
           />
 
           <TrainLogFilters

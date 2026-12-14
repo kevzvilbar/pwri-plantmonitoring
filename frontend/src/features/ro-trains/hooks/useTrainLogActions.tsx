@@ -6,7 +6,7 @@
  * raw state/queries and passes them in; this hook returns everything the
  * rendered sub-components need.
  */
-import { useMemo, useEffect, type Ref } from 'react';
+import { useMemo, useEffect, useState, type Ref } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { downloadCSVMatrix } from '@/shared/csv';
@@ -23,7 +23,16 @@ import {
   flagConflictingClosedSegments,
   collapseNegligibleSegments,
   type StatusSegment,
+  type TrainStatusRow,
 } from '@/lib/trainStatusTimeline';
+import {
+  buildTrainDowntimeRecords,
+  expandRecordsToHourly,
+  downloadDowntimeCSV,
+  type DowntimeExportGranularity,
+  type GapReasonExportInput,
+  type OfflineReadingExportInput,
+} from '../lib/downtimeExport';
 import {
   detectHourlyGaps,
   mergeGapsForDisplay,
@@ -44,6 +53,7 @@ const PAGE_SIZE = 20;
 export interface TrainLogActionsOptions {
   trainId: string;
   plantId: string;
+  plantName: string;
   qc: ReturnType<typeof useQueryClient>;
   isManager: boolean;
   activeOperator: { id?: string; first_name?: string | null; last_name?: string | null; username?: string | null } | null;
@@ -54,6 +64,7 @@ export interface TrainLogActionsOptions {
   statusLogRows: any[];
   gapReasonRows: any[];
   dateFrom: string | null;
+  dateTo: string | null;
   untilNextDay: string | null;
   gapDialogTarget: { gap: FlaggedGap; sourceTable: 'ro_train_readings' | 'ro_pretreatment_readings' } | null;
   setGapDialogTarget: (v: any) => void;
@@ -92,6 +103,8 @@ export interface TrainLogActionsReturn {
   toggleMeterReplacement: (r: any) => Promise<void>;
   doDeleteReading: () => Promise<void>;
   exportCSV: () => void;
+  exportDowntimeCSV: (granularity: DowntimeExportGranularity) => Promise<void>;
+  exportingDowntime: boolean;
   logsWithMeterFlow: any[];
   roItemsWithBanners: any[];
   preItemsWithBanners: any[];
@@ -108,9 +121,9 @@ export interface TrainLogActionsReturn {
 
 export function useTrainLogActions(options: TrainLogActionsOptions): TrainLogActionsReturn {
   const {
-    trainId, plantId, qc, isManager, activeOperator, hasFullAccess, trainLabel,
+    trainId, plantId, plantName, qc, isManager, activeOperator, hasFullAccess, trainLabel,
     logs, preLogs, statusLogRows, gapReasonRows,
-    dateFrom, untilNextDay,
+    dateFrom, dateTo, untilNextDay,
     gapDialogTarget, setGapDialogTarget, gapDialogBusy, setGapDialogBusy,
     togglingId, setTogglingId, replaceReadingId, setReplaceReadingId,
     editingRoRow, setEditingRoRow, editingPretreatRow, setEditingPretreatRow,
@@ -144,6 +157,87 @@ export function useTrainLogActions(options: TrainLogActionsOptions): TrainLogAct
     ]);
     downloadCSVMatrix(`${trainLabel.replace(/\s+/g, '_')}_log.csv`, headers, rows2);
     toast.success('Log exported');
+  };
+
+  const [exportingDowntime, setExportingDowntime] = useState(false);
+
+  const exportDowntimeCSV = async (granularity: DowntimeExportGranularity) => {
+    setExportingDowntime(true);
+    try {
+      const rangeStart = dateFrom
+        ? new Date(`${dateFrom}T00:00:00`)
+        : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const rangeEnd = untilNextDay
+        ? new Date(`${untilNextDay}T00:00:00`)
+        : new Date();
+
+      const sourceTable = logTab === 'pretreat' ? 'ro_pretreatment_readings' : 'ro_train_readings';
+      const activeRows = (logTab === 'pretreat' ? preLogs : logs) as OfflineReadingExportInput[];
+      const typedStatusRows = statusLogRows as TrainStatusRow[];
+      const typedGapRows = gapReasonRows as GapReasonExportInput[];
+
+      const operatorNames: Record<string, string> = {};
+      for (const r of activeRows) {
+        if (typeof r.recorded_by === 'string' && r.recorded_by && typeof r._operatorName === 'string' && r._operatorName && r._operatorName !== 'Unknown') {
+          operatorNames[r.recorded_by] = r._operatorName;
+        }
+      }
+
+      const missingUids = new Set<string>();
+      for (const s of typedStatusRows) {
+        if (s.confirmed_by && !operatorNames[s.confirmed_by]) missingUids.add(s.confirmed_by);
+      }
+      for (const g of typedGapRows) {
+        if (g.logged_by && !operatorNames[g.logged_by]) missingUids.add(g.logged_by);
+      }
+
+      if (missingUids.size > 0) {
+        try {
+          const { data: profiles } = await supabase
+            .from('user_profiles')
+            .select('id, first_name, last_name, username')
+            .in('id', Array.from(missingUids));
+          for (const p of profiles ?? []) {
+            const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || p.username?.trim() || '';
+            if (name) operatorNames[p.id] = name;
+          }
+        } catch {
+          // Non-fatal: proceed without profile lookup if offline
+        }
+      }
+
+      const eventRecords = buildTrainDowntimeRecords({
+        plantName,
+        trainLabel,
+        statusLogRows: typedStatusRows,
+        readingTimestamps: activeRows.map((r) => r.reading_datetime),
+        offlineCandidateRows: activeRows,
+        gapReasonRows: typedGapRows,
+        rangeStart,
+        rangeEnd,
+        operatorNames,
+        sourceTable,
+      });
+
+      const finalRecords =
+        granularity === 'hourly'
+          ? expandRecordsToHourly(eventRecords, { rangeStart, rangeEnd })
+          : eventRecords;
+
+      if (!finalRecords.length) {
+        toast.info('No downtime events or missing hours in this date range');
+        return;
+      }
+
+      const safeTrain = trainLabel.replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const filename = `${safeTrain}_downtime_${granularity}_${dateFrom ?? 'all'}_to_${dateTo ?? 'now'}.csv`;
+      downloadDowntimeCSV(filename, finalRecords, granularity);
+      toast.success(`Exported ${finalRecords.length} downtime row${finalRecords.length === 1 ? '' : 's'}`);
+    } catch (err) {
+      toast.error(friendlyError(err) ?? 'Failed to export downtime logs');
+    } finally {
+      setExportingDowntime(false);
+    }
   };
 
   const submitGapReason = async (category: string, detail: string) => {
@@ -381,6 +475,8 @@ export function useTrainLogActions(options: TrainLogActionsOptions): TrainLogAct
     toggleMeterReplacement,
     doDeleteReading,
     exportCSV,
+    exportDowntimeCSV,
+    exportingDowntime,
     logsWithMeterFlow,
     roItemsWithBanners,
     preItemsWithBanners,

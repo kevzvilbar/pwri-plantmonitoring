@@ -1,6 +1,6 @@
 {
-  "maxTotalGzipKb": 1198.3,
-  "lastUpdated": "2026-11-12",
+  "maxTotalGzipKb": 1203,
+  "lastUpdated": "2026-12-14",
   "history": [
     {
       "date": "2026-09-06",
@@ -200,6 +200,12 @@
       "maxTotalGzipKb": 1198.3,
       "previous": 1190.4,
       "reason": "Re-baselined to 1198.3 kB with WCAG AA status color tokens and lock stealing mitigation."
+    },
+    {
+      "date": "2026-12-14",
+      "maxTotalGzipKb": 1203,
+      "previous": 1198.3,
+      "reason": "Added downloadable RO train downtime logs (per-event and hour-by-hour CSV export) in TrainLogModal, RO Trains Overview ExportDowntimeDialog, and Data Exports hub."
     }
   ]
 }

@@ -84,7 +84,9 @@ export default defineConfig(({ mode }) => ({
         );
         try {
           fs.writeFileSync(path.resolve(__dirname, "public/version.json"), payload, "utf-8");
-        } catch {}
+        } catch {
+          /* ignore write errors in read-only environments */
+        }
       },
       generateBundle() {
         this.emitFile({
@@ -117,7 +119,9 @@ export default defineConfig(({ mode }) => ({
         );
         try {
           fs.writeFileSync(path.resolve(__dirname, "dist/version.json"), payload, "utf-8");
-        } catch {}
+        } catch {
+          /* ignore write errors in read-only environments */
+        }
       },
       configureServer(server) {
         server.middlewares.use((req, res, next) => {

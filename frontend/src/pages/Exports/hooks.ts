@@ -32,7 +32,7 @@ export function useExportActions(
   const selectCuratedPackage = useCallback((pkgType: 'ops' | 'ro' | 'chem' | 'power') => {
     const pkgMap: Record<string, string[]> = {
       ops: ['daily_plant_summary', 'locator_readings', 'well_readings', 'product_meter_readings'],
-      ro: ['ro_train_readings', 'ro_pretreatment_readings', 'pump_readings', 'afm_readings', 'cip_logs'],
+      ro: ['ro_train_readings', 'ro_pretreatment_readings', 'pump_readings', 'afm_readings', 'cip_logs', 'train_status_log', 'ro_train_data_gaps'],
       chem: ['chemical_dosing_logs', 'chemical_deliveries', 'chemical_inventory', 'chemical_residual_samples'],
       power: ['power_readings', 'electric_bills', 'power_tariffs', 'production_costs'],
     };

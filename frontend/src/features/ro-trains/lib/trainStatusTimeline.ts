@@ -60,6 +60,7 @@ export interface TrainStatusRow {
   status: string;
   confirmed_at: string;
   reason: string | null;
+  confirmed_by?: string | null;
 }
 
 export interface StatusSegment {
@@ -69,6 +70,7 @@ export interface StatusSegment {
   /** ISO timestamp the next row supersedes this one, or null if it's the train's current status (no later row). */
   endAt: string | null;
   reason: string | null;
+  confirmedBy?: string | null;
   /**
    * True when endAt was inferred from a later reading rather than a real
    * train_status_log row — see reconcileOngoingSegmentWithReadings below.
@@ -101,6 +103,7 @@ export function buildStatusTimeline(rows: TrainStatusRow[]): StatusSegment[] {
     startAt: row.confirmed_at,
     endAt: sorted[i + 1]?.confirmed_at ?? null,
     reason: row.reason ?? null,
+    ...(row.confirmed_by !== undefined ? { confirmedBy: row.confirmed_by } : {}),
   }));
 }
 
