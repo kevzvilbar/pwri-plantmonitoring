@@ -52,23 +52,29 @@ describe('MonthlyPeriodBar Component', () => {
   });
 
   it('disables future months in the current year', () => {
-    const handlePeriodChange = vi.fn();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-09-15T12:00:00Z'));
+    try {
+      const handlePeriodChange = vi.fn();
 
-    render(
-      <MonthlyPeriodBar
-        year={2026}
-        selectedMonth="YTD"
-        onPeriodChange={handlePeriodChange}
-        testIdPrefix="test-monthly"
-      />
-    );
+      render(
+        <MonthlyPeriodBar
+          year={2026}
+          selectedMonth="YTD"
+          onPeriodChange={handlePeriodChange}
+          testIdPrefix="test-monthly"
+        />
+      );
 
-    // Month 12 (December 2026) is in the future relative to September 2026
-    const decBtn = screen.getByTestId('test-monthly-pill-12');
-    expect(decBtn).toBeDisabled();
-    fireEvent.click(decBtn);
+      // Month 12 (December 2026) is in the future relative to September 2026
+      const decBtn = screen.getByTestId('test-monthly-pill-12');
+      expect(decBtn).toBeDisabled();
+      fireEvent.click(decBtn);
 
-    expect(handlePeriodChange).not.toHaveBeenCalled();
+      expect(handlePeriodChange).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('triggers onPeriodChange when clicking YTD Full Year', () => {

@@ -70,24 +70,6 @@ export default defineConfig(({ mode }) => ({
     cspHashes(),
     {
       name: "emit-version-json",
-      buildStart() {
-        const payload = JSON.stringify(
-          {
-            version: buildMeta.appVersion,
-            versionCore: buildMeta.versionCore,
-            buildDate: buildMeta.buildDate,
-            commit: buildMeta.shortSha,
-            timestamp: Date.now(),
-          },
-          null,
-          2,
-        );
-        try {
-          fs.writeFileSync(path.resolve(__dirname, "public/version.json"), payload, "utf-8");
-        } catch {
-          /* ignore write errors in read-only environments */
-        }
-      },
       generateBundle() {
         this.emitFile({
           type: "asset",

@@ -1,5 +1,5 @@
 {
-  "maxTotalGzipKb": 1203,
+  "maxTotalGzipKb": 1246,
   "lastUpdated": "2026-12-14",
   "history": [
     {
@@ -206,6 +206,12 @@
       "maxTotalGzipKb": 1203,
       "previous": 1198.3,
       "reason": "Added downloadable RO train downtime logs (per-event and hour-by-hour CSV export) in TrainLogModal, RO Trains Overview ExportDowntimeDialog, and Data Exports hub."
+    },
+    {
+      "date": "2026-12-14",
+      "maxTotalGzipKb": 1246,
+      "previous": 1203,
+      "reason": "Re-baselined to match CI production build (with VITE_SUPABASE_* placeholder env vars, react-router-dom@^7.18.7 security upgrade, and RO downtime export feature)."
     }
   ]
 }
