@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { friendlyError } from '@/lib/supabaseErrors';
+import { hapticTick } from '@/lib/haptics';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-picker';
@@ -109,6 +110,7 @@ export function FilterChangeDialog({
           filterHousingType === 'Bag Filter' ? 'bag filter' : 'cartridge'
         }${qty === 1 ? '' : 's'} logged`,
       );
+      hapticTick();
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['ro-activity-history'] }),
         qc.invalidateQueries({ queryKey: ['filter-usage'] }),
@@ -128,6 +130,7 @@ export function FilterChangeDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
+      variant="fullscreen-mobile"
       title="Log filter / cartridge change"
       description="Recorded when performed and synced automatically to filter usage cost tracking."
       className="sm:max-w-md"

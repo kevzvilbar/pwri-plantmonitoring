@@ -1,61 +1,80 @@
 /**
  * useDraft — auto-saves form state to localStorage and restores it on mount.
  *
- * Usage:
- *   const { draft, setDraft, hasDraft, clearDraft, discardDraft } = useDraft(
- *     `incident-report:${user?.id}`,   // unique key per form + per user
- *     initialFormState,
- *   );
- *
- *   // Use `draft` instead of your local state value.
- *   // Use `setDraft` instead of your local setState.
- *   // After a successful save: call clearDraft() — wipes storage and resets form.
- *   // "Discard" button: call discardDraft() — wipes storage and resets form.
- *   // Show <DraftBanner> when hasDraft === true.
+ * Scoped by `activeOperatorId` by default so shared-phone operators never see
+ * or overwrite each other's unfinished drafts. Pass `{ scopeByOperator: false }`
+ * for rare non-operator forms that should ignore active operator switches.
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { usePlantStore } from '@/store/plantStore';
 
 const STORAGE_PREFIX = 'pwri-draft:';
+
+function readStoredDraft<T extends Record<string, unknown>>(storageKey: string, initial: T): T {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) return { ...initial, ...JSON.parse(raw) } as T;
+  } catch {
+    /* corrupt JSON or storage blocked — fall through */
+  }
+  return initial;
+}
+
+function hasStoredDraft(storageKey: string): boolean {
+  try {
+    return !!localStorage.getItem(storageKey);
+  } catch {
+    return false;
+  }
+}
 
 export function useDraft<T extends Record<string, unknown>>(
   key: string,
   initial: T,
-  options?: { debounceMs?: number },
+  options?: { debounceMs?: number; scopeByOperator?: boolean },
 ) {
-  const storageKey = STORAGE_PREFIX + key;
+  const activeOperatorId = usePlantStore((s) => s.activeOperatorId);
+  const scopeByOperator = options?.scopeByOperator ?? true;
+  const storageKey = scopeByOperator
+    ? `${STORAGE_PREFIX}${activeOperatorId ?? 'self'}:${key}`
+    : `${STORAGE_PREFIX}${key}`;
   const debounceMs = options?.debounceMs ?? 400;
 
   // Capture initial once — avoids stale-closure issues when caller
   // passes an inline object literal that changes reference each render.
   const initialRef = useRef<T>(initial);
-
-  // Seed state from localStorage if a draft exists, otherwise use initial.
-  const [draft, _setDraft] = useState<T>(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) return { ...initialRef.current, ...JSON.parse(raw) } as T;
-    } catch { /* corrupt JSON — fall through */ }
-    return initialRef.current;
-  });
-
-  const [hasDraft, setHasDraft] = useState<boolean>(() => {
-    try { return !!localStorage.getItem(storageKey); } catch { return false; }
-  });
-
-  // Prevent writing on the very first render (we just read from storage).
-  const isMounted = useRef(false);
+  const loadedKeyRef = useRef<string>(storageKey);
+  const skipWriteRef = useRef<boolean>(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [draft, _setDraft] = useState<T>(() => readStoredDraft(storageKey, initialRef.current));
+  const [hasDraft, setHasDraft] = useState<boolean>(() => hasStoredDraft(storageKey));
+
+  // Re-hydrate cleanly whenever the active operator or draft key changes.
   useEffect(() => {
-    if (!isMounted.current) {
-      isMounted.current = true;
+    if (loadedKeyRef.current === storageKey) return;
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    loadedKeyRef.current = storageKey;
+    skipWriteRef.current = true;
+    _setDraft(readStoredDraft(storageKey, initialRef.current));
+    setHasDraft(hasStoredDraft(storageKey));
+  }, [storageKey]);
+
+  // Persist user edits to the currently active storageKey (never on initial load/switch).
+  useEffect(() => {
+    if (skipWriteRef.current) {
+      skipWriteRef.current = false;
       return;
     }
     if (timer.current) clearTimeout(timer.current);
+    const keyToWrite = storageKey;
     timer.current = setTimeout(() => {
       try {
-        localStorage.setItem(storageKey, JSON.stringify(draft));
+        localStorage.setItem(keyToWrite, JSON.stringify(draft));
         setHasDraft(true);
       } catch {
         // Quota exceeded or private-browsing restriction — fail silently.
@@ -65,7 +84,7 @@ export function useDraft<T extends Record<string, unknown>>(
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draft, storageKey, debounceMs]);
 
   /** Drop-in replacement for a regular useState setter. */
   const setDraft = useCallback(
@@ -78,12 +97,20 @@ export function useDraft<T extends Record<string, unknown>>(
 
   /**
    * Call after a successful save.
-   * Removes the stored draft and resets the form.
-   * Optionally pass a custom reset value (e.g. to keep plant_id selected).
+   * Removes the active operator's stored draft and resets the form.
    */
   const clearDraft = useCallback(
     (resetTo?: Partial<T>) => {
-      try { localStorage.removeItem(storageKey); } catch { /* ignore */ }
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
+      skipWriteRef.current = true;
+      try {
+        localStorage.removeItem(storageKey);
+      } catch {
+        /* ignore */
+      }
       setHasDraft(false);
       _setDraft({ ...initialRef.current, ...resetTo });
     },
@@ -91,10 +118,19 @@ export function useDraft<T extends Record<string, unknown>>(
   );
 
   /**
-   * "Discard draft" action — removes storage and resets form to initial.
+   * "Discard draft" action — removes active operator's storage and resets form.
    */
   const discardDraft = useCallback(() => {
-    try { localStorage.removeItem(storageKey); } catch { /* ignore */ }
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    skipWriteRef.current = true;
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      /* ignore */
+    }
     setHasDraft(false);
     _setDraft(initialRef.current);
   }, [storageKey]);

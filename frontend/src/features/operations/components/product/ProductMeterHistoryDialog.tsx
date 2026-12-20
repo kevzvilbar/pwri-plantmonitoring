@@ -312,7 +312,7 @@ export function ProductMeterHistoryDialog({ meter, plantId, onClose }: ProductMe
               </div>
               <div>
                 <Label htmlFor="productsection-field" className="text-xs">{meter.is_derived ? 'Volume (m³)' : 'Reading'}</Label>
-                <Input type="number" step="any" value={editRow.value}
+                <Input type="number" inputMode="decimal" step="any" value={editRow.value}
                   onChange={e => setEditRow({ ...editRow, value: e.target.value })} className="h-8 text-xs" id="productsection-field"/>
               </div>
             </div>

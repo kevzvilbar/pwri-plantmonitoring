@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { friendlyError } from '@/lib/supabaseErrors';
+import { hapticTick } from '@/lib/haptics';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -249,6 +250,7 @@ export function BackwashLogDialog({
       toast.success(
         `${selectedTrain ? getTrainLabel(selectedTrain) : 'RO train'}: backwash logged`,
       );
+      hapticTick();
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['ro-activity-history'] }),
         qc.invalidateQueries({ queryKey: ['ro-prev'] }),
@@ -269,6 +271,7 @@ export function BackwashLogDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
+      variant="fullscreen-mobile"
       title="Log AFM/MMF backwash"
       description="Standalone event log — does not block or duplicate your hourly operational reading."
       className="sm:max-w-lg"

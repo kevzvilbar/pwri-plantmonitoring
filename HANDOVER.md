@@ -139,6 +139,13 @@ All frontend variables are **Vite build-time** (`VITE_*`); changing one requires
     - Added `WORK_NAV_GROUPS` (`Shift · Follow-up · Reference`), `useWorkMode()`, and `useNavGroups('auto')` in `AppSidebar.tsx` and `MobileBottomNav.tsx` (Work-mode bottom bar: `Shift · Hourly · Daily · Alerts · More`; Review mode unchanged). Legacy `BottomNav.tsx` keeps default `'review'` mode.
     - Added lazy-loaded `/shift` route (`MyShiftPage.tsx`, `5.05 kB` gz chunk) backed by low-egress `useMyShiftSummary.ts` (reuses shared `ensureROTrains`/`ensureLocators`/`ensureWells` caches, `useTrainHourlyGaps`, `useMyCorrections`, `useAlertStore`, and `useMutationState` offline queue count).
     - `Dashboard.tsx` redirects Work-mode users to `/shift` unless an explicit `?view=`, `?domain=`, or `?plant=` query parameter is present. Updated `operatorAllowedPaths.ts` and `navTelemetry.ts` (`ROUTE_PATTERNS`).
+12. **WS4 Mobile Entry Flows, Per-Operator Drafts & Fullscreen-Mobile Dialogs:**
+    - Scoped `useDraft` by `activeOperatorId` (`pwri-draft:${activeOperatorId ?? 'self'}:${key}`, opt-out via `{ scopeByOperator: false }`) so shared-phone operators never see or overwrite each other's unfinished drafts; cancels pending debounce timers and re-hydrates cleanly on key/operator switches.
+    - Added Android/reduced-motion-safe `frontend/src/lib/haptics.ts` (`canVibrate`, `hapticTick`, `hapticError`).
+    - Extended `ResponsiveDialog` with `variant?: 'default' | 'fullscreen-mobile'` (`h-[100dvh] max-h-[100dvh] rounded-none border-0 mt-0` on mobile `DrawerContent`; desktop `Dialog` unchanged) and upgraded all 4 on-demand RO activity dialogs (`BackwashLogDialog`, `FilterChangeDialog`, `ShiftQualityDialog`, `TrainPowerDialog`) to `variant="fullscreen-mobile"` with `hapticTick()` on save.
+    - Added non-blocking `HourlyComplianceStrip.tsx` (`role="status"`) inside `PretreatmentAndROLog.tsx` directly above the sticky Save button (live Recovery, Permeate TDS, and Membrane ΔP with deltas vs previous and semantic range badges), reusing the cached `['thresholds', plantId || 'global']` query key and calling `hapticTick()` on save.
+    - Closed remaining `inputMode="decimal"` gaps on direct `<Input type="number">` fields across `NonSolarPowerForm.tsx`, `SolarPowerForm.tsx`, and `ProductMeterHistoryDialog.tsx`.
+    - Added unit tests: `useDraft.test.ts`, `HourlyComplianceStrip.test.tsx`, and `haptics.test.ts`.
 
 ---
 
@@ -188,15 +195,15 @@ node scripts/check-types-sync.mjs
 node scripts/security-audit.mjs
 ```
 
-### Verified Baseline (2026-12-21, WS2 + WS3 Work Mode & My Shift Complete)
+### Verified Baseline (2026-12-21, WS4 Complete)
 - **TypeScript (`tsc --noEmit -p tsconfig.app.json`):** 0 errors (exit 0)
-- **Vitest (`npm.cmd test`):** 223/223 test files passed, 1,625/1,625 tests passed
+- **Vitest (`npm.cmd test`):** 226/226 test files passed, 1,631/1,631 tests passed
 - **ESLint (`check-lint-ceiling.mjs`):** 2,110 warnings, 0 errors — exact match to ceiling `2110`
 - **Theme Contrast (`check-theme-contrast.mjs`):** Passed — nothing below 4.5:1 across all light & dark themes
 - **Arbitrary Font Sizes (`check-arbitrary-font-sizes.mjs`):** Passed — 10 usages, all documented and allowlisted
 - **Types Sync (`check-types-sync.mjs`):** Passed — all 100 tables and 51 migration columns present
-- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,138 files, Edge Function auth guards, RLS migration)
-- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1277.9 kB` gzipped across 149 JS/CSS assets (`MyShift` isolated in its own `5.05 kB` gz chunk; `+6.6 kB` gz cumulative across WS1–WS3)
+- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,140 files, Edge Function auth guards, RLS migration)
+- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1279.0 kB` gzipped across 149 JS/CSS assets (`+1.1 kB` gz vs baseline `1277.9 kB`, within ±2 tolerance)
 
 ---
 

@@ -55,6 +55,7 @@ export function ResponsiveDialog({
   className,
   dismissible = true,
   bodyScroll = true,
+  variant = 'default',
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -68,6 +69,8 @@ export function ResponsiveDialog({
   dismissible?: boolean;
   /** Set false when children manage their own internal scroll region(s). */
   bodyScroll?: boolean;
+  /** Mobile presentation: 'default' bottom sheet or 'fullscreen-mobile' step sheet. */
+  variant?: 'default' | 'fullscreen-mobile';
 }) {
   const isMobile = useIsMobile();
 
@@ -76,7 +79,10 @@ export function ResponsiveDialog({
       <Drawer open={open} onOpenChange={onOpenChange} dismissible={dismissible}>
         <DrawerContent
           className={cn(
-            'max-h-[92dvh] flex flex-col overflow-hidden',
+            variant === 'fullscreen-mobile'
+              ? 'h-[100dvh] max-h-[100dvh] rounded-none border-0 mt-0'
+              : 'max-h-[92dvh]',
+            'flex flex-col overflow-hidden',
             // Bottom safe-area inset keeps the footer clear of the home
             // indicator / gesture bar on notched phones (requires
             // viewport-fit=cover in index.html, added alongside this).

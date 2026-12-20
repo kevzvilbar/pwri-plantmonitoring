@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { friendlyError } from '@/lib/supabaseErrors';
+import { hapticTick } from '@/lib/haptics';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -189,6 +190,7 @@ export function TrainPowerDialog({
       toast.success(
         `${selectedTrain ? getTrainLabel(selectedTrain) : 'RO train'}: power meter saved`,
       );
+      hapticTick();
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['ro-power-period'] }),
         qc.invalidateQueries({ queryKey: ['ro-power-target-today'] }),
@@ -211,6 +213,7 @@ export function TrainPowerDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
+      variant="fullscreen-mobile"
       title="Log daily power meter"
       description="Records the kWh meter reading onto today's latest hourly reading without altering water meters."
       className="sm:max-w-md"

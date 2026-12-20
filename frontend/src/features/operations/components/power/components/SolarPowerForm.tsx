@@ -173,7 +173,7 @@ export function SolarPowerForm({
                     )}
                   </Label>
                   <div className="flex items-center gap-2">
-                    <Input type="number" step="any" value={val}
+                    <Input type="number" inputMode="decimal" step="any" value={val}
                       onChange={e => handleChange(e.target.value)}
                       placeholder={solarInputMode === 'direct' ? 'Daily kWh' : 'Solar reading'}
                       className="border-warn focus-visible:ring-warn"
@@ -280,7 +280,7 @@ export function SolarPowerForm({
                     )}
                   </Label>
                   <div className="flex items-center gap-2">
-                    <Input type="number" step="any" value={val}
+                    <Input type="number" inputMode="decimal" step="any" value={val}
                       onChange={e => handleChange(e.target.value)}
                       placeholder="Grid reading"
                       className="border-info focus-visible:ring-info"
@@ -469,7 +469,7 @@ export function SolarPowerForm({
                   </>
                 ) : (
                   <>
-                    <Input type="number" step="any" value={val}
+                    <Input type="number" inputMode="decimal" step="any" value={val}
                       onChange={e => handleChange(e.target.value)}
                       placeholder="Daily kWh"
                       className="border-warn focus-visible:ring-warn"

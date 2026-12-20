@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { friendlyError } from '@/lib/supabaseErrors';
+import { hapticTick } from '@/lib/haptics';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -158,6 +159,7 @@ export function ShiftQualityDialog({
       toast.success(
         `${selectedTrain ? getTrainLabel(selectedTrain) : 'RO train'}: shift quality saved`,
       );
+      hapticTick();
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['ro-shift-quality'] }),
         qc.invalidateQueries({ queryKey: ['ro-shift-quality-target'] }),
@@ -179,6 +181,7 @@ export function ShiftQualityDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
+      variant="fullscreen-mobile"
       title="Log shift water quality"
       description={`${shift.label} (${shift.timeRange}) — updates quality fields on the latest hourly reading without touching meter totals.`}
       className="sm:max-w-md"

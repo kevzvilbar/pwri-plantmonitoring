@@ -4,7 +4,7 @@ import { resolveBoosters } from './roundSchedule';
 import { useRoundSchedule } from './hooks/useRoundSchedule';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAppStore } from '@/store/appStore';
@@ -30,6 +30,9 @@ import { isWasActuallyRunningReason, WAS_ACTUALLY_RUNNING_REASON } from '@/lib/t
 import { TWO_HOURS_MS } from '@/lib/autoOfflineThreshold';
 import { trainEmFlags } from '@/lib/trainEmMeter';
 import { trainMeterFlags } from '@/lib/trainMeterPresence';
+import { hapticTick } from '@/lib/haptics';
+import { loadThresholds } from '@/features/compliance';
+import { HourlyComplianceStrip } from './components/HourlyComplianceStrip';
 import type { ROActivityKind } from '../activities/activitySummary';
 
 export interface PretreatmentAndROLogProps {
@@ -132,6 +135,12 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
   const [showImport, setShowImport] = useState(false);
   const { addAlerts } = useAppStore();
   const { data: plants } = usePlants();
+  // Shares ['thresholds', scope] cache with ROTrainsPage.tsx (zero extra egress).
+  const { data: thresholds } = useQuery({
+    queryKey: ['thresholds', plantId || 'global'],
+    queryFn: () => loadThresholds(plantId || 'global'),
+    staleTime: 60_000,
+  });
 
   const draft = usePretreatmentFormState(trainId, null);
   const plant = useMemo(() => plants?.find((p) => p.id === plantId), [plants, plantId]);
@@ -338,6 +347,7 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
   } = usePretreatmentActions({
     onSaved: () => {
       draftStarted.current = false;
+      hapticTick();
       if (form.trainOnline) {
         recovery.clear();
         if (mounted.current && progress.next && !wasOffline) {
@@ -574,6 +584,23 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
                 />
               </>}
             </>
+          )}
+
+          {train && !data.isStatusLoading && !isOfflineBlocked && !recovery.available && (
+            <HourlyComplianceStrip
+              recovery={calc.recovery}
+              prevRecovery={
+                previous?.permeate_meter_delta != null &&
+                previous?.feed_meter_delta != null &&
+                previous.feed_meter_delta > 0
+                  ? (previous.permeate_meter_delta / previous.feed_meter_delta) * 100
+                  : null
+              }
+              permeateTds={form.roValues.permeate_tds ? Number(form.roValues.permeate_tds) : null}
+              prevPermeateTds={previous?.permeate_tds ?? null}
+              dp={calc.dp}
+              thresholds={thresholds}
+            />
           )}
 
           {train && !data.isStatusLoading && (!form.trainOnline || isDowntimeResolved) && (
