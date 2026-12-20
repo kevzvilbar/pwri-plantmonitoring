@@ -49,7 +49,7 @@ export function BoosterPumpSection({
     <>
       {(() => {
         const anyPsi = Object.values(boosters).some(b => b.psiMode !== false);
-        const globalPsiMode = Object.keys(boosters).length === 0 ? boosterPrefPsi : anyPsi;
+        const globalPsiMode = boosterConfig?.psiMode ?? (Object.keys(boosters).length === 0 ? boosterPrefPsi : anyPsi);
         const setGlobalMode = (psi: boolean) => {
           if (boosterConfig) return;
           setBoosterPrefPsi(psi);
@@ -217,42 +217,44 @@ export function BoosterPumpSection({
               </Card>
             )}
 
-            <Card className="p-3 space-y-2">
-              <h4 className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">High-Pressure Pump</h4>
-              <div>
-                <Label htmlFor="pretreat-hpp-target-pressure-psi" className="text-xs text-muted-foreground">HPP Target Pressure (psi)</Label>
-                {train?.hpp_target_pressure_psi != null ? (
-                  <>
-                    <Input type="number" step="any" value={hppTarget} readOnly disabled
-                      className="font-mono-num bg-muted/40" id="pretreat-hpp-target-pressure-psi"/>
-                    <p className="text-2xs text-muted-foreground mt-1">
-                      Set in Train Settings — applies to every reading until changed there.
-                    </p>
-                  </>
-                ) : (
-                  <Input type="number" step="any" value={hppTarget} onChange={(e) => setHppTarget(e.target.value)} />
-                )}
-              </div>
+            {(train.num_hp_pumps !== 0 || train.hpp_target_pressure_psi != null) && (
+              <Card className="p-3 space-y-2">
+                <h4 className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">High-Pressure Pump</h4>
+                <div>
+                  <Label htmlFor="pretreat-hpp-target-pressure-psi" className="text-xs text-muted-foreground">HPP Target Pressure (psi)</Label>
+                  {train?.hpp_target_pressure_psi != null ? (
+                    <>
+                      <Input type="number" step="any" value={hppTarget} readOnly disabled
+                        className="font-mono-num bg-muted/40" id="pretreat-hpp-target-pressure-psi"/>
+                      <p className="text-2xs text-muted-foreground mt-1">
+                        Set in Train Settings — applies to every reading until changed there.
+                      </p>
+                    </>
+                  ) : (
+                    <Input type="number" step="any" id="pretreat-hpp-target-pressure-psi" value={hppTarget} onChange={(e) => setHppTarget(e.target.value)} />
+                  )}
+                </div>
 
-              {boosterReasonNeeded && !(train?.hpp_target_pressure_psi != null || hppTarget) && (
-                <PerUnitReasonRow
-                  unitLabel="High-Pressure Pump"
-                  options={HPP_REASON_OPTIONS}
-                  value={hppUnitReason.reason}
-                  customValue={hppUnitReason.custom}
-                  onChange={(val) => setHppUnitReason((prev: { reason: string; custom: string }) => ({
-                    ...prev,
-                    reason: val,
-                    custom: val === 'Other' ? prev.custom : ''
-                  }))}
-                  onCustomChange={(val) => setHppUnitReason((prev: { reason: string; custom: string }) => ({
-                    ...prev,
-                    reason: prev.reason || 'Other',
-                    custom: val
-                  }))}
-                />
-              )}
-            </Card>
+                {boosterReasonNeeded && !(train?.hpp_target_pressure_psi != null || hppTarget) && (
+                  <PerUnitReasonRow
+                    unitLabel="High-Pressure Pump"
+                    options={HPP_REASON_OPTIONS}
+                    value={hppUnitReason.reason}
+                    customValue={hppUnitReason.custom}
+                    onChange={(val) => setHppUnitReason((prev: { reason: string; custom: string }) => ({
+                      ...prev,
+                      reason: val,
+                      custom: val === 'Other' ? prev.custom : ''
+                    }))}
+                    onCustomChange={(val) => setHppUnitReason((prev: { reason: string; custom: string }) => ({
+                      ...prev,
+                      reason: prev.reason || 'Other',
+                      custom: val
+                    }))}
+                  />
+                )}
+              </Card>
+            )}
 
           </>
         );

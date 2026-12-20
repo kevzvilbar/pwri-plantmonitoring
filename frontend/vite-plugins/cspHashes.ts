@@ -20,7 +20,8 @@ export function inlineScriptHashes(html: string): string[] {
   const hashes = new Set<string>();
   const withoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
   for (const match of withoutComments.matchAll(INLINE_SCRIPT)) {
-    const body = match[1];
+    // HTML parsing normalizes CRLF and lone CR before the browser checks CSP.
+    const body = match[1].replace(/\r\n?/g, '\n');
     if (!body.trim()) continue;
     hashes.add(`'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`);
   }

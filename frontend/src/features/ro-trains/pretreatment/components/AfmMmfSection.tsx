@@ -56,7 +56,14 @@ export function AfmMmfSection({
       {isSynchronized && (
         <Card className="p-3 space-y-2">
           <div className="flex items-center gap-2">
-            <Checkbox id="sync-bw" checked={syncBwOn} onCheckedChange={(c) => setSyncBwOn(!!c)} className="shrink-0 h-4 w-4" />
+            <Checkbox id="sync-bw" checked={syncBwOn} onCheckedChange={(c) => {
+              setSyncBwOn(!!c);
+              const previous = prevMeterEndByUnit[1];
+              if (c && !syncMeterStart && previous != null &&
+                Array.from({ length: train.num_afm }, (_, i) => prevMeterEndByUnit[i + 1]).every(end => end === previous)) {
+                setSyncMeterStart(String(previous));
+              }
+            }} className="shrink-0 h-4 w-4" />
             <Label htmlFor="sync-bw" className="text-sm font-semibold cursor-pointer">Train Backwash Performed?</Label>
           </div>
           {syncBwOn && (
@@ -115,7 +122,6 @@ export function AfmMmfSection({
               const dpWarn = afmDp && +afmDp >= 40;
               const bwOngoing = isSynchronized ? syncBwOn : row.bw;
               const prevEnd = prevMeterEndByUnit[u];
-              const meterStartValue = row.meterStart !== '' ? row.meterStart : (prevEnd != null ? String(prevEnd) : '');
               const msVal = isSynchronized ? (row.meterStart || syncMeterStart) : row.meterStart;
               const meVal = isSynchronized ? (row.meterEnd || syncMeterEnd) : row.meterEnd;
               const isUnitComplete = bwOngoing ? !!(msVal && meVal) : !!(row.pressureIn && row.pressureOut);
@@ -125,7 +131,10 @@ export function AfmMmfSection({
                     <div className="text-sm font-medium">AFM/MMF {u}</div>
                     {!isSynchronized && (
                       <div className="flex items-center gap-2">
-                        <Checkbox id={`bw-${u}`} checked={row.bw} onCheckedChange={(c) => setAfmmfField(u, { bw: !!c })} className="shrink-0 h-4 w-4" />
+                        <Checkbox id={`bw-${u}`} checked={row.bw} onCheckedChange={(c) => setAfmmfField(u, {
+                          bw: !!c,
+                          meterStart: row.meterStart || (c && prevEnd != null ? String(prevEnd) : ''),
+                        })} className="shrink-0 h-4 w-4" />
                         <Label htmlFor={`bw-${u}`} className="text-xs cursor-pointer">Backwash On</Label>
                       </div>
                     )}
@@ -166,18 +175,18 @@ export function AfmMmfSection({
                       ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div>
-                            <Label htmlFor="pretreat-meter-reading-start-2" className="text-xs text-muted-foreground">Meter Reading Start</Label>
-                            <Input type="number" step="any" value={meterStartValue}
+                            <Label htmlFor={`pretreat-meter-reading-start-2-u${u}`} className="text-xs text-muted-foreground">Meter Reading Start</Label>
+                            <Input type="number" step="any" value={row.meterStart}
                               onChange={(e) => setAfmmfField(u, { meterStart: e.target.value })}
-                              placeholder={prevEnd != null ? String(prevEnd) : 'From Previous Backwash End'} id="pretreat-meter-reading-start-2"/>
+                              placeholder={prevEnd != null ? String(prevEnd) : 'From Previous Backwash End'} id={`pretreat-meter-reading-start-2-u${u}`}/>
                             {prevEnd != null && (
                               <p className="text-2xs text-muted-foreground mt-0.5">Previous End: {prevEnd} (Editable)</p>
                             )}
                           </div>
                           <div>
-                            <Label htmlFor="pretreat-meter-reading-end-2" className="text-xs text-muted-foreground">Meter Reading End</Label>
+                            <Label htmlFor={`pretreat-meter-reading-end-2-u${u}`} className="text-xs text-muted-foreground">Meter Reading End</Label>
                             <Input type="number" step="any" value={row.meterEnd}
-                              onChange={(e) => setAfmmfField(u, { meterEnd: e.target.value })} id="pretreat-meter-reading-end-2"/>
+                              onChange={(e) => setAfmmfField(u, { meterEnd: e.target.value })} id={`pretreat-meter-reading-end-2-u${u}`}/>
                           </div>
                         </div>
                       )}
@@ -185,14 +194,14 @@ export function AfmMmfSection({
                   ) : (
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <Label htmlFor="pretreat-pressure-in-psi" className="text-xs text-muted-foreground">Pressure In (psi)</Label>
+                        <Label htmlFor={`pretreat-pressure-in-psi-u${u}`} className="text-xs text-muted-foreground">Pressure In (psi)</Label>
                         <Input type="number" step="any" value={row.pressureIn}
-                          onChange={(e) => setAfmmfField(u, { pressureIn: e.target.value })} id="pretreat-pressure-in-psi"/>
+                          onChange={(e) => setAfmmfField(u, { pressureIn: e.target.value })} id={`pretreat-pressure-in-psi-u${u}`}/>
                       </div>
                       <div>
-                        <Label htmlFor="pretreat-pressure-out-psi" className="text-xs text-muted-foreground">Pressure Out (psi)</Label>
+                        <Label htmlFor={`pretreat-pressure-out-psi-u${u}`} className="text-xs text-muted-foreground">Pressure Out (psi)</Label>
                         <Input type="number" step="any" value={row.pressureOut}
-                          onChange={(e) => setAfmmfField(u, { pressureOut: e.target.value })} id="pretreat-pressure-out-psi"/>
+                          onChange={(e) => setAfmmfField(u, { pressureOut: e.target.value })} id={`pretreat-pressure-out-psi-u${u}`}/>
                       </div>
                       <div>
                         <Label htmlFor="pretreat-pressure" className="text-xs text-muted-foreground">ΔPressure</Label>

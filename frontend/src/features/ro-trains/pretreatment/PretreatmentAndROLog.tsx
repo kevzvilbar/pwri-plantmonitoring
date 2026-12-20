@@ -1,3 +1,4 @@
+import { resolveBoosters } from './roundSchedule';
 import { useRoundSchedule } from './hooks/useRoundSchedule';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -115,11 +116,11 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
   const { addAlerts } = useAppStore();
   const { data: plants } = usePlants();
 
-  const form = usePretreatmentFormState(trainId, null);
+  const draft = usePretreatmentFormState(trainId, null);
   const plant = useMemo(() => plants?.find((p) => p.id === plantId), [plants, plantId]);
   const isSynchronized = (plant as any)?.backwash_mode === 'synchronized';
 
-  const data = usePretreatmentData(plantId, trainId, form.roValues, isSynchronized);
+  const data = usePretreatmentData(plantId, trainId, draft.roValues, dt);
   const { train, meterCfg, siblingTrains, latestStatusLog } = data;
 
   const meterFlags = trainMeterFlags(train);
@@ -144,10 +145,16 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
     const raw = train?.booster_pump_targets as any;
     if (!raw || typeof raw !== 'object') return null;
     return {
-      psiMode: raw.psi_mode === true,
+      psiMode: raw.psi_mode !== false,
       targets: (raw.targets && typeof raw.targets === 'object') ? raw.targets : {},
     };
   }, [train?.booster_pump_targets]);
+
+  // Keep the configured targets in sync across display, validation and saving.
+  const form = {
+    ...draft,
+    boosters: resolveBoosters(draft.boosters, train?.num_booster_pumps ?? 0, boosterConfig),
+  };
 
   const sharedPowerGroup: string | null = (train as any)?.shared_power_meter_group ?? null;
   const isSharedPowerMeter = !!sharedPowerGroup;

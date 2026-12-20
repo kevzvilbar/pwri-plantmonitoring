@@ -11,6 +11,12 @@ const page = (extra = '') => `<html><head>
 </head></html>`;
 
 describe('cspHashes', () => {
+  it('matches the browser script text on Windows and Unix checkouts', () => {
+    const expected = sha('\nvar a = 1;\nvar b = 2;\n');
+    expect(inlineScriptHashes('<script>\r\nvar a = 1;\rvar b = 2;\r\n</script>')).toEqual([expected]);
+    expect(inlineScriptHashes('<script>\nvar a = 1;\nvar b = 2;\n</script>')).toEqual([expected]);
+  });
+
   it('hashes inline scripts only, ignoring src scripts', () => {
     expect(inlineScriptHashes(page())).toEqual([sha('var a = 1;'), sha('var b = 2;')]);
   });

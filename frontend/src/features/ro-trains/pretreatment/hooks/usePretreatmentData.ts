@@ -1,3 +1,4 @@
+import { previousBackwashEnds } from '../roundSchedule';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { usePlantMeterConfig } from '@/features/plants/shared';
@@ -38,7 +39,7 @@ export function usePretreatmentData(
   plantId: string,
   trainId: string,
   roValues: Record<string, string>,
-  isSynchronized: boolean,
+  dt: string,
 ) {
   const { config: meterCfg, isLoading: configLoading } = usePlantMeterConfig(plantId);
 
@@ -180,23 +181,23 @@ export function usePretreatmentData(
   const avgPermFlowRate = avgRates.permeate;
   const avgRejFlowRate = avgRates.reject;
 
-  // Previous meter end by unit (for AFM/MMF)
-  const { data: prevUnitReadings } = useQuery({
-    queryKey: ['ro-prev', trainId, 'units'],
-    enabled: !!trainId && isSynchronized,
+  const readingTime = new Date(dt);
+  const { data: prevMeterEndByUnit = {} } = useQuery({
+    queryKey: ['ro-prev', trainId, 'units', dt],
+    enabled: !!trainId && train?.num_afm > 0 && Number.isFinite(readingTime.getTime()),
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('ro_pretreatment_readings' as any)
-        .select('afm_meter_end_by_unit')
+        .from('ro_pretreatment_readings')
+        .select('mmf_readings')
         .eq('train_id', trainId)
+        .lt('reading_datetime', readingTime.toISOString())
+        .not('mmf_readings', 'eq', '[]')
         .order('reading_datetime', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .limit(100);
       if (error) throw error;
-      return data as any;
+      return previousBackwashEnds(data);
     },
   });
-  const prevMeterEndByUnit = prevUnitReadings?.afm_meter_end_by_unit ?? {};
 
   // Train status log
   const { data: latestStatusLog } = useQuery({

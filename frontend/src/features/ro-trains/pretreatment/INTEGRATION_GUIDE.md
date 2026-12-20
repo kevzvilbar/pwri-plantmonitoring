@@ -32,7 +32,7 @@ Remove unused imports: `useMemo`, `Input`, `Checkbox`, `Textarea`, `calc`, `ALER
 Replace all individual `useState` calls with:
 ```tsx
 const form = usePretreatmentFormState(trainId, null);
-const data = usePretreatmentData(plantId, trainId, form.roValues, form.syncBwOn);
+const data = usePretreatmentData(plantId, trainId, form.roValues, dt);
 const calc = usePretreatmentCalculations(
   form.roValues, data.prevFeedMeter, data.prevPermMeter, data.prevRejMeter,
   data.prevPowerMeter, data.autoDurationMin, data.avgFeedFlowRate,
