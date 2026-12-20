@@ -23,48 +23,13 @@ import { formatOperatorName } from '@/features/identity/operatorIdentity';
 import { useIdentityGuardStore } from '@/features/identity/identityGuardStore';
 import { getCurrentShift } from '@/lib/shifts';
 import { Lamp } from '@/components/ui/Lamp';
+import { ProgressRing } from '@/components/ui/ProgressRing';
+import { Readout } from '@/components/ui/Readout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NoPlantsAssigned } from '@/components/NoPlantsAssigned';
 import { cn } from '@/lib/utils';
 import { useMyShiftSummary } from '../hooks/useMyShiftSummary';
-
-function ShiftProgressRing({ pct }: { pct: number }) {
-  const clamped = Math.max(0, Math.min(100, pct));
-  const r = 34;
-  const circumference = 2 * Math.PI * r;
-  const offset = circumference - (clamped / 100) * circumference;
-
-  return (
-    <svg
-      viewBox="0 0 80 80"
-      className="h-20 w-20 shrink-0 -rotate-90"
-      role="img"
-      aria-label={`${clamped}% of shift tasks logged`}
-    >
-      <circle
-        cx="40"
-        cy="40"
-        r={r}
-        fill="none"
-        stroke="hsl(var(--muted))"
-        strokeWidth="7"
-      />
-      <circle
-        cx="40"
-        cy="40"
-        r={r}
-        fill="none"
-        stroke={clamped === 100 ? 'hsl(var(--ok))' : 'hsl(var(--primary))'}
-        strokeWidth="7"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={offset}
-        className="transition-[stroke-dashoffset] duration-300"
-      />
-    </svg>
-  );
-}
 
 export default function MyShiftPage() {
   const navigate = useNavigate();
@@ -217,76 +182,92 @@ export default function MyShiftPage() {
           </Button>
         </section>
       ) : (
-        <section
-          aria-label="Shift progress"
-          className="rounded-lg border border-border bg-card p-4 sm:p-5 space-y-4"
-        >
-          <div className="flex items-center gap-4">
-            <ShiftProgressRing pct={summary.progress.pct} />
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Logged this shift · {plantTitle}
-              </p>
-              <p className="text-3xl font-bold tracking-tight text-foreground tabular-nums leading-none">
-                {summary.progress.completed} / {summary.progress.total}
-              </p>
-              {summary.progress.nextDue ? (
-                <p className="text-sm font-medium text-foreground truncate pt-1">
-                  Next due: <span className="text-primary">{summary.progress.nextDue.label}</span>
-                </p>
-              ) : (
-                <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ok-text pt-1">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>All caught up for this shift</span>
-                </p>
-              )}
-            </div>
-          </div>
-
-          <Link
-            to={logNowRoute}
-            data-testid="my-shift-log-now"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+        <div className="rounded-2xl border border-border/80 bg-muted/25 p-1 shadow-card">
+          <section
+            aria-label="Shift progress"
+            className="relative overflow-hidden rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4 hero-arrival"
           >
-            <span>{summary.progress.nextDue ? 'Log now' : 'Open hourly log'}</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
+            <div className="flex items-center gap-4">
+              <ProgressRing
+                value={summary.progress.pct}
+                tone={summary.progress.pct === 100 ? 'ok' : 'primary'}
+                ariaLabel={`${summary.progress.pct}% of shift tasks logged`}
+              />
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Logged this shift · {plantTitle}
+                </p>
+                <Readout
+                  value={`${summary.progress.completed} / ${summary.progress.total}`}
+                  size="hero"
+                  glow
+                  className="block font-bold text-foreground leading-none"
+                />
+                {summary.progress.nextDue ? (
+                  <p className="text-sm font-medium text-foreground truncate pt-1">
+                    Next due: <span className="text-primary">{summary.progress.nextDue.label}</span>
+                  </p>
+                ) : (
+                  <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ok-text pt-1">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>All caught up for this shift</span>
+                  </p>
+                )}
+              </div>
+            </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <Link
-              to="/ro-trains?tab=pretreat-ro"
-              className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
+              to={logNowRoute}
+              data-testid="my-shift-log-now"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              Hourly RO
+              <span>{summary.progress.nextDue ? 'Log now' : 'Open hourly log'}</span>
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
-            <Link
-              to="/operations"
-              className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
-            >
-              Daily Walk-List
-            </Link>
-            <Link
-              to="/ro-trains?tab=activities"
-              className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
-            >
-              When Necessary
-            </Link>
-            <Link
-              to="/ro-trains?tab=shift"
-              className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
-            >
-              Shift Ledger
-            </Link>
-          </div>
-        </section>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <Link
+                to="/ro-trains?tab=pretreat-ro"
+                className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
+              >
+                Hourly RO
+              </Link>
+              <Link
+                to="/operations"
+                className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
+              >
+                Daily Walk-List
+              </Link>
+              <Link
+                to="/ro-trains?tab=activities"
+                className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
+              >
+                When Necessary
+              </Link>
+              <Link
+                to="/ro-trains?tab=shift"
+                className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
+              >
+                Shift Ledger
+              </Link>
+            </div>
+          </section>
+        </div>
       )}
 
       {/* Actionable Follow-up Rows */}
-      <section aria-label="Follow-up items" className="rounded-lg border border-border bg-card divide-y divide-border">
+      <section aria-label="Follow-up items" className="rounded-lg border border-border bg-card divide-y divide-border overflow-hidden">
         <button
           type="button"
           onClick={handleOpenTopAlert}
-          className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted cursor-pointer"
+          className={cn(
+            'flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted cursor-pointer',
+            criticalAlerts > 0
+              ? 'edge-light-rose'
+              : scopedAlerts.length > 0
+                ? 'edge-light-amber'
+                : 'edge-light-emerald',
+          )}
         >
           <span className="flex items-center gap-3 min-w-0">
             <Lamp
@@ -313,7 +294,7 @@ export default function MyShiftPage() {
         {summary.hourlyGaps.length > 0 && (
           <Link
             to={`/ro-trains?tab=overview&log=1&plant=${encodeURIComponent(summary.hourlyGaps[0].plant_id)}&train=${encodeURIComponent(summary.hourlyGaps[0].train_id)}`}
-            className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted"
+            className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted edge-light-amber"
           >
             <span className="flex items-center gap-3 min-w-0">
               <Lamp tone="warn" size={8} />
@@ -328,7 +309,7 @@ export default function MyShiftPage() {
 
         <Link
           to="/my-corrections"
-          className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted"
+          className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted edge-light-slate"
         >
           <span className="flex items-center gap-3 min-w-0">
             <SquarePen className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
@@ -348,7 +329,7 @@ export default function MyShiftPage() {
 
         <Link
           to="/maintenance"
-          className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted"
+          className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted edge-light-slate"
         >
           <span className="flex items-center gap-3 min-w-0">
             <Wrench className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />

@@ -1,6 +1,6 @@
 {
-  "maxTotalGzipKb": 1277.9,
-  "lastUpdated": "2026-12-21",
+  "maxTotalGzipKb": 1280.1,
+  "lastUpdated": "2026-12-20",
   "history": [
     {
       "date": "2026-09-06",
@@ -242,6 +242,12 @@
       "maxTotalGzipKb": 1277.9,
       "previous": 1271.3,
       "reason": "WS1 + WS2 + WS3 Shared-Phone Identity, Work-Mode Nav & My Shift Home (/shift): added WhoIsLoggingSheet, OperatorChip, IdleIdentityBanner, operatorIdentity/identityGuardStore, permission-derived isWorkMode() & Work-mode navConfig/MobileBottomNav, and lazy-loaded MyShiftPage (/shift, isolated 5.05 kB gz chunk) with low-egress useMyShiftSummary aggregator (+6.6 kB gz cumulative across WS1-WS3, zero new dependencies). Measured with CI placeholder VITE_SUPABASE_* env vars across 149 JS/CSS assets."
+    },
+    {
+      "date": "2026-12-20",
+      "maxTotalGzipKb": 1280.1,
+      "previous": 1277.9,
+      "reason": "WS4 + WS5 + WS6 Mobile Entry Flows, Premium Design Kit & Review-Mode Polish: added per-operator useDraft isolation, haptics.ts, HourlyComplianceStrip, shared ProgressRing & Readout primitives, double-bezel MyShift hero with edge-lights, fullscreen-mobile ChecklistDialog, dark-mode canvas-tinted shadows, and semantic token cleanup across Signal, StatusPill, InstrumentTile, StatCard, PlantPulseHero, TrendChartWrappers, and ChlorineResidualChart (+2.2 kB gz cumulative across WS4-WS6, zero new dependencies, main index chunk unchanged at 144.4 kB gz). Measured with CI placeholder VITE_SUPABASE_* env vars across 151 JS/CSS assets."
     }
   ]
 }

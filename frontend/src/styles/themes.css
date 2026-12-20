@@ -463,10 +463,10 @@
     --sidebar-primary-foreground: 220 25% 6%;
     --sidebar-ring:        189 80% 50%;
 
-    /* ── Ambient Downward Shadows (Preserved depth on near-black canvas) ── */
-    --shadow-card:  0 1px 3px 0 rgba(0, 0, 0, 0.35), 0 1px 2px -1px rgba(0, 0, 0, 0.35);
-    --shadow-elev:  0 10px 25px -5px rgba(0, 0, 0, 0.5);
-    --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.75);
+    /* ── Ambient Downward Shadows (Canvas-hue-tinted depth on near-black surface) ── */
+    --shadow-card:  0 1px 3px 0 hsl(210 50% 3% / 0.45), inset 0 1px 0 0 hsl(210 25% 95% / 0.04);
+    --shadow-elev:  0 10px 25px -5px hsl(210 50% 3% / 0.6), 0 0 0 1px hsl(210 25% 95% / 0.04);
+    --shadow-modal: 0 24px 48px -12px hsl(210 55% 2% / 0.8), 0 0 0 1px hsl(210 25% 95% / 0.06);
 
     /* ── Digital readout ── */
     --display:        220 14% 6%;

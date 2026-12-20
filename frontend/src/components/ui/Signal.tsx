@@ -58,15 +58,15 @@ const TONE_MAPPING: Record<string, {
     lampTone: 'danger',
     edgeLightClass: 'edge-light-rose',
     defaultTier: 'CRITICAL',
-    chipClass: 'bg-danger/15 text-danger border-danger/30',
-    titleClass: 'text-danger',
+    chipClass: 'bg-danger/15 text-danger-text border-danger/30',
+    titleClass: 'text-danger-text',
     bgClass: 'bg-card border-border/80 hover:border-danger/40',
   },
   warning: {
     lampTone: 'warn',
     edgeLightClass: 'edge-light-amber',
     defaultTier: 'WARNING',
-    chipClass: 'bg-warn/15 text-amber-500 dark:text-amber-400 border-warn/30',
+    chipClass: 'bg-warn/15 text-warn-text border-warn/30',
     titleClass: 'text-foreground',
     bgClass: 'bg-card border-border/80 hover:border-warn/40',
   },
@@ -74,7 +74,7 @@ const TONE_MAPPING: Record<string, {
     lampTone: 'info',
     edgeLightClass: 'edge-light-sky',
     defaultTier: 'INFO',
-    chipClass: 'bg-info/15 text-info border-info/30',
+    chipClass: 'bg-info/15 text-info-text border-info/30',
     titleClass: 'text-foreground',
     bgClass: 'bg-card border-border/80 hover:border-primary/40',
   },
@@ -82,7 +82,7 @@ const TONE_MAPPING: Record<string, {
     lampTone: 'good',
     edgeLightClass: 'edge-light-teal',
     defaultTier: 'NORMAL',
-    chipClass: 'bg-accent/15 text-accent border-accent/30',
+    chipClass: 'bg-accent/15 text-ok-text border-accent/30',
     titleClass: 'text-foreground',
     bgClass: 'bg-card border-border/80 hover:border-accent/40',
   },
@@ -376,9 +376,9 @@ export function Signal({
                     {onResolve && (
                       <DropdownMenuItem
                         onClick={onResolve}
-                        className="text-xs flex items-center gap-2 cursor-pointer py-1.5 text-success hover:text-success hover:bg-success/10"
+                        className="text-xs flex items-center gap-2 cursor-pointer py-1.5 text-ok-text hover:text-ok-text hover:bg-ok-soft/40"
                       >
-                        <CheckCheck className="h-3.5 w-3.5 text-success" />
+                        <CheckCheck className="h-3.5 w-3.5 text-ok-text" />
                         <span>Resolve</span>
                       </DropdownMenuItem>
                     )}
@@ -457,7 +457,7 @@ export function Signal({
                     onResolve();
                   }}
                   aria-label="Quick resolve alert"
-                  className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-success/10 hover:bg-success/20 text-success border border-success/25 font-semibold transition-colors cursor-pointer"
+                  className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ok-soft/40 hover:bg-ok-soft/70 text-ok-text border border-ok/30 font-semibold transition-colors cursor-pointer"
                 >
                   <CheckCheck className="h-3 w-3" />
                   <span>Done</span>

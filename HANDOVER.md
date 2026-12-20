@@ -146,6 +146,13 @@ All frontend variables are **Vite build-time** (`VITE_*`); changing one requires
     - Added non-blocking `HourlyComplianceStrip.tsx` (`role="status"`) inside `PretreatmentAndROLog.tsx` directly above the sticky Save button (live Recovery, Permeate TDS, and Membrane ΔP with deltas vs previous and semantic range badges), reusing the cached `['thresholds', plantId || 'global']` query key and calling `hapticTick()` on save.
     - Closed remaining `inputMode="decimal"` gaps on direct `<Input type="number">` fields across `NonSolarPowerForm.tsx`, `SolarPowerForm.tsx`, and `ProductMeterHistoryDialog.tsx`.
     - Added unit tests: `useDraft.test.ts`, `HourlyComplianceStrip.test.tsx`, and `haptics.test.ts`.
+13. **WS5 + WS6 Premium Design Kit & Review-Mode Polish:**
+    - Added shared `components/ui/ProgressRing.tsx` (clamped `0..100`, semantic CSS var stroke, accessible `role="img"`) and `components/ui/Readout.tsx` (`font-numeral tabular-nums`, dark-mode-only `dark:readout-glow`, opt-in `animate-value-tick` on updates) with unit tests (`ProgressRing.test.tsx`, `Readout.test.tsx`).
+    - Upgraded `MyShiftPage.tsx` primary Shift Progress card to a double-bezel instrument hero using `ProgressRing`, `Readout`, and `hero-arrival`, with semantic left edge-lights (`edge-light-rose`, `edge-light-amber`, `edge-light-emerald`, `edge-light-slate`) across Follow-up rows.
+    - Upgraded `ChecklistDialog.tsx` (`PmsCalendar`) to `variant="fullscreen-mobile"` with `hapticTick()` on save.
+    - Re-tinted `.dark` shadows in `styles/themes.css` to the anthracite canvas hue (`hsl(210 50% 3% / ...)` + subtle top-edge inner highlight).
+    - Replaced raw palette classes and the non-existent `text-success` / `bg-success` tokens with WCAG AA semantic tokens across `dashboard/types.ts`, `InstrumentTile.tsx`, `ui/Signal.tsx`, `StatusPill.tsx`, `StatCard.tsx` (`TrendBadge`), and `ChlorineResidualChart.tsx` (all 15 raw-color sites mapped while preserving series hex colors & test IDs).
+    - Polished `PlantPulseHero.tsx` (`hero-arrival`, `Readout`, compact `Lamp` fleet indicators, `text-danger-text`) and `TrendChartWrappers.tsx` (`text-xs` / `min-h-8` mobile chart banner, `Lamp` in `TrendModal`).
 
 ---
 
@@ -168,7 +175,7 @@ All frontend variables are **Vite build-time** (`VITE_*`); changing one requires
 6. **Security & CSV Formula Neutralization:**
    - Use `shared/csv.ts` for all CSV exports (CWE-1236 protection).
 7. **CI Quality Ratchets:**
-   - `frontend/lint-ceiling.json` (`maxWarnings: 2113`, **0 errors**, **0 `react-refresh`**, **0 `jsx-a11y`**, **0 `react-hooks`** warnings). Never raise it casually.
+   - `frontend/lint-ceiling.json` (`maxWarnings: 2110`, **0 errors**, **0 `react-refresh`**, **0 `jsx-a11y`**, **0 `react-hooks`** warnings). Never raise it casually.
    - `frontend/bundle-size.json` **must be measured with CI placeholder env vars** (`VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY`); bare local builds tree-shake `<App />` and give misleading numbers.
    - `check-theme-contrast.mjs` enforces WCAG AA across all themes; `check-arbitrary-font-sizes.mjs` forbids undocumented `text-[Npx]`.
 
@@ -195,15 +202,15 @@ node scripts/check-types-sync.mjs
 node scripts/security-audit.mjs
 ```
 
-### Verified Baseline (2026-12-21, WS4 Complete)
+### Verified Baseline (2026-12-21, WS5 + WS6 Complete)
 - **TypeScript (`tsc --noEmit -p tsconfig.app.json`):** 0 errors (exit 0)
-- **Vitest (`npm.cmd test`):** 226/226 test files passed, 1,631/1,631 tests passed
+- **Vitest (`npm.cmd test`):** 228/228 test files passed, 1,637/1,637 tests passed
 - **ESLint (`check-lint-ceiling.mjs`):** 2,110 warnings, 0 errors — exact match to ceiling `2110`
 - **Theme Contrast (`check-theme-contrast.mjs`):** Passed — nothing below 4.5:1 across all light & dark themes
 - **Arbitrary Font Sizes (`check-arbitrary-font-sizes.mjs`):** Passed — 10 usages, all documented and allowlisted
 - **Types Sync (`check-types-sync.mjs`):** Passed — all 100 tables and 51 migration columns present
-- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,140 files, Edge Function auth guards, RLS migration)
-- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1279.0 kB` gzipped across 149 JS/CSS assets (`+1.1 kB` gz vs baseline `1277.9 kB`, within ±2 tolerance)
+- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,142 files, Edge Function auth guards, RLS migration)
+- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1280.1 kB` gzipped across 151 JS/CSS assets (`+2.2 kB` gz cumulative across WS4–WS6 vs prior `1277.9 kB` baseline; re-baselined in `bundle-size.json`, main `index` chunk unchanged at `144.4 kB` gz)
 
 ---
 

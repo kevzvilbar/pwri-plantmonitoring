@@ -68,12 +68,12 @@ const HALF_DAY_MS = 43_200_000;
 type ViewMode = 'daily' | 'readings';
 
 const STATUS_TONE: Record<string, { text: string; border: string; bg: string }> = {
-  in_range: { text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500/40', bg: 'bg-emerald-500/10' },
-  below_min: { text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-500/40', bg: 'bg-amber-500/10' },
-  above_max: { text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500/40', bg: 'bg-rose-500/10' },
-  suspect: { text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500/40', bg: 'bg-rose-500/10' },
+  in_range: { text: 'text-ok-text', border: 'border-ok/40', bg: 'bg-ok-soft/35' },
+  below_min: { text: 'text-warn-text', border: 'border-warn/40', bg: 'bg-warn-soft/35' },
+  above_max: { text: 'text-danger-text', border: 'border-danger/40', bg: 'bg-danger-soft/35' },
+  suspect: { text: 'text-danger-text', border: 'border-danger/40', bg: 'bg-danger-soft/35' },
   // Effectively no residual (<= NO_RESIDUAL_MG_L): worse than a plain low reading, so it gets the alarm colour.
-  critical_low: { text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-500/60', bg: 'bg-rose-500/15' },
+  critical_low: { text: 'text-danger-text', border: 'border-danger/60', bg: 'bg-danger-soft/50' },
   missing: { text: 'text-muted-foreground', border: 'border-border/60', bg: 'bg-muted/30' },
 };
 
@@ -507,14 +507,14 @@ export function ChlorineResidualChart({
 
   const statusBadge = (status: ReturnType<typeof classifyChlorineReading>, verified: boolean) => {
     if (status === 'below_min')
-      return <Badge variant="outline" className="text-2xs px-1 py-0 border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10">Below 0.3</Badge>;
+      return <Badge variant="outline" className="text-2xs px-1 py-0 border-warn/40 text-warn-text bg-warn-soft/35">Below 0.3</Badge>;
     if (status === 'above_max')
-      return <Badge variant="outline" className="text-2xs px-1 py-0 border-rose-500/40 text-rose-600 dark:text-rose-400 bg-rose-500/10">Above 1.5</Badge>;
+      return <Badge variant="outline" className="text-2xs px-1 py-0 border-danger/40 text-danger-text bg-danger-soft/35">Above 1.5</Badge>;
     if (status === 'suspect')
       return verified
-        ? <Badge variant="outline" className="text-2xs px-1 py-0 border-rose-500/40 text-rose-600 dark:text-rose-400 bg-rose-500/10">Above 1.5 (verified)</Badge>
-        : <Badge variant="destructive" className="text-2xs px-1 py-0 bg-red-600 text-white">Suspect (&gt;3.0)</Badge>;
-    return <Badge variant="outline" className="text-2xs px-1 py-0 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10">In Range</Badge>;
+        ? <Badge variant="outline" className="text-2xs px-1 py-0 border-danger/40 text-danger-text bg-danger-soft/35">Above 1.5 (verified)</Badge>
+        : <Badge variant="destructive" className="text-2xs px-1 py-0 bg-danger text-danger-foreground">Suspect (&gt;3.0)</Badge>;
+    return <Badge variant="outline" className="text-2xs px-1 py-0 border-ok/40 text-ok-text bg-ok-soft/35">In Range</Badge>;
   };
 
   const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
@@ -537,7 +537,7 @@ export function ChlorineResidualChart({
       <div style={INSTRUMENT_TOOLTIP_STYLE} className="p-3 min-w-[220px] max-w-[320px] space-y-2 text-xs">
         <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1.5 font-medium text-foreground">
           <div className="flex items-center gap-1.5">
-            <FlaskConical className="h-3.5 w-3.5 text-emerald-500" />
+            <FlaskConical className="h-3.5 w-3.5 text-ok-text" />
             <span>Chlorine Residual</span>
           </div>
           <span className="text-2xs text-muted-foreground font-mono">{row?.ts != null ? fmtFull(row.ts) : ''}</span>
@@ -587,7 +587,7 @@ export function ChlorineResidualChart({
                   handleOpenSuspectReview(pt);
                 }}
                 data-testid="tooltip-correct-suspect-btn"
-                className="w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded bg-red-500/15 border border-red-500/30 text-2xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/25 transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded bg-danger-soft/50 border border-danger/30 text-2xs font-semibold text-danger-text hover:bg-danger-soft/80 transition-colors cursor-pointer"
               >
                 <Edit3 className="h-2.5 w-2.5" /> Flag / Correct Outlier
               </button>
@@ -622,7 +622,7 @@ export function ChlorineResidualChart({
           <div className="text-2xs text-muted-foreground">
             Range {Number(row._min).toFixed(2)}–{Number(row._max).toFixed(2)}
             {Number(row._below) + Number(row._above) > 0 && (
-              <span className="text-amber-600 dark:text-amber-400 font-semibold">
+              <span className="text-warn-text font-semibold">
                 {' '}· {Number(row._below)} below, {Number(row._above)} above limits
               </span>
             )}
@@ -647,7 +647,7 @@ export function ChlorineResidualChart({
       {/* Top Header & Sensitivity Mode Switch */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-1">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <div className="p-1.5 rounded-lg bg-ok-soft/35 text-ok-text">
             <FlaskConical className="h-4 w-4" />
           </div>
           <div>
@@ -735,13 +735,13 @@ export function ChlorineResidualChart({
                 </span>
                 <span className="text-xs text-muted-foreground">{CHLORINE_CONFIG.unit}</span>
                 {lv != null && (st === 'critical_low'
-                  ? <Badge variant="destructive" className="text-2xs px-1 py-0 bg-red-600 text-white">No residual</Badge>
+                  ? <Badge variant="destructive" className="text-2xs px-1 py-0 bg-danger text-danger-foreground">No residual</Badge>
                   : statusBadge(st as ReturnType<typeof classifyChlorineReading>, false))}
               </div>
               {/* A daily mean can sit in range while individual readings are not. Say so. */}
               {lv != null && activeOut > 0 && (
                 <div
-                  className="mt-1 inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-2xs font-medium text-amber-700 dark:text-amber-300"
+                  className="mt-1 inline-flex items-center gap-1 rounded border border-warn/40 bg-warn-soft/35 px-1.5 py-0.5 text-2xs font-medium text-warn-text"
                   data-testid="daily-avg-out-of-range"
                 >
                   <AlertTriangle className="h-2.5 w-2.5" aria-hidden />
@@ -768,7 +768,7 @@ export function ChlorineResidualChart({
                 {inBand}/{daysWithData} days in range
               </div>
               {noResidualReadings > 0 && periodAvgExcl != null && (
-                <div className="text-xs text-rose-600 dark:text-rose-400 mt-0.5" data-testid="period-avg-excl-no-residual">
+                <div className="text-xs text-danger-text mt-0.5" data-testid="period-avg-excl-no-residual">
                   {periodAvgExcl.toFixed(2)} excl. {noResidualReadings} no-residual reading{noResidualReadings > 1 ? 's' : ''}
                 </div>
               )}
@@ -815,7 +815,7 @@ export function ChlorineResidualChart({
                     </div>
                     {d.overall != null && d.min != null && d.max != null && (
                       <div
-                        className={`text-3xs font-mono leading-tight ${hiddenExcursion ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-muted-foreground'}`}
+                        className={`text-3xs font-mono leading-tight ${hiddenExcursion ? 'text-warn-text font-semibold' : 'text-muted-foreground'}`}
                         data-testid={`daily-chip-range-${d.dateKey}`}
                       >
                         {d.min.toFixed(1)}–{d.max.toFixed(1)}{hiddenExcursion ? ' !' : ''}
@@ -863,12 +863,12 @@ export function ChlorineResidualChart({
                   <div className="relative h-5">
                     <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-muted" />
                     <div
-                      className="absolute top-1/2 h-3 -translate-y-1/2 rounded-sm bg-emerald-500/25 border-x border-emerald-500/60"
+                      className="absolute top-1/2 h-3 -translate-y-1/2 rounded-sm bg-ok/25 border-x border-ok/60"
                       style={{ left: `${barPct(CHLORINE_CONFIG.min_limit)}%`, width: `${barPct(CHLORINE_CONFIG.max_limit) - barPct(CHLORINE_CONFIG.min_limit)}%` }}
                     />
                     <div
                       className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background ${
-                        tone === 'in_range' ? 'bg-emerald-500 h-3 w-3' : tone === 'below_min' ? 'bg-amber-500 h-3.5 w-3.5' : 'bg-rose-500 h-3.5 w-3.5'
+                        tone === 'in_range' ? 'bg-ok h-3 w-3' : tone === 'below_min' ? 'bg-warn h-3.5 w-3.5' : 'bg-danger h-3.5 w-3.5'
                       }`}
                       style={{ left: `${barPct(r.value)}%` }}
                     />
@@ -888,12 +888,12 @@ export function ChlorineResidualChart({
                   {(behind || r.newerSuspect) && (
                     <div className="col-span-3 -mt-0.5 flex flex-wrap gap-x-3 pl-1 text-2xs">
                       {behind && (
-                        <span className="text-amber-600 dark:text-amber-400" data-testid={`latest-behind-${r.train_id}`}>
+                        <span className="text-warn-text" data-testid={`latest-behind-${r.train_id}`}>
                           Trails the newest train reading by {(r.behindMinutes / 60).toFixed(1)}h
                         </span>
                       )}
                       {r.newerSuspect && (
-                        <span className="text-rose-600 dark:text-rose-400" data-testid={`latest-suspect-${r.train_id}`}>
+                        <span className="text-danger-text" data-testid={`latest-suspect-${r.train_id}`}>
                           Newer suspect reading {r.newerSuspect.value.toFixed(2)} ({fmtAxis(new Date(r.newerSuspect.iso).getTime())}) awaiting verification
                         </span>
                       )}
@@ -1228,11 +1228,11 @@ export function ChlorineResidualChart({
           <span className="text-base font-bold font-mono text-foreground mt-0.5">{stats.validCount}</span>
         </div>
 
-        <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2 flex flex-col justify-between">
-          <span className="text-2xs text-emerald-700 dark:text-emerald-400 font-medium uppercase tracking-wider flex items-center gap-1">
+        <div className="bg-ok-soft/35 border border-ok/30 rounded-lg p-2 flex flex-col justify-between">
+          <span className="text-2xs text-ok-text font-medium uppercase tracking-wider flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3" /> Compliance
           </span>
-          <span className="text-base font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
+          <span className="text-base font-bold font-mono text-ok-text mt-0.5">
             {stats.compliancePct != null ? `${stats.compliancePct}%` : '—'}
           </span>
         </div>
@@ -1244,20 +1244,20 @@ export function ChlorineResidualChart({
           </span>
         </div>
 
-        <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-2 flex flex-col justify-between">
-          <span className="text-2xs text-amber-700 dark:text-amber-400 font-medium uppercase tracking-wider">
+        <div className="bg-warn-soft/35 border border-warn/30 rounded-lg p-2 flex flex-col justify-between">
+          <span className="text-2xs text-warn-text font-medium uppercase tracking-wider">
             Below 0.3 mg/L
           </span>
-          <span className="text-base font-bold font-mono text-amber-600 dark:text-amber-400 mt-0.5">
+          <span className="text-base font-bold font-mono text-warn-text mt-0.5">
             {stats.belowMinCount}
           </span>
         </div>
 
-        <div className="bg-rose-500/10 border border-rose-500/20 rounded-lg p-2 flex flex-col justify-between">
-          <span className="text-2xs text-rose-700 dark:text-rose-400 font-medium uppercase tracking-wider">
+        <div className="bg-danger-soft/35 border border-danger/30 rounded-lg p-2 flex flex-col justify-between">
+          <span className="text-2xs text-danger-text font-medium uppercase tracking-wider">
             Above 1.5 mg/L
           </span>
-          <span className="text-base font-bold font-mono text-rose-600 dark:text-rose-400 mt-0.5">
+          <span className="text-base font-bold font-mono text-danger-text mt-0.5">
             {stats.aboveMaxCount}
           </span>
         </div>
@@ -1280,7 +1280,7 @@ export function ChlorineResidualChart({
         </div>
 
         <div className={`rounded-lg p-2 flex flex-col justify-between border ${
-          stats.suspectCount > 0 ? 'bg-red-500/15 border-red-500/40 text-red-600' : 'bg-muted/40 border-border/60 text-muted-foreground'
+          stats.suspectCount > 0 ? 'bg-danger-soft/50 border-danger/40 text-danger-text' : 'bg-muted/40 border-border/60 text-muted-foreground'
         }`}>
           <div className="flex items-center justify-between">
             <span className="text-2xs font-medium uppercase tracking-wider flex items-center gap-1">
@@ -1291,7 +1291,7 @@ export function ChlorineResidualChart({
                 type="button"
                 onClick={() => handleOpenSuspectReview()}
                 data-testid="review-suspect-btn"
-                className="inline-flex items-center gap-1 text-2xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 underline underline-offset-2 cursor-pointer"
+                className="inline-flex items-center gap-1 text-2xs font-semibold text-danger-text hover:opacity-80 underline underline-offset-2 cursor-pointer"
               >
                 <Edit3 className="h-2.5 w-2.5" /> Review
               </button>
@@ -1305,9 +1305,9 @@ export function ChlorineResidualChart({
 
       {/* Detected Missing Data Gaps Notification Bar */}
       {viewMode === 'readings' && gaps.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs">
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-warn-soft/35 border border-warn/30 text-warn-text text-xs">
           <div className="flex items-center gap-2">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <Clock className="h-3.5 w-3.5 shrink-0 text-warn-text" />
             <span>
               <strong>{gaps.length} logging gap{gaps.length > 1 ? 's' : ''} detected</strong> (exceeding {gapThresholdMinutes / 60}h):{' '}
               {gaps.slice(0, 3).map((g, idx) => (
@@ -1326,25 +1326,25 @@ export function ChlorineResidualChart({
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/50 text-xs text-muted-foreground">
         <div className="flex flex-wrap items-center gap-3">
           <span className="flex items-center gap-1 font-medium text-foreground">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" /> In Range (0.3–1.5)
+            <span className="h-2 w-2 rounded-full bg-ok inline-block" /> In Range (0.3–1.5)
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-amber-500 inline-block" /> Low Disinfection (&lt;0.3)
+            <span className="h-2 w-2 rounded-full bg-warn inline-block" /> Low Disinfection (&lt;0.3)
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-rose-500 inline-block" /> High Residual (&gt;1.5)
+            <span className="h-2 w-2 rounded-full bg-danger inline-block" /> High Residual (&gt;1.5)
           </span>
-          <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
+          <span className="flex items-center gap-1 text-danger-text">
             <AlertTriangle className="h-2.5 w-2.5" aria-hidden /> No residual (≤{NO_RESIDUAL_MG_L})
           </span>
           <span className="flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded border border-border/60 bg-muted/30 inline-block" /> No valid data
           </span>
-          <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+          <span className="flex items-center gap-1 text-warn-text">
             <span className="font-mono text-3xs font-semibold">min–max !</span> Avg in range, a reading was not
           </span>
-          <span className="flex items-center gap-1 text-red-600 dark:text-red-400 font-semibold">
-            <span className="h-2.5 w-2.5 rounded-full border border-red-600 inline-flex items-center justify-center text-3xs">!</span> Suspect (&gt;3.0)
+          <span className="flex items-center gap-1 text-danger-text font-semibold">
+            <span className="h-2.5 w-2.5 rounded-full border border-danger inline-flex items-center justify-center text-3xs">!</span> Suspect (&gt;3.0)
           </span>
           <span className="flex items-center gap-1 text-sky-600 dark:text-sky-400 font-medium">
             <span className="h-0.5 w-3 bg-sky-400 border-b border-dashed inline-block" /> Overall Daily Avg
@@ -1379,13 +1379,13 @@ export function ChlorineResidualChart({
               return (
                 <div
                   key={pt.id || `${pt.train_id}-${pt.reading_datetime}`}
-                  className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-red-500/30 bg-red-500/5 text-xs"
+                  className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-danger/30 bg-danger-soft/25 text-xs"
                 >
                   <div className="space-y-0.5">
                     <div className="font-semibold text-foreground flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-red-500" />
+                      <span className="h-2 w-2 rounded-full bg-danger" />
                       <span>{name}</span>
-                      <span className="font-mono font-bold text-red-600 dark:text-red-400 ml-1">
+                      <span className="font-mono font-bold text-danger-text ml-1">
                         {val.toFixed(2)} mg/L
                       </span>
                     </div>
@@ -1394,7 +1394,7 @@ export function ChlorineResidualChart({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-7 text-xs border-red-500/40 text-red-600 hover:bg-red-500/10 shrink-0"
+                    className="h-7 text-xs border-danger/40 text-danger-text hover:bg-danger-soft/40 shrink-0"
                     onClick={() => {
                       setSuspectListOpen(false);
                       handleOpenSuspectReview(pt);

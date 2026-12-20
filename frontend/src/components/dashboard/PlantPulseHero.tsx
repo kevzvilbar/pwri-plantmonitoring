@@ -7,6 +7,8 @@ import { useNow } from '@/hooks/useNow';
 import { describeFreshness } from '@/shared/freshness';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { Lamp } from '@/components/ui/Lamp';
+import { Readout } from '@/components/ui/Readout';
 
 interface PlantPulseHeroProps {
   plantIds: string[];
@@ -76,23 +78,30 @@ export function PlantPulseHero({
           <p className="text-sm text-muted-foreground mt-1">{selectedPlantName} · {format(now, 'EEE, d MMM yyyy')}</p>
         </div>
         <div className="flex items-center gap-4">
-          {openIncidentCount > 0 && <button type="button" className="text-sm font-medium text-destructive underline"
+          {openIncidentCount > 0 && <button type="button" className="text-sm font-medium text-danger-text underline"
             onClick={onViewIncidents}>{openIncidentCount} open incident{openIncidentCount > 1 ? 's' : ''}</button>}
           <Button variant="outline" onClick={onOpenDowntime}>Downtime log</Button>
         </div>
       </div>
-      <div className="rounded-lg border bg-card">
+      <div className="relative overflow-hidden rounded-lg border bg-card hero-arrival">
         <dl className="metric-band">
           {metrics.map(([name, value, unit], i) => <div key={name}>
             <dt className="flex flex-wrap gap-2 items-center">{name}
               {i === 0 && dProduction != null && <TrendBadge delta={dProduction} />}
             </dt>
-            <dd>{value}<small>{unit}</small></dd>
+            <dd>
+              <Readout value={value} unit={unit} size="lg" tick />
+            </dd>
           </div>)}
         </dl>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3 text-xs text-muted-foreground">
-          <span>Wells and locators · {fleetCounts.online} online · {fleetCounts.stale} stale · {fleetCounts.offline} offline</span>
-          <span className={freshness.tone === 'stale' ? 'text-destructive' : ''}>Latest reading · {freshness.label}</span>
+          <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span>Wells and locators</span>
+            <span className="inline-flex items-center gap-1 tabular-nums"><Lamp tone="good" size={6} />{fleetCounts.online} online</span>
+            <span className="inline-flex items-center gap-1 tabular-nums"><Lamp tone="warn" size={6} />{fleetCounts.stale} stale</span>
+            <span className="inline-flex items-center gap-1 tabular-nums"><Lamp tone="muted" size={6} />{fleetCounts.offline} offline</span>
+          </span>
+          <span className={freshness.tone === 'stale' ? 'text-danger-text font-medium' : ''}>Latest reading · {freshness.label}</span>
         </div>
       </div>
     </section>

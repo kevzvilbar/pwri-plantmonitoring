@@ -84,7 +84,9 @@ export function StatusPill({
     <span
       className={cn(
         "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-semibold tracking-wide text-foreground/90 bg-muted/40 border border-border/50 whitespace-nowrap leading-none",
-        tone === 'warn' && "bg-warn-soft/60 border-warn/30 text-warn",
+        tone === 'warn' && "bg-warn-soft/60 border-warn/30 text-warn-text",
+        tone === 'danger' && "bg-danger-soft/60 border-danger/30 text-danger-text",
+        (tone === 'good' || tone === 'success' || tone === 'accent') && "bg-ok-soft/50 border-ok/30 text-ok-text",
         tone === 'solar' && "bg-kpi-solar/15 border-kpi-solar/30 text-kpi-solar",
         tone === 'grid' && "bg-kpi-grid/15 border-kpi-grid/30 text-kpi-grid",
         className,

@@ -38,7 +38,7 @@ export function TrendBadge({ delta, invert = false }: { delta: number | null; in
   const isPositive = invert ? delta < 0 : delta > 0;
   const cls = abs < 0.5
     ? 'text-muted-foreground'
-    : isPositive ? 'text-accent' : 'text-danger';
+    : isPositive ? 'text-ok-text' : 'text-danger-text';
 
   // Anomaly / low-baseline recovery framing: when abs(delta) >= 300%,
   // render in magnitude mode (e.g. +52× vs prev day) so it doesn't look like a counter overflow.

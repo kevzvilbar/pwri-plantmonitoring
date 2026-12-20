@@ -93,14 +93,14 @@ export type StatTone = 'accent' | 'warn' | 'danger' | undefined;
 // colored top rule, and high-visibility status contrast.
 export const TONE_BG: Record<NonNullable<StatTone>, string> = {
   accent: '',
-  warn:   'border-amber-500/60 bg-amber-500/10 dark:bg-amber-950/40 border-t-2 border-t-amber-500 shadow-[0_0_12px_-3px_rgba(245,158,11,0.2)]',
-  danger: 'border-rose-500/70 bg-rose-500/10 dark:bg-rose-950/40 border-t-2 border-t-rose-500 shadow-[0_0_15px_-3px_rgba(244,63,94,0.25)]',
+  warn:   'border-warn/60 bg-warn-soft/35 border-t-2 border-t-warn',
+  danger: 'border-danger/60 bg-danger-soft/35 border-t-2 border-t-danger',
 };
 
 export const TONE_ICON: Record<NonNullable<StatTone>, string> = {
   accent: 'text-muted-foreground',
-  warn:   'text-amber-600 dark:text-amber-400',
-  danger: 'text-rose-600 dark:text-rose-400',
+  warn:   'text-warn-text',
+  danger: 'text-danger-text',
 };
 
 // Trend metrics that have an associated chart. Used by ClusterCharts

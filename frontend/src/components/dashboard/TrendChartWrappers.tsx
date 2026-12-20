@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
+import { Lamp } from '@/components/ui/Lamp';
 import { cn } from '@/lib/utils';
 import { ChartMetric, DashboardViewMode } from './types';
 import { TrendChart } from './TrendChart';
@@ -44,7 +45,7 @@ export function ClusterCharts({
       <div className="space-y-2 mt-2" data-testid={`cluster-inline-charts-${clusterId}`}>
         {metrics.length > 1 && (
           <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-muted/40 border border-border/60">
-            <span className="text-2xs text-muted-foreground flex items-center gap-1.5 min-w-0 truncate">
+            <span className="text-xs text-muted-foreground flex items-center gap-1.5 min-w-0 truncate">
               <LineChart className="h-3.5 w-3.5 text-primary shrink-0" />
               <span className="truncate">
                 {activeMobileMetric && !mobileShowAll
@@ -55,7 +56,7 @@ export function ClusterCharts({
             <button
               type="button"
               onClick={() => setMobileShowAll((v) => !v)}
-              className="text-2xs font-semibold text-primary hover:underline flex items-center gap-1 shrink-0 cursor-pointer"
+              className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0 cursor-pointer"
             >
               <span>{mobileShowAll ? 'Hide Charts' : `Show All (${metrics.length})`}</span>
               {mobileShowAll ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -123,7 +124,7 @@ export function TrendModal({
       <DialogContent className="max-w-5xl xl:max-w-6xl w-[95vw] max-h-[92vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6 flex flex-col gap-3 min-w-0">
         <DialogHeader className="pb-2 border-b border-border/50 shrink-0">
           <DialogTitle className="text-base sm:text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+            <Lamp tone="info" size={8} />
             <span>{title}</span>
           </DialogTitle>
           <DialogDescription className="sr-only">

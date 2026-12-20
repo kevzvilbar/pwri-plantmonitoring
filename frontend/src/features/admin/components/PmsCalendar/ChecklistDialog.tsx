@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { friendlyError } from '@/lib/supabaseErrors';
+import { hapticTick } from '@/lib/haptics';
 import type { DueItem, Template } from './pmsTypes';
 import { format } from 'date-fns';
 
@@ -126,6 +127,7 @@ export function ChecklistDialog({ item, isManager, onClose, onEdit, onDelete }: 
         }
       }
 
+      hapticTick();
       toast.success(allDone ? 'Checklist completed' : 'Progress saved');
       qc.invalidateQueries({ queryKey: ['pms-executions'] });
       qc.invalidateQueries({ queryKey: ['pms-exec-for', item.template.id, dateKey] });
@@ -140,6 +142,7 @@ export function ChecklistDialog({ item, isManager, onClose, onEdit, onDelete }: 
   return (
     <ResponsiveDialog
       open
+      variant="fullscreen-mobile"
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={(
         <div className="flex items-start justify-between gap-2 pr-6">
