@@ -1,5 +1,7 @@
 import { type QueryClient } from '@tanstack/react-query';
 import { type SupabaseClient } from '@supabase/supabase-js';
+import type { Profile } from '@/hooks/useAuth';
+import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { classifyDeviation } from '@/lib/flowRateGuards';
 
 export interface UsePowerSubmitOptions {
@@ -59,6 +61,8 @@ export interface UsePowerSubmitOptions {
   qc: QueryClient;
   friendlyError: (error: unknown) => string;
   user: { id: string } | null;
+  profile?: Profile | null;
+  activeOperator?: Profile | null;
 }
 
 export function usePowerSubmit(opts: UsePowerSubmitOptions) {
@@ -105,6 +109,8 @@ export function usePowerSubmit(opts: UsePowerSubmitOptions) {
     qc,
     friendlyError,
     user,
+    profile,
+    activeOperator,
   } = opts;
 
   // Save a single meter reading independently
@@ -154,6 +160,13 @@ export function usePowerSubmit(opts: UsePowerSubmitOptions) {
       }
     }
 
+    const identityConfirmed = await ensureFreshOperatorIdentity({
+      profile,
+      activeOperator,
+      userId: user?.id ?? null,
+    });
+    if (!identityConfirmed) return;
+
     setSavingMeter(meterKey);
 
     // FIX (multi-meter collision): use a local `rowId` so we can resolve an existing
@@ -190,7 +203,7 @@ export function usePowerSubmit(opts: UsePowerSubmitOptions) {
     const payload: any = {
       plant_id: plantId,
       reading_datetime: new Date(dt).toISOString(),
-      recorded_by: user?.id,
+      recorded_by: activeOperator?.id ?? user?.id,
     };
 
     if (kind === 'grid') {

@@ -12,7 +12,7 @@ import { computeRollingAverageRateFromDeltas, classifyDeviation, type VolumePoin
 
 export function usePowerFormState() {
   const qc = useQueryClient();
-  const { user, isAdmin, isManager, isDataAnalyst } = useAuth();
+  const { user, profile, activeOperator, isAdmin, isManager, isDataAnalyst } = useAuth();
   const { data: plants } = usePlants();
   const isMobile = useIsMobile();
 
@@ -298,6 +298,8 @@ export function usePowerFormState() {
     isMobile,
     isAdmin, isManager, isDataAnalyst,
     user,
+    profile,
+    activeOperator,
     qc,
   };
 }

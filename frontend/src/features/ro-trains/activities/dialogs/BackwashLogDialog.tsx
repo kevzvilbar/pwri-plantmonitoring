@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ export function BackwashLogDialog({
   isSynchronized,
 }: BackwashLogDialogProps) {
   const qc = useQueryClient();
-  const { activeOperator } = useAuth();
+  const { user, profile, activeOperator } = useAuth();
   const [trainId, setTrainId] = useState<string>('');
   const [dt, setDt] = useState<string>(() => format(new Date(), "yyyy-MM-dd'T'HH:mm"));
   const [syncStart, setSyncStart] = useState('');
@@ -216,6 +217,13 @@ export function BackwashLogDialog({
         });
       }
     }
+
+    const identityConfirmed = await ensureFreshOperatorIdentity({
+      profile,
+      activeOperator,
+      userId: user?.id ?? null,
+    });
+    if (!identityConfirmed) return;
 
     setSaving(true);
     try {

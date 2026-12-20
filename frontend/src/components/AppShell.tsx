@@ -4,6 +4,7 @@ import { TopBar } from './TopBar';
 import { MobileBottomNav } from './mobile/MobileBottomNav';
 import { AppSidebar } from './AppSidebar';
 import { OfflineBanner } from './OfflineBanner';
+import { IdleIdentityBanner } from './identity/IdleIdentityBanner';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { useScrollRestore } from '@/hooks/useScrollRestore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -173,6 +174,7 @@ export function AppShell() {
         <div className="flex-1 flex flex-col min-w-0">
           <TopBar onOpenSearch={openPalette} />
           <OfflineBanner />
+          <IdleIdentityBanner />
 
           {/*
             PageAnimationWrapper re-triggers the page-enter animation on route

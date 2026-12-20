@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ export function FilterChangeDialog({
   filterHousingType,
 }: FilterChangeDialogProps) {
   const qc = useQueryClient();
-  const { activeOperator } = useAuth();
+  const { user, profile, activeOperator } = useAuth();
   const [trainId, setTrainId] = useState('');
   const [dt, setDt] = useState(() => format(new Date(), "yyyy-MM-dd'T'HH:mm"));
   const [quantity, setQuantity] = useState('1');
@@ -76,6 +77,13 @@ export function FilterChangeDialog({
       setErrorMsg('Enter a whole number of 1 or more.');
       return;
     }
+
+    const identityConfirmed = await ensureFreshOperatorIdentity({
+      profile,
+      activeOperator,
+      userId: user?.id ?? null,
+    });
+    if (!identityConfirmed) return;
 
     setSaving(true);
     try {

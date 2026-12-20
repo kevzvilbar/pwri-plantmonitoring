@@ -5,6 +5,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { usePermission } from '@/hooks/usePermission';
 import { CorrectionRequestDialog, type CorrectionTarget } from '@/components/CorrectionRequestDialog';
 import { ReplaceMeterDialog } from '@/features/plants/components/locators/LocatorDialogs';
@@ -63,6 +64,7 @@ function ProductMeterRow({
   // Operators cannot open /data-corrections. A clickable chip would only end in
   // an "Access restricted" toast, so for them it is a plain label.
   const canReview = usePermission('data_corrections', 'view');
+  const { user: authUser, profile: authProfile, activeOperator: authActiveOperator } = useAuth();
   const [reading, setReading] = useState('');
   const lastPrefilledProduct = useRef<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -168,6 +170,14 @@ function ProductMeterRow({
       toast.error(`${meter.name}: this reading is outside the normal range (±75%) — add a remark before saving.`);
       return;
     }
+
+    const identityConfirmed = await ensureFreshOperatorIdentity({
+      profile: authProfile,
+      activeOperator: authActiveOperator,
+      userId: authUser?.id ?? userId ?? null,
+    });
+    if (!identityConfirmed) return;
+
     setSaving(true);
     const dt = new Date(customDt).toISOString();
 

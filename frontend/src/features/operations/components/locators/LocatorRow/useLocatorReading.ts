@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
+import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { useDraft } from '@/hooks/useDraft';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -41,7 +42,7 @@ export function useLocatorReading({
 }: UseLocatorReadingOptions) {
   const isMobile = useIsMobile();
   const qc = useQueryClient();
-  const { user } = useAuth();
+  const { user, profile, activeOperator } = useAuth();
   const actorLabel = user?.email ?? 'Unknown user';
 
   const [reading, setReading] = useState('');
@@ -183,6 +184,13 @@ export function useLocatorReading({
       toast.error(`${locator.name}: this reading is outside the normal range (±75%) — add a remark before saving.`);
       return;
     }
+
+    const identityConfirmed = await ensureFreshOperatorIdentity({
+      profile,
+      activeOperator,
+      userId: user?.id ?? null,
+    });
+    if (!identityConfirmed) return;
 
     let guardUnverified = false;
     let guardPendingReview = false;

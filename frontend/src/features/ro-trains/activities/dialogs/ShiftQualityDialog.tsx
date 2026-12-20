@@ -4,6 +4,8 @@ import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
@@ -50,6 +52,7 @@ export function ShiftQualityDialog({
   onOpenInHourlyForm,
 }: ShiftQualityDialogProps) {
   const qc = useQueryClient();
+  const { user, profile, activeOperator } = useAuth();
   const [trainId, setTrainId] = useState('');
   const [feedPh, setFeedPh] = useState('');
   const [permPh, setPermPh] = useState('');
@@ -129,6 +132,13 @@ export function ShiftQualityDialog({
         return;
       }
     }
+
+    const identityConfirmed = await ensureFreshOperatorIdentity({
+      profile,
+      activeOperator,
+      userId: user?.id ?? null,
+    });
+    if (!identityConfirmed) return;
 
     setSaving(true);
     try {

@@ -10,6 +10,7 @@ import { findExistingReading } from '@/lib/duplicateCheck';
 import { isAnomalyRemarkValid, submitAnomalyRemark } from '@/lib/anomalyRemarks';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { invalidatePowerDash } from '../../../shared';
+import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { usePowerSubmit } from './usePowerSubmit';
 import type { UsePowerSubmitOptions } from './usePowerSubmit';
 
@@ -31,7 +32,7 @@ export function usePowerFormActions(state: ReturnType<typeof import('./usePowerF
     setPowerAnomaly, setAnomalyRemark,
     setSavingMeter,
     powerAnomaly, anomalyRemark,
-    avgPowerRate, user,
+    avgPowerRate, user, profile, activeOperator,
     isAdmin, isManager, isDataAnalyst,
   } = state;
 
@@ -80,6 +81,8 @@ export function usePowerFormActions(state: ReturnType<typeof import('./usePowerF
     qc,
     friendlyError,
     user,
+    profile,
+    activeOperator,
   };
 
   const { submitMeter } = usePowerSubmit(submitMeterOpts);
@@ -90,13 +93,19 @@ export function usePowerFormActions(state: ReturnType<typeof import('./usePowerF
       toast.error('Meter config still loading — please wait a moment before saving.');
       return;
     }
+    const identityConfirmed = await ensureFreshOperatorIdentity({
+      profile,
+      activeOperator,
+      userId: user?.id ?? null,
+    });
+    if (!identityConfirmed) return;
     const computedDailyGrid = deltaGrid != null ? deltaGrid * effectiveMultiplier : null;
     const computedDailySolar = showSolar && deltaSolar != null ? deltaSolar : null;
     const payload: any = {
       plant_id: plantId,
       reading_datetime: new Date(dt).toISOString(),
       meter_reading_kwh: +reading,
-      recorded_by: user?.id,
+      recorded_by: activeOperator?.id ?? user?.id,
     };
     if (editingId) {
       try {

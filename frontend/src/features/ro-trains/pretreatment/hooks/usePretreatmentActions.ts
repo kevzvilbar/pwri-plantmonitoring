@@ -12,6 +12,7 @@ import { isWasActuallyRunningReason } from '@/lib/trainUptimeExemption';
 import { reportTrainRunningExemption } from '@/hooks/useTrainUptimeExemption';
 import { trainEmFlags } from '@/lib/trainEmMeter';
 import { missingRequiredMeters, missingMeasuredStreams, countMeasuredStreams } from '@/lib/trainMeterPresence';
+import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 
 export interface PretreatmentActionsOptions {
   plantId: string;
@@ -77,6 +78,11 @@ export function usePretreatmentActions(rawOpts: PretreatmentActionsOptions) {
   const submit = async () => {
     if (isSaving) return;
     if (!opts.plantId || !opts.trainId) { toast.error('Select plant and train'); return; }
+    const identityConfirmed = await ensureFreshOperatorIdentity({
+      activeOperator: opts.activeOperator,
+      userId: opts.activeOperator?.id ?? null,
+    });
+    if (!identityConfirmed) return;
     const wasOffline = Boolean(opts.train && (opts.train.status === 'Offline' || opts.data?.isEffectivelyOffline));
     // ── "Was actually running" exemption ─────────────────────────────────────
     // The auto-offline flag measures data staleness, not pump state. When the

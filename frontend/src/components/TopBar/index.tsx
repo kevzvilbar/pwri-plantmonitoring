@@ -13,6 +13,7 @@ import { getCurrentShift } from '@/lib/shifts';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Logomark } from '@/components/icons/Logomark';
 import { ThemeSelector } from '@/components/ThemeSelector';
+import { OperatorChip } from '@/components/identity/OperatorChip';
 import { OperatorSwitcher } from '@/components/OperatorSwitcher';
 
 export function TopBar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
@@ -197,6 +198,7 @@ export function TopBar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
             </DropdownMenu>
           )}
 
+          <OperatorChip />
           <OperatorSwitcher />
         </div>
       </div>

@@ -16,6 +16,7 @@ import { reasonCategoryLabel } from '@/lib/reasonCodes';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { ensureFreshOperatorIdentity } from '@/features/identity/identityGuardStore';
 import { WELL_MAX_READINGS_PER_DAY, formatCooldown } from '@/features/operations/shared';
 import { CalendarClock, MessageCircleOff, Pencil, X, History, AlertCircle, ArrowUpRight, Loader2, Zap } from 'lucide-react';
 import { OdometerRollerInput, type OdometerAlertState } from '@/components/OdometerRollerInput';
@@ -336,6 +337,12 @@ export function useWellRowActions({
       toast.error(`${well.name}: this reading is outside the normal range (±75%) — add a remark before saving.`);
       return;
     }
+
+    const identityConfirmed = await ensureFreshOperatorIdentity({
+      activeOperator,
+      userId: activeOperator?.id ?? userId ?? null,
+    });
+    if (!identityConfirmed) return;
 
     let guardReason: 'backward' | 'spike' | 'unverified' | null = null;
     let guardUnverified = false;

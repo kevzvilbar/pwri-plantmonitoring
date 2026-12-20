@@ -1,5 +1,5 @@
 {
-  "maxWarnings": 2113,
+  "maxWarnings": 2110,
   "lastUpdated": "2026-12-20",
   "history": [
     {
@@ -357,6 +357,11 @@
       "maxWarnings": 2113,
       "previous": 2114,
       "reason": "Tightened ceiling (-1 warning, 2114 -> 2113, 0 errors): typed SystemLogsList props with Notification, kept roPlantLogsExport.ts, ExportROPlantLogsDialog.tsx, and notificationNavigation.ts strictly typed with zero any casts."
+    },
+    {
+      "date": "2026-12-20",
+      "maxWarnings": 2110,
+      "previous": 2113
     }
   ]
 }

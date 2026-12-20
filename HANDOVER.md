@@ -127,6 +127,13 @@ All frontend variables are **Vite build-time** (`VITE_*`); changing one requires
    - `AddPlantDialog` in `PlantsPage.tsx` migrated to `ResponsiveDialog` with `inputMode="decimal"` on Design Capacity and 12px helper text.
    - `ThemeSelector.tsx` rationalized around **3 calibrated field presets** (*Light Precision*, *Dark Control*, *Outdoor Sunlight*) + *Follow system appearance*, while preserving all 12 registered palettes in a collapsible `<details>` drawer (`themeStore.test.ts` length 12 intact).
    - Non-breaking pillar sub-aliases added in `App.tsx`: `/review/analysis`, `/review/scorecard`, `/review/costs`, `/review/exports`, `/assets/hydraulics`, `/assets/topology`.
+10. **WS1 Shared-Phone Identity & Trust (Option A):**
+    - Unified peer eligibility across `Operator` and `Technician` (`features/identity/operatorIdentity.ts`, `useEligiblePlantPeers.ts`), eliminating the old mismatch where `OperatorSwitcher` excluded Technicians while `ShiftHandoverModal` included them.
+    - Persisted freshness fields in `plantStore.ts` (`operatorConfirmedAt`, `operatorConfirmedCycleKey`, `operatorLastActiveAt`) with `confirmOperatorIdentity()` and `touchOperatorActivity()`.
+    - Built unified `WhoIsLoggingSheet.tsx` (on `ResponsiveDialog`, with `switch`, `confirm_save`, and `handover` modes + reserved `pinSlot` for future Option C PIN), persistent `OperatorChip.tsx` in `TopBar` (shared-phone roles only), and non-blocking `IdleIdentityBanner.tsx` in `AppShell` (never signs out or clears drafts/offline queue).
+    - Refactored `ShiftHandoverModal.tsx` as the single mounted sheet controller and simplified `OperatorSwitcher.tsx` to delegate switching/pair-duty to `WhoIsLoggingSheet`.
+    - Wired save-time freshness confirmation (`ensureFreshOperatorIdentity`) into `usePretreatmentActions.ts`, the 4 activity dialogs, `useLocatorReading.ts`, `useWellRowActions.ts`, `ProductMeterRow.tsx`, `usePowerSubmit.ts`, and `usePowerFormActions.ts`; fixed `usePowerSubmit.ts` & `usePowerFormActions.ts` to attribute `recorded_by` to `activeOperator?.id ?? user?.id`.
+    - Added offline-switch attribution test in `offlineMutations.test.ts` proving queued entries keep their original `recorded_by` after another operator switches in.
 
 ---
 
@@ -176,15 +183,15 @@ node scripts/check-types-sync.mjs
 node scripts/security-audit.mjs
 ```
 
-### Verified Baseline (2026-12-21, Phase 4 Complete — All 4 Overhaul Phases Done)
+### Verified Baseline (2026-12-21, WS1 Shared-Phone Identity Complete)
 - **TypeScript (`tsc --noEmit -p tsconfig.app.json`):** 0 errors (exit 0)
-- **Vitest (`npm.cmd test`):** 220/220 test files passed, 1,610/1,610 tests passed
-- **ESLint (`check-lint-ceiling.mjs`):** 2,113 warnings, 0 errors — exact match to ceiling `2113`
+- **Vitest (`npm.cmd test` + `WhoIsLoggingSheet.test.tsx`):** 222/222 test files passed, 1,617/1,617 tests passed
+- **ESLint (`check-lint-ceiling.mjs`):** 2,110 warnings, 0 errors — **ratcheted down from `2113` → `2110` (`-3`)**
 - **Theme Contrast (`check-theme-contrast.mjs`):** Passed — nothing below 4.5:1 across all light & dark themes
 - **Arbitrary Font Sizes (`check-arbitrary-font-sizes.mjs`):** Passed — 10 usages, all documented and allowlisted
 - **Types Sync (`check-types-sync.mjs`):** Passed — all 100 tables and 51 migration columns present
-- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,129 files, Edge Function auth guards, RLS migration)
-- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1271.3 kB` gzipped across 147 JS/CSS assets (`+4.2 kB` gz cumulative across Phases 3+4; main `index` chunk `133.5 kB` gz)
+- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,135 files, Edge Function auth guards, RLS migration)
+- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1272.0 kB` gzipped across 147 JS/CSS assets (`+0.7 kB` gz from `1271.3 kB`, within `±2` tolerance)
 
 ---
 
