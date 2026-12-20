@@ -37,7 +37,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useDraft } from '@/hooks/useDraft';
 import { canEditEntry, diffFields, logReadingEdit } from './helpers';
-import { getHourBucket } from '@/lib/hourlyReadingGuard';
+import { getHourBucket, isHourlyPretreatRecord } from '@/lib/hourlyReadingGuard';
 
 interface Props {
   row: any;
@@ -170,7 +170,7 @@ export function EditPretreatReadingDialog({ row, trainId, onClose, onSaved }: Pr
     const hourBucket = getHourBucket(dt);
     const { data: existingHour, error: hourError } = await supabase
       .from('ro_pretreatment_readings')
-      .select('id, hpp_target_pressure_psi, bag_filters_changed')
+      .select('id, hpp_target_pressure_psi, bag_filters_changed, incomplete_reason')
       .eq('train_id', trainId)
       .neq('id', row.id)
       .gte('reading_datetime', hourBucket.startISO)
@@ -178,9 +178,7 @@ export function EditPretreatReadingDialog({ row, trainId, onClose, onSaved }: Pr
 
     if (hourError) { setSaving(false); toast.error(friendlyError(hourError)); return; }
 
-    const activeEntries = (existingHour ?? []).filter(
-      (r: any) => r.hpp_target_pressure_psi != null || r.bag_filters_changed != null
-    );
+    const activeEntries = (existingHour ?? []).filter(isHourlyPretreatRecord);
 
     if (activeEntries.length > 0) {
       setSaving(false);

@@ -113,6 +113,32 @@ describe('downtimeRowMerger', () => {
       };
       expect(isOfflineReadingRow(offlinePretreat)).toBe(true);
     });
+
+    it('never classifies standalone on-demand Event pretreatment logs as offline', () => {
+      expect(
+        isOfflineReadingRow({
+          id: 'evt-bw',
+          reading_datetime: '2026-08-31T20:15:00Z',
+          hpp_target_pressure_psi: null,
+          bag_filters_changed: null,
+          afm_units: [],
+          mmf_readings: [],
+          incomplete_reason: 'Event: Backwash',
+        }),
+      ).toBe(false);
+
+      expect(
+        isOfflineReadingRow({
+          id: 'evt-fc',
+          reading_datetime: '2026-08-31T20:45:00Z',
+          hpp_target_pressure_psi: null,
+          bag_filters_changed: 2,
+          afm_units: [],
+          mmf_readings: [],
+          incomplete_reason: 'Event: Filter replacement',
+        }),
+      ).toBe(false);
+    });
   });
 
   describe('groupLogItemsWithOfflineSpans', () => {

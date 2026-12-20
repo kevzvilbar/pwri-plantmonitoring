@@ -105,3 +105,19 @@
   .train-strip button { padding-inline: .6rem; }
   .meter-column input { padding-inline: .35rem; }
 }
+
+.quick-log-bar {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  padding: .75rem 1rem;
+}
+.activity-ledger {
+  box-shadow: none;
+}
+@media (pointer: coarse) {
+  .quick-log-bar button,
+  .activity-ledger button {
+    min-height: 44px;
+  }
+}

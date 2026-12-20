@@ -12,6 +12,8 @@ export interface PretreatmentStagesContainerProps {
   boosterConfig: any;
   cartridgeHousingLabel: string;
   changedElementLabel: string;
+  onOpenBackwash?: () => void;
+  onOpenFilterChange?: () => void;
 }
 
 export function PretreatmentStagesContainer({
@@ -22,6 +24,8 @@ export function PretreatmentStagesContainer({
   boosterConfig,
   cartridgeHousingLabel,
   changedElementLabel,
+  onOpenBackwash,
+  onOpenFilterChange,
 }: PretreatmentStagesContainerProps) {
   return (
     <>
@@ -30,20 +34,10 @@ export function PretreatmentStagesContainer({
         isSynchronized={isSynchronized}
         afmmf={form.afmmf}
         setAfmmfField={form.setAfmmfField}
-        syncBwOn={form.syncBwOn}
-        setSyncBwOn={form.setSyncBwOn}
-        syncBwStart={form.syncBwStart}
-        setSyncBwStart={form.setSyncBwStart}
-        syncBwEnd={form.syncBwEnd}
-        setSyncBwEnd={form.setSyncBwEnd}
-        syncMeterStart={form.syncMeterStart}
-        setSyncMeterStart={form.setSyncMeterStart}
-        syncMeterEnd={form.syncMeterEnd}
-        setSyncMeterEnd={form.setSyncMeterEnd}
-        prevMeterEndByUnit={data.prevMeterEndByUnit}
         afmReasonNeeded={form.afmReasonNeeded}
         afmUnitReasons={form.afmUnitReasons}
         setAfmUnitReasons={form.setAfmUnitReasons}
+        onOpenBackwash={onOpenBackwash}
       />
       <BoosterPumpSection
         train={train}
@@ -81,6 +75,7 @@ export function PretreatmentStagesContainer({
         setCartridgeUnitReasons={form.setCartridgeUnitReasons}
         housingUnitReasons={form.housingUnitReasons}
         setHousingUnitReasons={form.setHousingUnitReasons}
+        onOpenFilterChange={onOpenFilterChange}
       />
     </>
   );

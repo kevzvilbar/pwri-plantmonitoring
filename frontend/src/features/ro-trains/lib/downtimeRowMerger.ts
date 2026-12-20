@@ -42,6 +42,9 @@ export function isOfflineReadingRow(row: any): boolean {
   if (!row) return false;
 
   const reason = (row.incomplete_reason ?? '').trim().toLowerCase();
+  if (reason.startsWith('event:')) {
+    return false;
+  }
   if (
     reason.startsWith('offline') ||
     reason.includes('outage') ||
@@ -80,7 +83,9 @@ export function isOfflineReadingRow(row: any): boolean {
         u?.bw === true ||
         u?.backwash_on === true ||
         (u?.meterStart != null && u?.meterStart !== '') ||
-        (u?.meterEnd != null && u?.meterEnd !== '')
+        (u?.meterEnd != null && u?.meterEnd !== '') ||
+        (u?.backwash_start != null && u?.backwash_start !== '') ||
+        (u?.backwash_end != null && u?.backwash_end !== '')
       );
     }
 
@@ -118,7 +123,11 @@ export function isOfflineReadingRow(row: any): boolean {
       );
     }
 
-    if (hasHpp || hasBagFilters || hasAfmData || hasBoosterData || hasHousingData || hasMmfData) {
+    const hasBackwashWindow =
+      (row.backwash_start != null && row.backwash_start !== '') ||
+      (row.backwash_end != null && row.backwash_end !== '');
+
+    if (hasHpp || hasBagFilters || hasBackwashWindow || hasAfmData || hasBoosterData || hasHousingData || hasMmfData) {
       return false;
     }
 

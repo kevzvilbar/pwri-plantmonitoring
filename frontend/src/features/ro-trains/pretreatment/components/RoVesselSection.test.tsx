@@ -4,11 +4,19 @@ import { usePretreatmentFormState } from '../hooks/usePretreatmentFormState';
 import { usePretreatmentCalculations } from '../hooks/usePretreatmentCalculations';
 import { RoVesselContainer, type RoVesselContainerProps } from './RoVesselContainer';
 
-function TestRound({ complete }: { complete: boolean }) {
+function TestRound({
+  complete,
+  qualityFreq = 'shift',
+  powerFreq = 'daily',
+}: {
+  complete: boolean;
+  qualityFreq?: 'hourly' | 'shift';
+  powerFreq?: 'hourly' | 'daily';
+}) {
   const form = usePretreatmentFormState('t1', null);
   const calc = usePretreatmentCalculations(form.roValues, 500, 350, 150, 200, 60,
     null, null, null, '', '', '', true, true, true, true, { minutes: 1440, priorVolume: 500, online: true });
-  return <RoVesselContainer train={{ id: 't1' }} meterCfg={{}} siblingTrains={[]}
+  return <RoVesselContainer train={{ id: 't1' }} meterCfg={{ ro_quality_frequency: qualityFreq, ro_power_frequency: powerFreq }} siblingTrains={[]}
     data={{ autoDurationMin: 60, prevFeedMeter: 500, prevPermMeter: 350, prevRejMeter: 150,
       prevPowerMeter: 200 } as RoVesselContainerProps['data']}
     form={form} calc={calc} showFeedMeter showPermeateMeter showRejectMeter
@@ -22,17 +30,24 @@ function TestRound({ complete }: { complete: boolean }) {
     powerRecorded={complete} pretreatment={<h3>Pretreatment</h3>} />;
 }
 
-it('exposes RO fields immediately and folds only completed scheduled checks', () => {
-  const { rerender } = render(<TestRound complete={false} />);
+it('keeps non-hourly shift quality and daily power collapsed by default and opens on click', () => {
+  render(<TestRound complete={false} />);
   const tds = screen.getByLabelText('Feed TDS');
   expect(screen.getByText('Pretreatment')).toBeVisible();
   fireEvent.change(tds, { target: { value: '345' } });
-  expect(screen.getByLabelText('Feed pH')).toBeVisible();
-  expect(screen.getByLabelText('Current reading (kWh)')).toBeVisible();
-  rerender(<TestRound complete />);
   expect(tds).toHaveValue(345);
   expect(screen.getByLabelText('Feed pH')).not.toBeVisible();
   expect(screen.getByLabelText('Current reading (kWh)')).not.toBeVisible();
-  fireEvent.click(screen.getByText('Recorded at 07:10'));
+
+  fireEvent.click(screen.getByText(/Optional: Shift quality/i));
   expect(screen.getByLabelText('Feed pH')).toBeVisible();
+
+  fireEvent.click(screen.getByText(/Optional: Daily power meter/i));
+  expect(screen.getByLabelText('Current reading (kWh)')).toBeVisible();
+});
+
+it('shows quality and power immediately when configured as hourly', () => {
+  render(<TestRound complete={false} qualityFreq="hourly" powerFreq="hourly" />);
+  expect(screen.getByLabelText('Feed pH')).toBeVisible();
+  expect(screen.getByLabelText('Current reading (kWh)')).toBeVisible();
 });

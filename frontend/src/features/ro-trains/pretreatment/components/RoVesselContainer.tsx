@@ -7,6 +7,8 @@ export interface RoVesselContainerProps {
   qualityTime?: string;
   powerRecorded?: boolean;
   powerMinutes?: number | null;
+  forceOpenQuality?: boolean;
+  forceOpenPower?: boolean;
   pretreatment?: React.ReactNode;
   train: any;
   meterCfg: any;
@@ -28,7 +30,7 @@ export interface RoVesselContainerProps {
 }
 
 export function RoVesselContainer({
-  qualityTime, powerRecorded, powerMinutes, pretreatment,
+  qualityTime, powerRecorded, powerMinutes, forceOpenQuality, forceOpenPower, pretreatment,
   train,
   meterCfg,
   siblingTrains,
@@ -59,6 +61,8 @@ export function RoVesselContainer({
       qualityTime={qualityTime}
       powerRecorded={powerRecorded}
       powerMinutes={powerMinutes}
+      forceOpenQuality={forceOpenQuality}
+      forceOpenPower={forceOpenPower}
       pretreatment={pretreatment}
       train={train}
       showFeedMeter={showFeedMeter}

@@ -98,33 +98,33 @@ export default function Operations() {
   });
 
   return (
-    <div className="space-y-4 animate-fade-in max-w-[1600px] mx-auto pb-10">
+    <div className="plant-workspace space-y-4 animate-fade-in max-w-[1600px] mx-auto pb-10">
       {/* ── Top Header: Compact on mobile, full on desktop ── */}
-      <div className="flex items-center justify-between gap-2 pt-1 pb-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pb-1">
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-1.5">
-            <span>Daily Readings</span>
+          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
+            Daily Readings
           </h1>
           <p className="hidden sm:block text-xs text-muted-foreground mt-0.5 truncate">
-            Water and power meters · Daily totals
+            Daily &amp; shift meter totals · Locators, wells, product, blending, power
           </p>
         </div>
 
         {/* Shift Badge & Desktop Import/Export */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-muted/80 border border-border/60 text-2xs font-semibold">
-            <span className="truncate">{shiftInfo.name}</span>
-            <span className="hidden xs:inline text-muted-foreground text-3xs font-mono">({shiftInfo.timeRange})</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 px-2.5 min-h-9 rounded-md bg-card border border-border text-xs font-medium tabular-nums">
+            <span className="truncate text-foreground">{shiftInfo.name}</span>
+            <span className="hidden sm:inline text-muted-foreground">({shiftInfo.timeRange})</span>
           </div>
 
           <CanLink module="smart_import">
             <Button
               size="sm"
               variant="outline"
-              className="hidden sm:flex h-7 px-2 text-2xs gap-1 font-medium"
+              className="hidden sm:flex min-h-9 px-3 text-xs sm:text-sm gap-1.5 font-medium"
               onClick={() => navigate('/import')}
             >
-              <Upload className="h-3 w-3 text-primary" />
+              <Upload className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>Import</span>
             </Button>
           </CanLink>
@@ -133,56 +133,54 @@ export default function Operations() {
             <Button
               size="sm"
               variant="outline"
-              className="hidden sm:flex h-7 px-2 text-2xs gap-1 font-medium"
+              className="hidden sm:flex min-h-9 px-3 text-xs sm:text-sm gap-1.5 font-medium"
               onClick={() => navigate('/exports')}
             >
-              <Download className="h-3 w-3 text-accent" />
+              <Download className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>Export</span>
             </Button>
           </CanLink>
         </div>
       </div>
 
-
-
       {/* ── Quick Jump Utility Ribbon (Desktop only; on mobile these live in the bottom bar and More drawer) ── */}
       {/* P2-1: each ribbon link is gated; the whole ribbon hides when the
           user can open none of them (e.g. Operator without overrides). */}
       {showRibbon && (
-      <div className="hidden md:flex flex-wrap items-center justify-between gap-2.5 p-2 rounded-xl bg-muted/30 border border-border/60 text-xs">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-3xs font-bold uppercase tracking-wider text-muted-foreground">Operations Tools:</span>
+      <div className="hidden md:flex flex-wrap items-center justify-between gap-2.5 p-2 rounded-lg bg-card border border-border text-xs">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="px-1.5 text-xs font-medium text-muted-foreground">Tools:</span>
           <CanLink module="data_corrections">
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-2xs font-semibold hover:bg-background"
+              className="min-h-9 px-3 text-xs font-medium hover:bg-muted"
               onClick={() => navigate('/data-corrections')}
             >
-              <ClipboardCheck className="h-3.5 w-3.5 mr-1 text-primary" />
-              Data Corrections &rarr;
+              <ClipboardCheck className="h-3.5 w-3.5 mr-1.5 text-primary" aria-hidden="true" />
+              Data Corrections
             </Button>
           </CanLink>
           <CanLink module="manager_scorecard">
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-2xs font-semibold hover:bg-background"
+              className="min-h-9 px-3 text-xs font-medium hover:bg-muted"
               onClick={() => navigate('/manager-scorecard')}
             >
-              <Activity className="h-3.5 w-3.5 mr-1 text-accent" />
-              Manager Scorecard &rarr;
+              <Activity className="h-3.5 w-3.5 mr-1.5 text-primary" aria-hidden="true" />
+              Manager Scorecard
             </Button>
           </CanLink>
           <CanLink module="network_topology">
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-2xs font-semibold hover:bg-background"
+              className="min-h-9 px-3 text-xs font-medium hover:bg-muted"
               onClick={() => navigate(activePlantId ? `/topology?plant=${activePlantId}` : '/topology')}
             >
-              <Layers className="h-3.5 w-3.5 mr-1 text-kpi-ro" />
-              Plant Topology &rarr;
+              <Layers className="h-3.5 w-3.5 mr-1.5 text-primary" aria-hidden="true" />
+              Plant Topology
             </Button>
           </CanLink>
         </div>

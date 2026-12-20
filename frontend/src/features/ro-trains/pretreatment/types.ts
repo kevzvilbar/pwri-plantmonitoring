@@ -10,6 +10,7 @@ export type AfmRow = {
 };
 
 export const AFM_REASON_OPTIONS = [
+  'Under backwash',
   'Pressure gauge broken / unreadable',
   'Unit isolated / in bypass',
   'Unit in standby / offline',

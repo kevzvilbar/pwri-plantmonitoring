@@ -124,7 +124,7 @@ export function BoosterPumpSection({
                         <div className="grid grid-cols-[72px_1fr_1fr_1fr] gap-x-3 items-center">
                           <span className="text-sm font-semibold text-foreground">Pump {u}</span>
                           <Input
-                            type="number" step="any"
+                            type="number" inputMode="decimal" step="any"
                             value={psiMode ? b.target : ''}
                             disabled={!psiMode || pumpConfigured}
                             readOnly={pumpConfigured}
@@ -138,7 +138,7 @@ export function BoosterPumpSection({
                             onChange={(e) => setB({ target: e.target.value })}
                           />
                           <Input
-                            type="number" step="any"
+                            type="number" inputMode="decimal" step="any"
                             value={!psiMode ? b.hz : ''}
                             disabled={psiMode || pumpConfigured}
                             readOnly={pumpConfigured}
@@ -152,7 +152,7 @@ export function BoosterPumpSection({
                             onChange={(e) => setB({ hz: e.target.value })}
                           />
                           <Input
-                            type="number" step="any"
+                            type="number" inputMode="decimal" step="any"
                             value={b.amp}
                             placeholder="Enter A"
                             className="text-center placeholder:text-xs placeholder:text-muted-foreground/70 rounded-lg"
@@ -231,7 +231,7 @@ export function BoosterPumpSection({
                       </p>
                     </>
                   ) : (
-                    <Input type="number" step="any" id="pretreat-hpp-target-pressure-psi" value={hppTarget} onChange={(e) => setHppTarget(e.target.value)} />
+                    <Input type="number" inputMode="decimal" step="any" id="pretreat-hpp-target-pressure-psi" value={hppTarget} onChange={(e) => setHppTarget(e.target.value)} />
                   )}
                 </div>
 

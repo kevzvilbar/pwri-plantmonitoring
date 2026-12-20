@@ -1,6 +1,6 @@
 {
-  "maxTotalGzipKb": 1246,
-  "lastUpdated": "2026-12-14",
+  "maxTotalGzipKb": 1257.8,
+  "lastUpdated": "2026-12-20",
   "history": [
     {
       "date": "2026-09-06",
@@ -212,6 +212,12 @@
       "maxTotalGzipKb": 1246,
       "previous": 1203,
       "reason": "Re-baselined to match CI production build (with VITE_SUPABASE_* placeholder env vars, react-router-dom@^7.18.7 security upgrade, and RO downtime export feature)."
+    },
+    {
+      "date": "2026-12-20",
+      "maxTotalGzipKb": 1257.8,
+      "previous": 1246,
+      "reason": "Added on-demand RO activity quick-log system (QuickLogBar, TrainActivityHistory, BackwashLogDialog, FilterChangeDialog, ShiftQualityDialog, TrainPowerDialog) separated from the Hourly Round (bpwi-app pattern), plus OperationsPage calm workspace polish. Zero new dependencies; measured with CI placeholder VITE_SUPABASE_* env vars across 142 JS/CSS assets."
     }
   ]
 }

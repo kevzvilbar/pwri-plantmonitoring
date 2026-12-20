@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { getHourBucket, isOfflineRORecord } from './hourlyReadingGuard';
+import {
+  getHourBucket,
+  isHourlyPretreatRecord,
+  isOfflineRORecord,
+  isPretreatEventRecord,
+} from './hourlyReadingGuard';
 
 describe('getHourBucket', () => {
   it('labels the bucket after the hour the input time falls in', () => {
@@ -58,5 +63,38 @@ describe('isOfflineRORecord', () => {
   it('does not classify active operational records as offline', () => {
     expect(isOfflineRORecord({ feed_flow: 72, permeate_flow: 62.69 })).toBe(false);
     expect(isOfflineRORecord({ incomplete_reason: 'Sensor glitch', feed_flow: 72, permeate_flow: null })).toBe(false);
+  });
+});
+
+describe('isPretreatEventRecord & isHourlyPretreatRecord', () => {
+  it('identifies standalone on-demand pretreatment events', () => {
+    expect(isPretreatEventRecord({ incomplete_reason: 'Event: Backwash' })).toBe(true);
+    expect(isPretreatEventRecord({ incomplete_reason: '  Event: Filter replacement' })).toBe(true);
+    expect(isPretreatEventRecord({ incomplete_reason: 'Offline: Power Outage' })).toBe(false);
+    expect(isPretreatEventRecord({ incomplete_reason: null })).toBe(false);
+  });
+
+  it('excludes event records from the one-per-hour operational guard', () => {
+    expect(
+      isHourlyPretreatRecord({
+        incomplete_reason: 'Event: Filter replacement',
+        hpp_target_pressure_psi: null,
+        bag_filters_changed: 2,
+      }),
+    ).toBe(false);
+    expect(
+      isHourlyPretreatRecord({
+        incomplete_reason: 'Event: Backwash',
+        hpp_target_pressure_psi: 120,
+        bag_filters_changed: null,
+      }),
+    ).toBe(false);
+    expect(
+      isHourlyPretreatRecord({
+        incomplete_reason: null,
+        hpp_target_pressure_psi: 145,
+        bag_filters_changed: 0,
+      }),
+    ).toBe(true);
   });
 });

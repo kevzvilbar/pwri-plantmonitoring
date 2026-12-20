@@ -1,0 +1,166 @@
+# PWRI Plant Monitoring — Engineering Handover
+
+**Architecture:** Vercel-hosted React 18 + Vite 6 SPA backed directly by **Supabase** (Postgres, Auth, Row-Level Security, Realtime, and 3 Edge Functions). There is **no application server** — the retired FastAPI backend lives only as reference under `docs/archive/backend-retired-2026-08-03/`.
+
+This handover reflects the overhaul continuing from commit `e0311fff` (Dec 21, 2026), including the **Hourly vs. Log-When-Necessary** separation on `/ro-trains` modeled after `bpwi-app` (`PaviaPlantHeaderBar` + `PaviaShiftHistory`).
+
+---
+
+## 1. Current Release State & Deployment Action Items
+
+### Database Migrations (`supabase/migrations/`)
+Single consolidated baseline (`20260911044610_baseline_schema.sql`) plus incremental migrations. **No new SQL migrations are required** for the on-demand RO activity overhaul — standalone backwash and filter-replacement logs persist into `ro_pretreatment_readings` with `incomplete_reason` prefixed by `Event:` (excluded from the 1-per-hour operational guard and offline merger).
+
+| Latest Migration Files | Purpose |
+|---|---|
+| `20260911044610_baseline_schema.sql` | Squashed baseline schema (verified 1:1 against production) |
+| `20261004000001_latest_views_lateral.sql` | Lateral `*_readings_latest` views for plant-scoped freshness |
+| `20261004000002_security_hardening_costs_and_rpcs.sql` | Costs & RPC security hardening |
+| `20261004000003_advisor_followups.sql` | Supabase advisor follow-ups |
+| `20261004000004_admin_mfa_enforcement.sql` | Admin MFA enforcement |
+| `20261004000005_roles_visible_to_plant_colleagues.sql` | Role visibility within assigned plants |
+| `20261015000001_manager_plant_scoped_review.sql` | Manager plant-scoped correction review |
+| `20261015000002_scope_manager_cross_plant_access.sql` | Cross-plant access scoping for Managers |
+| `20261017000001_fix_dashboard_rpcs_and_inbox_index.sql` | Dashboard RPC fixes & corrections inbox index |
+
+- **Drift guard:** `.github/workflows/migration-drift-check.yml` runs `supabase db diff --linked` daily. Never apply out-of-band schema changes in production.
+- **Edge Functions** (`supabase/functions/`, deploy via `supabase functions deploy <name>` so `_shared/webpush.ts` bundles properly):
+  - `admin-update-user-email` (requires caller JWT + Admin role)
+  - `notify-train-offline` (Resend email trigger on `train_status_log` `'Offline'` inserts)
+  - `send-push-notification` (Web Push VAPID trigger)
+
+### Environment Variables (`frontend/.env.example`)
+All frontend variables are **Vite build-time** (`VITE_*`); changing one requires a rebuild.
+
+| Scope | Variable | Required | Purpose |
+|---|---|---|---|
+| Frontend | `VITE_SUPABASE_URL` | Yes | Supabase project URL |
+| Frontend | `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase anon key |
+| Frontend | `VITE_SUPABASE_PROJECT_ID` | Optional | Dashboard deep-links & `types:gen` |
+| Frontend | `VITE_VAPID_PUBLIC_KEY` | For push | Web Push public key matching server private key |
+| Frontend | `VITE_SENTRY_DSN` / `VITE_SENTRY_ENV` | Optional | Error monitoring |
+| Frontend | `VITE_LOG_LEVEL` / `VITE_AUDIT_LOG_ENDPOINT` | Optional | Client verbosity / remote audit sink |
+| CI / Build | `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | Optional | Sourcemap upload in production builds |
+| Edge Fn | `RESEND_API_KEY`, `NOTIFY_FROM_EMAIL` | Optional | Train-offline email alerts (no-op if unset) |
+| Edge Fn | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional | Server-side Web Push delivery |
+| DB Settings | `app.supabase_url`, `app.supabase_service_role_key` | For alerts | Postgres settings used by `pg_net` triggers |
+
+### Deployment Targets
+- **Vercel (Primary):** Root Directory `frontend`, Framework Preset `Vite`. `frontend/vercel.json` handles SPA rewrites.
+- **Vercel Test (`pwri-plantmonitoring-test`):** Tracks `test` branch with Root Directory `frontend`. **Uses the live PWRI database** — keep checks read-only unless real data changes are intended.
+- **GitHub Pages (Secondary):** `.github/workflows/jekyll-gh-pages.yml` builds on push to `main`. Vite `base` and PWA manifest are relative so one bundle serves both `/` and `/pwri-plantmonitoring/`.
+
+---
+
+## 2. Core Product Surfaces & Recent Architecture
+
+### Route Map (`frontend/src/App.tsx`)
+| Route | Surface | Notes |
+|---|---|---|
+| `/` | `Dashboard` | Plant Pulse hero, operator shortcuts, TrainReadings, domain clusters |
+| `/ro-trains` | `ROTrains` | Default tab `Hourly` (`pretreat-ro`), plus `Shift log`, `Overview`, `CIP`, `Dosing` |
+| `/operations` | `Operations` | Daily & shift meter totals (`locator`, `well`, `product`, `blending`, `power`) |
+| `/plants`, `/plants/:id`, `/plants/:id/wells/:wellId` | `Plants` | Plant/train/well/locator configuration & asset detail |
+| `/hydraulics` | `Hydraulics` | Hydraulic analysis & network views |
+| `/topology` | `PlantTopology` | Process topology diagram |
+| `/compliance` | `Compliance` | Thresholds & compliance tracking |
+| `/alerts` | `Alerts` | Live alerts & acknowledgements |
+| `/incidents` | `Incidents` | Open & historical plant incidents |
+| `/maintenance` | `Maintenance` | PM schedule & calendar |
+| `/costs` | `Costs` | Power, chemical, filter costs & unit economics |
+| `/data-corrections` | `DataCorrections` | Manager review queue, inbox, audit history, operator stats |
+| `/my-corrections` | `MyCorrections` | Operator-submitted correction requests |
+| `/data-analysis` | `DataAnalysis` | Regression correction, gap detection, normalization audit |
+| `/manager-scorecard` (`/scorecard`) | `ManagerScorecard` | Manager & KPI scorecard |
+| `/exports` | `Exports` | CSV exports including downloadable RO train downtime logs |
+| `/import` | `Import` | Smart CSV import hub |
+| `/employees` | `Employees` | Operator roster & KPI tab |
+| `/admin` | `Admin` | Users, approvals, roles, plants, migrations, audit |
+| `/profile`, `/help` | `Profile`, `Help` | Account/privacy/push settings & Operations Manual |
+| `/auth`, `/onboarding`, `/pending-approval` | Auth flows | Sign-in, sign-up, approval gating |
+| `/privacy`, `/terms` | Legal | RA 10173 privacy notice & terms of use |
+
+### Recent Overhaul Architecture
+1. **Hourly vs. Log-When-Necessary Separation (`/ro-trains`, `bpwi-app` pattern):**
+   - **Hourly Round (`PretreatmentAndROLog.tsx`):** Streamlined to truly hourly readings (RO water meters/flows, pressures, TDS, hourly pretreatment AFM/MMF ΔP, boosters, HPP, filter housing ΔP). Inline backwash forms and the buried filter-replacement `<details>` block were removed from the hourly round. Shift quality (`pH`, `Temp`, `Turbidity`) and daily power (`kWh`) are collapsed as optional blocks unless the plant is explicitly configured as `hourly`.
+   - **Quick-Log Bar (`activities/QuickLogBar.tsx`):** One-tap strip above the tabs for non-hourly tasks: `+ Backwash`, `+ Filter change`, `+ Shift quality` (shows `Due` or logged time), `+ Power meter` (shows `Due` or `Today`), `+ CIP`, and `+ Dosing`.
+   - **Last Logged Board (`activities/TrainActivityHistory.tsx`):** Rendered inside the `Shift log` tab (`RoundLedger.tsx`), showing cross-shift recency for AFM/MMF backwash (expandable per-unit meter end & volume), filter replacements, shift water quality, daily power meter, CIP, and chemical dosing — each with an inline `+ Log` button.
+   - **On-Demand `ResponsiveDialog` Modals (`activities/dialogs/`):**
+     - `BackwashLogDialog.tsx` — inserts `ro_pretreatment_readings` with `incomplete_reason: 'Event: Backwash'`; respects synchronized vs. per-unit backwash mode and pre-fills `previousBackwashEnds`.
+     - `FilterChangeDialog.tsx` — inserts `ro_pretreatment_readings` with `incomplete_reason: 'Event: Filter replacement'`; fires `trg_pretreatment_sync_filter_cost`.
+     - `ShiftQualityDialog.tsx` — updates only `{ feed_ph, permeate_ph, reject_ph, temperature_c, turbidity_ntu }` on the shift's latest active `ro_train_readings` row (leaves meters untouched), or routes to the Hourly form if no active reading exists yet.
+     - `TrainPowerDialog.tsx` — updates only power columns on today's latest active `ro_train_readings` row with live `Δ kWh`, `Avg kW`, and `SEC` via `powerInterval()`.
+2. **Calm Industrial Styling (`workspace.css`, `rounds.css`):**
+   - Unified flat bordered cards, high-contrast semantic tokens (`ok-text`, `warn-text`, `danger-text`), `tabular-nums`, `inputMode="decimal"` on numeric inputs, and 44px coarse-pointer touch targets across Dashboard, `/ro-trains`, and `/operations` (`OperationsPage.tsx`).
+3. **Reliability & Release Polish:**
+   - Serialized Supabase Auth Web Lock queue (`supabase/client.ts`) preventing tab lock-stealing toasts.
+   - PWA `version.json` update probe so clients accurately detect new deployments.
+   - Downloadable RO train downtime logs (per-event & hour-by-hour CSV export).
+   - Shared query keys (`['ro-last-all', trainIdsKey]`) and realtime invalidation minimizing free-plan Supabase egress.
+
+---
+
+## 3. Critical Invariants ("Do Not Break")
+
+1. **One Operational Reading per Clock Hour (`hourlyReadingGuard.ts`):**
+   - Active RO and pretreatment readings are bucketed by clock hour (`getHourBucket`).
+   - Offline rows (`isOfflineRORecord`) and standalone `Event:` pretreatment rows (`isPretreatEventRecord` / `isHourlyPretreatRecord`) are **exempt** from the duplicate-hour block.
+   - `downtimeRowMerger.ts:isOfflineReadingRow` returns `false` immediately for `incomplete_reason` starting with `event:` so quick-logged activities are never merged into offline downtime spans.
+2. **2-of-3 Water Balance Rule & DB Triggers:**
+   - Running RO saves require at least 2 of 3 configured flow streams (Feed, Permeate, Reject) measured (manual totalizer or EM flow > 0).
+   - `trg_ro_train_readings_delta`, `trg_guard_permeate_delta`, and `trg_pretreatment_sync_filter_cost` maintain meter chains and filter cost sync automatically — avoid unnecessary updates to meter columns in non-meter dialogs.
+3. **Secondary RO Train Double-Counting Guard:**
+   - Secondary 2nd-pass trains (`unit_type === 'secondary'`) must never be summed again into headline plant Production or NRW%.
+4. **RBAC & Plant Scoping:**
+   - `navConfig.ts` is the single source of navigation structure; `navConfig.test.ts` ensures Operator-visible links match `ProtectedRoute.OPERATOR_ALLOWED_PATHS`.
+   - Always scope dashboards/lists via `useVisiblePlants` (empty `plantIds` means "no plants assigned", not "all plants").
+5. **Single `<AlertsRuntime />` Mount:**
+   - Mounted once in `AppShell`. Never re-add `useDashboardAlerts()` inside `Dashboard.tsx` or `useTrainAutoOffline` will write duplicate status-log rows.
+6. **Security & CSV Formula Neutralization:**
+   - Use `shared/csv.ts` for all CSV exports (CWE-1236 protection).
+7. **CI Quality Ratchets:**
+   - `frontend/lint-ceiling.json` (`maxWarnings: 2116`, **0 errors**, **0 `react-refresh`**, **0 `jsx-a11y`**, **0 `react-hooks`** warnings). Never raise it casually.
+   - `frontend/bundle-size.json` **must be measured with CI placeholder env vars** (`VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY`); bare local builds tree-shake `<App />` and give misleading numbers.
+   - `check-theme-contrast.mjs` enforces WCAG AA across all themes; `check-arbitrary-font-sizes.mjs` forbids undocumented `text-[Npx]`.
+
+---
+
+## 4. Local Development & Verification
+
+```powershell
+# PowerShell 5.1 (Windows) — run inside frontend/
+npx.cmd tsc --noEmit -p tsconfig.app.json
+npm.cmd test
+node scripts/check-lint-ceiling.mjs
+node scripts/check-theme-contrast.mjs
+node scripts/check-arbitrary-font-sizes.mjs
+
+# Production build + bundle ratchet WITH CI placeholder env vars
+$env:VITE_SUPABASE_URL='https://placeholder.supabase.co'
+$env:VITE_SUPABASE_PUBLISHABLE_KEY='placeholder-anon-key'
+npm.cmd run build
+node scripts/check-bundle-size.mjs
+
+# From repo root:
+node scripts/check-types-sync.mjs
+node scripts/security-audit.mjs
+```
+
+### Verified Baseline (2026-12-21)
+- **TypeScript (`tsc --noEmit -p tsconfig.app.json`):** 0 errors (exit 0)
+- **Vitest (`npm.cmd test`):** 214/214 test files passed, 1,580/1,580 tests passed (1 initial failure in new `activitySummary.test.ts` fixed and re-verified 3/3)
+- **ESLint (`check-lint-ceiling.mjs`):** 2,114 warnings (down from 2,116), 0 errors — ceiling tightened to `2114`
+- **Theme Contrast (`check-theme-contrast.mjs`):** Passed — nothing below 4.5:1 across all light & dark themes
+- **Arbitrary Font Sizes (`check-arbitrary-font-sizes.mjs`):** Passed — 10 usages, all documented and allowlisted
+- **Types Sync (`check-types-sync.mjs`):** Passed — all 100 tables and 51 migration columns present
+- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,122 files, Edge Function auth guards, RLS migration)
+- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1257.8 kB` gzipped across 142 JS/CSS assets (`+11.8 kB` vs `1246 kB` baseline; re-baselined with reason in `frontend/bundle-size.json`)
+
+---
+
+## 5. Known Tech Debt & Recommended Next Steps
+
+1. **Regenerate Supabase types (`npm run types:gen`)** against a database with all latest migrations applied to remove remaining `@typescript-eslint/no-explicit-any` casts on views/tables (`ro_trains`, `*_readings_latest`, `meter_events`).
+2. **Extend `workspace.css` calm overhaul & `ResponsiveDialog` migration** to secondary surfaces (`Costs`, `Maintenance`, `Admin`, `Plants` config dialogs).
+3. **Add Playwright E2E coverage** for the `/ro-trains` quick-log flows (Backwash, Filter change, Shift quality, Power meter) and Shift log cross-shift board.
+4. **Consolidate remaining duplicated helpers** (`frontend/src/lib/filterUsage.ts` / `filterReplacements.ts` vs `features/costs/lib/`) and continue splitting large legacy chart files (`ChlorineResidualChart`).

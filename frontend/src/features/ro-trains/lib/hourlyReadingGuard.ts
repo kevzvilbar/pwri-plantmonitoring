@@ -69,6 +69,33 @@ export function isOfflineRORecord(row?: {
   return false;
 }
 
+/** Prefix marking on-demand pretreatment activity logs (e.g. standalone
+ *  backwash or filter replacement) so they never block or collide with the
+ *  one-operational-reading-per-clock-hour rule. */
+export const PRETREAT_EVENT_PREFIX = 'Event:';
+
+/** True for standalone on-demand pretreatment event rows written via quick-log
+ *  actions (e.g. `"Event: Backwash"`, `"Event: Filter replacement"`). */
+export function isPretreatEventRecord(row?: {
+  incomplete_reason?: string | null;
+} | null): boolean {
+  if (!row?.incomplete_reason) return false;
+  return row.incomplete_reason.trim().startsWith(PRETREAT_EVENT_PREFIX);
+}
+
+/** True when a `ro_pretreatment_readings` row represents a scheduled hourly
+ *  operational reading (as opposed to an offline placeholder or standalone
+ *  `Event:` quick-log entry). */
+export function isHourlyPretreatRecord(row?: {
+  incomplete_reason?: string | null;
+  hpp_target_pressure_psi?: number | null;
+  bag_filters_changed?: number | null;
+} | null): boolean {
+  if (!row) return false;
+  if (isPretreatEventRecord(row)) return false;
+  return row.hpp_target_pressure_psi != null || row.bag_filters_changed != null;
+}
+
 /** Whether a reading row from `ro_train_readings` or `ro_pretreatment_readings`
  * represents an offline placeholder — used by the "fix timings" handler so the
  * plan only moves real readings and skips offline marker rows. */
@@ -80,6 +107,7 @@ export function isOfflineReadingRow(row: any): boolean {
     if (row.feed_flow == null && row.permeate_flow == null) return true;
   }
   if (t === 'ro_pretreatment_readings') {
+    if (isPretreatEventRecord(row)) return false;
     if (row.incomplete_reason && String(row.incomplete_reason).trim().toLowerCase().startsWith('offline')) return true;
   }
   return false;

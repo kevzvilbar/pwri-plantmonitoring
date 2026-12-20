@@ -16,6 +16,8 @@ export interface RoVesselSectionProps {
   qualityTime?: string;
   powerRecorded?: boolean;
   powerMinutes?: number | null;
+  forceOpenQuality?: boolean;
+  forceOpenPower?: boolean;
   pretreatment?: React.ReactNode;
   train: any;
   showFeedMeter: boolean;
@@ -92,7 +94,7 @@ export interface RoVesselSectionProps {
 }
 
 export function RoVesselSection({
-  qualityTime, powerRecorded, powerMinutes, pretreatment,
+  qualityTime, powerRecorded, powerMinutes, forceOpenQuality, forceOpenPower, pretreatment,
   train,
   showFeedMeter,
   showPermeateMeter,
@@ -199,11 +201,13 @@ export function RoVesselSection({
     if (!roValues.feed_tds) incompleteKeys.push('feed_tds');
     if (!roValues.permeate_tds) incompleteKeys.push('permeate_tds');
     if (!roValues.reject_tds) incompleteKeys.push('reject_tds');
-    if (!qualityTime && !roValues.feed_ph) incompleteKeys.push('feed_ph');
-    if (!qualityTime && !roValues.permeate_ph) incompleteKeys.push('permeate_ph');
-    if (!qualityTime && !roValues.reject_ph) incompleteKeys.push('reject_ph');
-    if (!qualityTime && !roValues.turbidity_ntu) incompleteKeys.push('turbidity_ntu');
-    if (!qualityTime && !roValues.temperature_c) incompleteKeys.push('temperature_c');
+    if (meterCfg.ro_quality_frequency === 'hourly') {
+      if (!roValues.feed_ph) incompleteKeys.push('feed_ph');
+      if (!roValues.permeate_ph) incompleteKeys.push('permeate_ph');
+      if (!roValues.reject_ph) incompleteKeys.push('reject_ph');
+      if (!roValues.turbidity_ntu) incompleteKeys.push('turbidity_ntu');
+      if (!roValues.temperature_c) incompleteKeys.push('temperature_c');
+    }
 
     incompleteKeys.forEach((k) => {
       next[k] = { ...cur };
@@ -328,8 +332,21 @@ export function RoVesselSection({
         />
       </Card>
       {pretreatment}
-      <details id="shift-check" className="round-check" open={!qualityTime}>
-        <summary>{meterCfg.ro_quality_frequency === 'hourly' ? 'Hourly quality' : 'Shift quality'} <span>{qualityTime ? 'Recorded at ' + qualityTime : meterCfg.ro_quality_frequency === 'hourly' ? 'Due this hour' : 'Due this shift'}</span></summary>
+      <details
+        id="shift-check"
+        className="round-check"
+        open={meterCfg.ro_quality_frequency === 'hourly' || forceOpenQuality ? true : undefined}
+      >
+        <summary>
+          {meterCfg.ro_quality_frequency === 'hourly' ? 'Hourly quality' : 'Optional: Shift quality (pH, Temp, NTU)'}{' '}
+          <span>
+            {qualityTime
+              ? 'Recorded at ' + qualityTime
+              : meterCfg.ro_quality_frequency === 'hourly'
+              ? 'Due this hour'
+              : 'Log here or via + Shift quality'}
+          </span>
+        </summary>
         <PHRow
           f={f}
           phWarn={phWarn}
@@ -350,8 +367,21 @@ export function RoVesselSection({
       </details>
 
       {showPowerMeter && (
-        <details id="daily-power" className="round-check" open={!powerRecorded}>
-          <summary>{meterCfg.ro_power_frequency === 'hourly' ? 'Hourly power' : 'Daily power'} <span>{powerRecorded ? 'Recorded today' : 'Awaiting reading'}</span></summary>
+        <details
+          id="daily-power"
+          className="round-check"
+          open={meterCfg.ro_power_frequency === 'hourly' || forceOpenPower ? true : undefined}
+        >
+          <summary>
+            {meterCfg.ro_power_frequency === 'hourly' ? 'Hourly power' : 'Optional: Daily power meter (kWh)'}{' '}
+            <span>
+              {powerRecorded
+                ? 'Recorded today'
+                : meterCfg.ro_power_frequency === 'hourly'
+                ? 'Due this hour'
+                : 'Log here or via + Power meter'}
+            </span>
+          </summary>
           <PowerMeterSection
             autoDurationMin={powerMinutes ?? null}
             isSharedPowerMeter={isSharedPowerMeter}

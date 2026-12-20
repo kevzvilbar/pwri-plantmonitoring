@@ -16,18 +16,18 @@ export interface PretreatmentSectionProps {
   housings: Record<number, { inP: string; outP: string }>;
   setHousings: (v: Record<number, { inP: string; outP: string }>) => void;
   cartridgeHousingLabel: string;
-  changedElementLabel: string;
-  bagsChanged: string;
-  setBagsChanged: (v: string) => void;
+  changedElementLabel?: string;
+  bagsChanged?: string;
+  setBagsChanged?: (v: string) => void;
   housingReasonNeeded: boolean;
   cartridgeUnitReasons: Record<number, { reason: string; custom: string }>;
   setCartridgeUnitReasons: (v: Record<number, { reason: string; custom: string }> | ((prev: Record<number, { reason: string; custom: string }>) => Record<number, { reason: string; custom: string }>)) => void;
   housingUnitReasons: Record<number, { reason: string; custom: string }>;
   setHousingUnitReasons: (v: Record<number, { reason: string; custom: string }> | ((prev: Record<number, { reason: string; custom: string }>) => Record<number, { reason: string; custom: string }>)) => void;
+  onOpenFilterChange?: () => void;
 }
 
 export function PretreatmentSection({
-  train,
   numCartridgeFilters,
   numFilterHousings,
   cartridgeHousings,
@@ -35,15 +35,23 @@ export function PretreatmentSection({
   housings,
   setHousings,
   cartridgeHousingLabel,
-  changedElementLabel,
-  bagsChanged,
-  setBagsChanged,
   housingReasonNeeded,
   cartridgeUnitReasons,
   setCartridgeUnitReasons,
   housingUnitReasons,
   setHousingUnitReasons,
+  onOpenFilterChange,
 }: PretreatmentSectionProps) {
+  const anyHighCartridgeDp = Array.from({ length: numCartridgeFilters ?? 0 }, (_, i) => i + 1).some((u) => {
+    const rawIn = cartridgeHousings[u]?.inP ?? '';
+    const rawOut = cartridgeHousings[u]?.outP ?? '';
+    return rawIn !== '' && rawOut !== '' && Number(rawIn) - Number(rawOut) >= 25;
+  });
+  const anyHighHousingDp = Array.from({ length: numFilterHousings ?? 0 }, (_, i) => i + 1).some((u) => {
+    const rawIn = housings[u]?.inP ?? '';
+    const rawOut = housings[u]?.outP ?? '';
+    return rawIn !== '' && rawOut !== '' && Number(rawIn) - Number(rawOut) >= 25;
+  });
   return (
     <>
       {(numCartridgeFilters ?? 0) > 0 && (
@@ -66,7 +74,7 @@ export function PretreatmentSection({
                   <div>
                     <Label htmlFor={`pretreat-pressure-in-psi-cart-${u}`} className="text-xs text-muted-foreground">Pressure In (psi)</Label>
                     <Input
-                      type="number" step="any"
+                      type="number" inputMode="decimal" step="any"
                       value={cartridgeHousings[u]?.inP ?? ''}
                       onChange={(e) => setCartridgeHousings({
                         ...cartridgeHousings,
@@ -77,7 +85,7 @@ export function PretreatmentSection({
                   <div>
                     <Label htmlFor={`pretreat-pressure-out-psi-cart-${u}`} className="text-xs text-muted-foreground">Pressure Out (psi)</Label>
                     <Input
-                      type="number" step="any"
+                      type="number" inputMode="decimal" step="any"
                       value={cartridgeHousings[u]?.outP ?? ''}
                       onChange={(e) => setCartridgeHousings({
                         ...cartridgeHousings,
@@ -147,12 +155,12 @@ export function PretreatmentSection({
                   <div className="text-xs font-medium self-center">Housing {u}</div>
                   <div>
                     <Label htmlFor={`pretreat-in-psi-filter-${u}`} className="text-xs text-muted-foreground">In (psi)</Label>
-                    <Input type="number" step="any" value={housings[u]?.inP ?? ''}
+                    <Input type="number" inputMode="decimal" step="any" value={housings[u]?.inP ?? ''}
                       onChange={(e) => setHousings({ ...housings, [u]: { ...(housings[u] || { outP: '' }), inP: e.target.value } })} id={`pretreat-in-psi-filter-${u}`}/>
                   </div>
                   <div>
                     <Label htmlFor={`pretreat-out-psi-filter-${u}`} className="text-xs text-muted-foreground">Out (psi)</Label>
-                    <Input type="number" step="any" value={housings[u]?.outP ?? ''}
+                    <Input type="number" inputMode="decimal" step="any" value={housings[u]?.outP ?? ''}
                       onChange={(e) => setHousings({ ...housings, [u]: { ...(housings[u] || { inP: '' }), outP: e.target.value } })} id={`pretreat-out-psi-filter-${u}`}/>
                   </div>
                   <div>
@@ -200,14 +208,21 @@ export function PretreatmentSection({
         </Card>
       )}
 
-      {(numCartridgeFilters > 0 || numFilterHousings > 0) && (
-        <details className="round-check">
-          <summary>Filter replacement <span>{Number(bagsChanged) > 0 ? bagsChanged + ' changed' : 'If performed'}</span></summary>
-          <div>
-            <Label htmlFor="pretreat-field" className="text-xs text-muted-foreground">{changedElementLabel}</Label>
-            <Input type="number" min="0" value={bagsChanged} onChange={(e) => setBagsChanged(e.target.value)} id="pretreat-field"/>
-          </div>
-        </details>
+      {(numCartridgeFilters > 0 || numFilterHousings > 0) && onOpenFilterChange && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-card px-3 py-2 text-xs">
+          <span className={anyHighCartridgeDp || anyHighHousingDp ? 'font-semibold text-warn-text' : 'text-muted-foreground'}>
+            {anyHighCartridgeDp || anyHighHousingDp
+              ? 'High filter ΔP (≥ 25 psi) — replace element when ready.'
+              : 'Replaced a cartridge or bag filter? Log it when performed.'}
+          </span>
+          <button
+            type="button"
+            onClick={onOpenFilterChange}
+            className="font-medium text-primary underline underline-offset-4 whitespace-nowrap"
+          >
+            Log filter change →
+          </button>
+        </div>
       )}
     </>
   );

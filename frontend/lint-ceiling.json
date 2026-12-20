@@ -1,6 +1,6 @@
 {
-  "maxWarnings": 2116,
-  "lastUpdated": "2026-11-12",
+  "maxWarnings": 2114,
+  "lastUpdated": "2026-12-20",
   "history": [
     {
       "date": "2026-09-26",
@@ -345,6 +345,12 @@
       "maxWarnings": 2116,
       "previous": 2270,
       "reason": "Application-wide polish pass (-154 warnings, 2270 -> 2116): completely eliminated all react-refresh/only-export-components warnings (dropped from 120 to 0 across the entire repository) by decoupling pure utilities from component modules, extracting AuthProvider, PresenceProvider, TelemetryGauge, and recent-corrections hooks, and scoping UI primitives in eslint config. 0 fast refresh warnings, 0 jsx-a11y warnings, 0 react-hooks warnings remain in the project."
+    },
+    {
+      "date": "2026-12-20",
+      "maxWarnings": 2114,
+      "previous": 2116,
+      "reason": "Tightened ceiling (-2 warnings, 2116 -> 2114, 0 errors): all new RO activity modules (QuickLogBar, TrainActivityHistory, activitySummary, useROActivityHistory, 4 dialogs) are strictly typed with zero any casts; removed untyped filter callback in EditPretreatReadingDialog and usePretreatmentActions in favor of typed isHourlyPretreatRecord helper."
     }
   ]
 }

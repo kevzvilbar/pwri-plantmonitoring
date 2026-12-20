@@ -30,8 +30,17 @@ import { isWasActuallyRunningReason, WAS_ACTUALLY_RUNNING_REASON } from '@/lib/t
 import { TWO_HOURS_MS } from '@/lib/autoOfflineThreshold';
 import { trainEmFlags } from '@/lib/trainEmMeter';
 import { trainMeterFlags } from '@/lib/trainMeterPresence';
+import type { ROActivityKind } from '../activities/activitySummary';
 
-export function PretreatmentAndROLog() {
+export interface PretreatmentAndROLogProps {
+  onOpenActivity?: (kind: ROActivityKind) => void;
+  expandOptional?: 'quality' | 'power' | null;
+}
+
+export function PretreatmentAndROLog({
+  onOpenActivity,
+  expandOptional = null,
+}: PretreatmentAndROLogProps = {}) {
   const { selectedPlantId } = useAppStore();
   // Persist plant + train selection across tab switches / browser-focus changes
   const [plantId, setPlantIdState] = useState<string>(() => {
@@ -102,6 +111,7 @@ export function PretreatmentAndROLog() {
 
   return <TrainRound draftStarted={draftStarted} key={roundKey}
     plantId={plantId} trainId={trainId} dt={dt} setDt={value => { setManualTime(true); setDt(value); }} setTrainId={setTrainId}
+    onOpenActivity={onOpenActivity} expandOptional={expandOptional}
     changePlant={(id) => {
       lastSyncedPlantRef.current = id;
       setPlantId(id);
@@ -110,10 +120,12 @@ export function PretreatmentAndROLog() {
     }} />;
 }
 
-function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, changePlant }: {
+function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, changePlant, onOpenActivity, expandOptional }: {
   draftStarted: React.MutableRefObject<boolean>;
   plantId: string; trainId: string; dt: string;
   setDt: (value: string) => void; setTrainId: (value: string) => void; changePlant: (value: string) => void;
+  onOpenActivity?: (kind: ROActivityKind) => void;
+  expandOptional?: 'quality' | 'power' | null;
 }) {
   const qc = useQueryClient();
   const { user, activeOperator, isManager } = useAuth();
@@ -335,6 +347,7 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
       }
     },
     qualityDue: hourlyQuality || !quality.data,
+    hourlyQuality,
     plantId,
     trainId,
     train,
@@ -511,8 +524,8 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
               <nav aria-label="Reading sections" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-primary">
                 <a href="#ro-hourly">RO readings</a>
                 <a href="#pretreatment-checks">Pretreatment</a>
-                <a href="#shift-check">{hourlyQuality ? 'Water quality' : 'Shift quality'}</a>
-                {showPowerMeter && <a href="#daily-power">{hourlyPower ? 'Power' : 'Daily power'}</a>}
+                {hourlyQuality && <a href="#shift-check">Water quality</a>}
+                {showPowerMeter && hourlyPower && <a href="#daily-power">Power</a>}
               </nav>
               {(quality.isError || energy.isError) && <p role="alert" className="text-sm text-destructive">
                 Schedule unavailable. Check shift readings and the power baseline before saving.
@@ -530,6 +543,8 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
                   qualityTime={!hourlyQuality && quality.data ? format(new Date(quality.data.reading_datetime), 'HH:mm') : undefined}
                   powerRecorded={!hourlyPower && !!period?.recorded}
                   powerMinutes={period ? Math.round(period.minutes) : null}
+                  forceOpenQuality={expandOptional === 'quality'}
+                  forceOpenPower={expandOptional === 'power'}
                   pretreatment={<section id="pretreatment-checks" className="space-y-3">
                     <h3 className="font-semibold">Pretreatment</h3>
                     <PretreatmentStagesContainer
@@ -540,6 +555,8 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
                       boosterConfig={boosterConfig}
                       cartridgeHousingLabel={cartridgeHousingLabel}
                       changedElementLabel={changedElementLabel}
+                      onOpenBackwash={onOpenActivity ? () => onOpenActivity('backwash') : undefined}
+                      onOpenFilterChange={onOpenActivity ? () => onOpenActivity('filter_change') : undefined}
                     />
                   </section>}
                   calc={calc}

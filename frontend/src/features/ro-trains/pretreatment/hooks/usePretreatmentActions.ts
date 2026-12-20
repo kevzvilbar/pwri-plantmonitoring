@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { friendlyError } from '@/lib/supabaseErrors';
-import { getHourBucket, isOfflineRORecord } from '@/lib/hourlyReadingGuard';
+import { getHourBucket, isHourlyPretreatRecord, isOfflineRORecord } from '@/lib/hourlyReadingGuard';
 import { submitAnomalyRemark, isAnomalyRemarkValid } from '@/lib/anomalyRemarks';
 import { calc, ALERTS } from '@/lib/calculations';
 import { preserveAutoFlagReason } from '@/lib/trainStatusTimeline';
@@ -20,6 +20,11 @@ export interface PretreatmentActionsOptions {
   dt: string;
   onSaved?: () => void;
   qualityDue?: boolean;
+  /** When true (plant configured for hourly quality), all shift quality fields
+   *  are required on every hourly save. When false (default shift mode), shift
+   *  quality is optional during hourly rounds and only validated if partially
+   *  filled. */
+  hourlyQuality?: boolean;
   isSynchronized: boolean;
   showFeedMeter: boolean;
   showPermeateMeter: boolean;
@@ -325,7 +330,20 @@ export function usePretreatmentActions(rawOpts: PretreatmentActionsOptions) {
           { key: 'temperature_c', label: 'Product Temperature', value: opts.roValues.temperature_c },
           { key: 'turbidity_ntu', label: 'Product Turbidity', value: opts.roValues.turbidity_ntu },
         ];
-        const due = directRequired.filter(({ key }) => opts.qualityDue !== false || !isShiftField(key));
+        const shiftFieldsEntered = directRequired.filter(
+          ({ key, value }) => isShiftField(key) && value !== '' && value != null,
+        );
+        const partialShiftQuality =
+          !opts.hourlyQuality && shiftFieldsEntered.length > 0 && shiftFieldsEntered.length < 5;
+
+        const due = directRequired.filter(({ key }) => {
+          if (!isShiftField(key)) return true;
+          if (opts.hourlyQuality) return true;
+          // In default shift mode, do not block hourly saves on shift quality.
+          // Only require the remaining shift quality fields if the operator
+          // started entering a sample in this form.
+          return partialShiftQuality;
+        });
         const missingDirect = due.filter((f) => f.value === '' || f.value == null);
 
         const allMissingItems = [
@@ -412,16 +430,14 @@ export function usePretreatmentActions(rawOpts: PretreatmentActionsOptions) {
 
         const { data: existingPretreatHour, error: pretreatHourError } = await opts.supabase
           .from('ro_pretreatment_readings')
-          .select('id, hpp_target_pressure_psi, bag_filters_changed')
+          .select('id, hpp_target_pressure_psi, bag_filters_changed, incomplete_reason')
           .eq('train_id', opts.trainId)
           .gte('reading_datetime', hourBucket.startISO)
           .lt('reading_datetime', hourBucket.endISO);
 
         if (pretreatHourError) { toast.error(friendlyError(pretreatHourError)); return; }
 
-        const activePretreatEntries = (existingPretreatHour ?? []).filter(
-          (r: any) => r.hpp_target_pressure_psi != null || r.bag_filters_changed != null
-        );
+        const activePretreatEntries = (existingPretreatHour ?? []).filter(isHourlyPretreatRecord);
 
         if (activePretreatEntries.length > 0) {
           toast.error(
