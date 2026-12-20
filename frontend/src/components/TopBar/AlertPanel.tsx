@@ -6,6 +6,11 @@ import { useAuditedAlertActions } from '@/features/notifications/hooks/useAudite
 import { ConfirmBulkDialog } from '@/features/notifications/components/ConfirmBulkDialog';
 import { ResolveNoteDialog } from '@/features/notifications/components/ResolveNoteDialog';
 import { alertStatusLine } from '@/features/notifications/lib/alertStatusLine';
+import {
+  extractPlantIdFromPath,
+  resolveProblemLink,
+} from '@/features/notifications/lib/notificationNavigation';
+import { usePlantStore } from '@/store/plantStore';
 import { useTopBarState } from './useTopBarState';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -38,10 +43,20 @@ export function AlertPanel() {
     hasCritical,
     displayedAlerts,
     plantNameById,
+    markRead,
     markAllRead,
     deleteNotification,
     navigate,
   } = useTopBarState();
+
+  const navigateToProblem = (path: string, fallbackPlantId?: string | null) => {
+    const targetPlantId = extractPlantIdFromPath(path) ?? fallbackPlantId;
+    if (targetPlantId) {
+      usePlantStore.getState().setSelectedPlantId(targetPlantId);
+    }
+    setPanelOpen(false);
+    navigate(path);
+  };
 
   const [bulkAction, setBulkAction] = useState<'acknowledge' | 'snooze' | 'resolve' | null>(null);
   const [resolveTarget, setResolveTarget] = useState<string | null>(null);
@@ -235,6 +250,12 @@ export function AlertPanel() {
               const tier = sevTier(alert.severity);
               const plantName = plantNameById.get(alert.plantId);
 
+              const resolvedLink = resolveProblemLink({
+                linkPath: alert.linkPath,
+                plantId: alert.plantId,
+                source: alert.source,
+              });
+
               return (
                                 <Signal
                   key={alert.id}
@@ -247,11 +268,8 @@ export function AlertPanel() {
                   source={alert.source}
                   timestamp={alert.timestamp}
                   statusLine={alertStatusLine(alert, actorNames) ?? undefined}
-                  linkPath={alert.linkPath ?? undefined}
-                  onNavigate={(path) => {
-                    setPanelOpen(false);
-                    navigate(path);
-                  }}
+                  linkPath={resolvedLink ?? undefined}
+                  onNavigate={(path) => navigateToProblem(path, alert.plantId)}
                   onSnooze={(ms) => {
                     snoozeMany([alert.id], ms);
                     toast.success(`Alert snoozed for ${ms === 3600000 ? '1 hour' : '24 hours'}`);
@@ -303,6 +321,11 @@ export function AlertPanel() {
           <>
             {notifs.map((n) => {
               const tier = sevTier(n.severity);
+              const resolvedLink = resolveProblemLink({
+                linkPath: n.link_path,
+                plantId: n.plant_id,
+                alertType: n.alert_type,
+              });
               return (
                 <Signal
                   key={n.id}
@@ -312,10 +335,10 @@ export function AlertPanel() {
                   description={n.message ?? undefined}
                   icon={Activity}
                   timestamp={n.created_at}
-                  linkPath={n.link_path ?? undefined}
+                  linkPath={resolvedLink ?? undefined}
                   onNavigate={(path) => {
-                    setPanelOpen(false);
-                    navigate(path);
+                    if (!n.read) void markRead(n.id);
+                    navigateToProblem(path, n.plant_id);
                   }}
                   onDismiss={() => deleteNotification(n.id)}
                 />

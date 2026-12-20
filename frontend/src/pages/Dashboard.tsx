@@ -1,7 +1,7 @@
 import { TrainReadings } from '@/components/dashboard/TrainReadings';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CanLink } from '@/components/CanLink';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Droplet, FlaskConical, Zap, Activity, LayoutGrid } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -68,6 +68,14 @@ export default function Dashboard() {
   // <AlertsRuntime /> (AppShell), so this page no longer reads addAlerts /
   // clearConditionAlerts at all.
   const selectedPlantId = usePlantStore((s) => s.selectedPlantId);
+  const setSelectedPlantId = usePlantStore((s) => s.setSelectedPlantId);
+  const [searchParams] = useSearchParams();
+  const deepPlant = searchParams.get('plant');
+  useEffect(() => {
+    if (deepPlant && deepPlant !== selectedPlantId) {
+      setSelectedPlantId(deepPlant);
+    }
+  }, [deepPlant, selectedPlantId, setSelectedPlantId]);
   const chartRange      = useChartStore((s) => s.chartRange);
   const chartFrom       = useChartStore((s) => s.chartFrom);
   const chartTo         = useChartStore((s) => s.chartTo);

@@ -143,9 +143,9 @@ describe('Alerts & Notification System UI', () => {
       expect(screen.getByText('RO Train 1')).toBeInTheDocument();
       expect(screen.getByText('View')).toBeInTheDocument();
 
-      // Click View
+      // Click View — linkPath is now auto-scoped to the alert's plantId
       fireEvent.click(screen.getByText('View'));
-      expect(onNavigate).toHaveBeenCalledWith('/ro-trains');
+      expect(onNavigate).toHaveBeenCalledWith('/ro-trains?plant=p-1');
     });
 
     it('renders clean empty state when no alerts match', () => {

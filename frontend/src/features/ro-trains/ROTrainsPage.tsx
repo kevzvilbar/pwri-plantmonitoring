@@ -1,7 +1,10 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Download } from 'lucide-react';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { CanLink } from '@/components/CanLink';
 import { AppLoading } from '@/components/AppLoading';
 import { useAppStore } from '@/store/appStore';
 import { usePlants } from '@/hooks/usePlants';
@@ -16,6 +19,7 @@ import { calc } from '@/lib/calculations';
 import './rounds.css';
 import { RoundLedger } from './RoundLedger';
 import { Overview } from './Overview';
+import { ExportROPlantLogsDialog } from './components/ExportROPlantLogsDialog';
 import { QuickLogBar } from './activities/QuickLogBar';
 import { useROActivityHistory } from './activities/useROActivityHistory';
 import type {
@@ -58,8 +62,15 @@ export default function ROTrains() {
     { clearOnChange: ['train', 'log', 'action'] },
   );
 
-  const { selectedPlantId } = useAppStore();
-  const plantId = selectedPlantId ?? '';
+  const { selectedPlantId, setSelectedPlantId } = useAppStore();
+  const deepPlant = searchParams.get('plant');
+  useEffect(() => {
+    if (deepPlant && deepPlant !== selectedPlantId) {
+      setSelectedPlantId(deepPlant);
+    }
+  }, [deepPlant, selectedPlantId, setSelectedPlantId]);
+
+  const plantId = deepPlant || selectedPlantId || '';
   const { data: plants } = usePlants();
   const currentPlant = plants?.find((p) => p.id === plantId);
   const { config: meterCfg } = usePlantMeterConfig(plantId);
@@ -72,6 +83,7 @@ export default function ROTrains() {
 
   const [activeActivityModal, setActiveActivityModal] = useState<ROActivityModalKind | null>(null);
   const [expandOptional, setExpandOptional] = useState<'quality' | 'power' | null>(null);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
 
   const { data: thresholds } = useQuery({
     queryKey: ['thresholds', plantId || 'global'],
@@ -206,14 +218,28 @@ export default function ROTrains() {
 
   return (
     <div className="ro-workspace mx-auto max-w-6xl space-y-4">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">RO monitoring</h1>
           <p className="text-xs text-muted-foreground">
             Hourly rounds kept separate from on-demand maintenance &amp; shift checks
           </p>
         </div>
-        {currentPlant && <p className="text-sm text-muted-foreground">{currentPlant.name}</p>}
+        <div className="flex items-center gap-2">
+          {currentPlant && <p className="text-sm text-muted-foreground">{currentPlant.name}</p>}
+          <CanLink module="data_exports">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-9 gap-1.5 text-xs"
+              onClick={() => setExportDialogOpen(true)}
+            >
+              <Download className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>Export RO Logs</span>
+            </Button>
+          </CanLink>
+        </div>
       </header>
 
       {plantId && (
@@ -315,6 +341,11 @@ export default function ROTrains() {
           />
         </>
       )}
+      <ExportROPlantLogsDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        defaultPlantId={plantId || null}
+      />
     </div>
   );
 }

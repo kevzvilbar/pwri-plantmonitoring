@@ -13,6 +13,8 @@ import { alertStatusLine } from './lib/alertStatusLine';
 import { useAuth } from '@/hooks/useAuth';
 import { NoPlantsAssigned } from '@/components/NoPlantsAssigned';
 import { MAX_SNOOZE_MS } from './hooks/useAlertEvents';
+import { extractPlantIdFromPath } from './lib/notificationNavigation';
+import { usePlantStore } from '@/store/plantStore';
 
 export default function Alerts() {
   const { user } = useAuth();
@@ -28,9 +30,17 @@ export default function Alerts() {
     filteredPlantAlerts, filteredLogs,
     criticalCount, warningCount, infoCount, unreadLogsCount,
     plantAlertsLength, notifsLength,
-    markAllRead, deleteNotification,
+    markRead, markAllRead, deleteNotification,
     ackAlert, ackAll, resolveWithNote, snoozeMany, snoozableIds,
   } = useAlerts();
+
+  const navigateToProblem = (path: string, fallbackPlantId?: string | null) => {
+    const targetPlantId = extractPlantIdFromPath(path) ?? fallbackPlantId;
+    if (targetPlantId) {
+      usePlantStore.getState().setSelectedPlantId(targetPlantId);
+    }
+    navigate(path);
+  };
 
   // ── P3-5: bulk actions confirm, and resolve requires a note (D2) ──────────
   const [bulkAction, setBulkAction] = useState<'acknowledge' | 'snooze' | 'resolve' | null>(null);
@@ -96,7 +106,7 @@ export default function Alerts() {
             filteredPlantAlerts={filteredPlantAlerts}
             plantNameById={plantNameById}
             actorNames={actorNames}
-            onNavigate={(path) => navigate(path)}
+            onNavigate={(path) => navigateToProblem(path)}
             onSnooze={(id, ms) => {
               snoozeMany([id], ms);
               toast.success(`Alert snoozed for ${ms === 3600000 ? '1 hour' : '24 hours'}`);
@@ -112,7 +122,8 @@ export default function Alerts() {
         {activeView === 'logs' && (
           <SystemLogsList
             filteredLogs={filteredLogs}
-            onNavigate={(path) => navigate(path)}
+            onNavigate={(path) => navigateToProblem(path)}
+            onRead={(id) => { void markRead(id); }}
             onDelete={deleteNotification}
           />
         )}

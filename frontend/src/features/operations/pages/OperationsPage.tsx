@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useActivePlant } from '@/hooks/useActivePlant';
+import { useAppStore } from '@/store/appStore';
 import { useLocators } from '@/hooks/useLocators';
 import { useWells } from '@/features/wells/hooks/useWells';
 import { Button } from '@/components/ui/button';
@@ -38,10 +39,14 @@ export default function Operations() {
   const [searchParams] = useSearchParams();  // ?highlight= is read by the forms below
   const [tab, handleTabChange] = useUrlTab('tab', OPERATIONS_TABS, 'locator', { aliases: OPERATIONS_TAB_ALIASES });
 
-  // P5-2: the active plant comes from the global picker. There is no longer a
-  // `plants?.[0]` fallback: with "All plants" and several to choose from the
-  // tab counts stay blank until a plant is chosen, instead of quietly showing
-  // the first plant's numbers above forms that show nothing.
+  // P5-2: the active plant comes from the global picker. Honor ?plant= deep
+  // links from alerts and notifications before falling back to the picker.
+  const deepPlant = searchParams.get('plant');
+  React.useEffect(() => {
+    if (deepPlant && deepPlant !== useAppStore.getState().selectedPlantId) {
+      useAppStore.getState().setSelectedPlantId(deepPlant);
+    }
+  }, [deepPlant]);
   const { plantId: activePlantId } = useActivePlant();
 
   const [shiftInfo, setShiftInfo] = React.useState(() => getCurrentShift());

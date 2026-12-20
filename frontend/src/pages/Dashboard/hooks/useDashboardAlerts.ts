@@ -12,8 +12,13 @@ import { useReadingGaps, type ReadingGap, gapDescription } from '@/hooks/useRead
 import { useTrainHourlyGaps, type TrainHourlyGap } from '@/hooks/useTrainHourlyGaps';
 import { useTrainAutoOffline, type TrainGap } from '@/hooks/useTrainAutoOffline';
 import { DEFAULT_THRESHOLDS, type Thresholds } from '@/features/compliance';
+import {
+  buildOperationProblemLink,
+  buildROProblemLink,
+} from '@/features/notifications/lib/notificationNavigation';
 
 export interface ROAlertReading {
+  id?: string;
   train_id?: string;
   train_number?: number | null;
   train_name?: string | null;
@@ -30,6 +35,7 @@ export interface ROAlertReading {
 }
 
 export interface PretreatmentAlertRow {
+  id?: string;
   train_id?: string;
   plant_id?: string;
   afm_units?: unknown;
@@ -301,7 +307,7 @@ export function useDashboardAlerts({
   const pretreatmentAlerts = useMemo(() => {
     type PretreatAlert = {
       trainId: string; plantId: string; severity: PlantAlertSeverity;
-      title: string; description: string; idSuffix: string;
+      title: string; description: string; idSuffix: string; readingId?: string;
     };
     const out: PretreatAlert[] = [];
     const byTrain = new Map<string, PretreatmentAlertRow[]>();
@@ -322,7 +328,7 @@ export function useDashboardAlerts({
         const dp = u.dp_psi ?? dpPsi(u.in_psi, u.out_psi);
         if (dp != null && dp >= ALERTS.pretreatment_afm_dp_max) {
           out.push({
-            trainId, plantId, severity: 'warning',
+            trainId, plantId, severity: 'warning', readingId: latest.id,
             idSuffix: `afm-dp-${trainId}-${u.unit}`,
             title: `AFM ${u.unit} DP high: ${dp} psi`,
             description: `${trainLabel} — AFM/MMF unit ${u.unit} differential pressure at ${dp} psi (limit: ${ALERTS.pretreatment_afm_dp_max} psi) — backwash likely needed`,
@@ -335,7 +341,7 @@ export function useDashboardAlerts({
         const dp = dpPsi(h.in_psi, h.out_psi);
         if (dp != null && dp >= ALERTS.pretreatment_filter_housing_dp_max) {
           out.push({
-            trainId, plantId, severity: 'warning',
+            trainId, plantId, severity: 'warning', readingId: latest.id,
             idSuffix: `housing-dp-${trainId}-${h.unit}`,
             title: `Filter Housing ${h.unit} DP high: ${dp} psi`,
             description: `${trainLabel} — filter housing ${h.unit} differential pressure at ${dp} psi (limit: ${ALERTS.pretreatment_filter_housing_dp_max} psi) — cartridge/bag replacement likely needed`,
@@ -356,7 +362,7 @@ export function useDashboardAlerts({
             amp > prevAmp * ALERTS.pretreatment_pump_amp_spike_multiplier
           ) {
             out.push({
-              trainId, plantId, severity: 'warning',
+              trainId, plantId, severity: 'warning', readingId: latest.id,
               idSuffix: `booster-amp-${trainId}-${p.unit}`,
               title: `Booster Pump ${p.unit} amperage spike: ${amp}A`,
               description: `${trainLabel} — booster pump ${p.unit} reading ${amp}A vs. ${prevAmp}A last reading — check for mis-key or pump fault`,
@@ -407,8 +413,6 @@ export function useDashboardAlerts({
   useEffect(() => {
     const storeAlerts: PlantAlert[] = [];
     const clearedConditionIds: string[] = [];
-    const roLink = (pid?: string | null, trainId?: string | null) =>
-      `/ro-trains?tab=pretreat-ro${pid ? `&plant=${pid}` : ''}${trainId ? `&train=${trainId}` : ''}`;
 
     trainGaps.forEach((g) => {
       storeAlerts.push({
@@ -419,7 +423,7 @@ export function useDashboardAlerts({
         source:      'RO Trains',
         plantId:     g.plant_id,
         timestamp:   Date.now(),
-        linkPath:    roLink(g.plant_id, g.train_id),
+        linkPath:    buildROProblemLink({ plantId: g.plant_id, trainId: g.train_id, mode: 'hourly' }),
       });
     });
 
@@ -464,7 +468,13 @@ export function useDashboardAlerts({
         source:      'RO Trains',
         plantId:     primary.plant_id,
         timestamp:   Date.now(),
-        linkPath:    `/ro-trains?tab=overview&plant=${primary.plant_id}&train=${primary.train_id}&log=1&logTab=${tab}&highlight=${encodeURIComponent(`gap:${primary.gap.gapStartAt}`)}`,
+        linkPath:    buildROProblemLink({
+          plantId: primary.plant_id,
+          trainId: primary.train_id,
+          mode: 'log',
+          logTab: tab,
+          highlightId: `gap:${primary.gap.gapStartAt}`,
+        }),
       });
     });
 
@@ -477,7 +487,7 @@ export function useDashboardAlerts({
         source:      'Wells',
         plantId:     g.plant_id,
         timestamp:   Date.now(),
-        linkPath:    `/operations?tab=well&highlight=${g.entity_id}`,
+        linkPath:    buildOperationProblemLink({ tab: 'well', plantId: g.plant_id, highlightId: g.entity_id }),
       });
     });
 
@@ -490,7 +500,7 @@ export function useDashboardAlerts({
         source:      'Locators',
         plantId:     g.plant_id,
         timestamp:   Date.now(),
-        linkPath:    `/operations?tab=locator&highlight=${g.entity_id}`,
+        linkPath:    buildOperationProblemLink({ tab: 'locator', plantId: g.plant_id, highlightId: g.entity_id }),
       });
     });
 
@@ -503,6 +513,7 @@ export function useDashboardAlerts({
         source:      'NRW',
         plantId:     selectedPlantId ?? '',
         timestamp:   Date.now(),
+        linkPath:    selectedPlantId ? `/?plant=${selectedPlantId}#overview` : '/#overview',
       });
     } else {
       clearConditionAlerts(['nrw-threshold']);
@@ -517,7 +528,13 @@ export function useDashboardAlerts({
     latestPerTrain.forEach((r) => {
       const pid        = r.plant_id ?? selectedPlantId ?? '';
       const trainLabel = r.train_name ?? (r.train_number != null ? `Train ${r.train_number}` : 'Train');
-      const link        = roLink(pid, r.train_id);
+      const link       = buildROProblemLink({
+        plantId: pid,
+        trainId: r.train_id,
+        mode: 'log',
+        logTab: 'ro',
+        highlightId: r.id,
+      });
       const dp = r.dp_psi ?? 0;
       if (dp > 40) {
         storeAlerts.push({
@@ -618,7 +635,10 @@ export function useDashboardAlerts({
           // restricted" toast. Chemical Dosing lives in RO Trains, which
           // every role can open. /chemicals stays as a redirect shim for
           // old bookmarks (see pages/Chemicals.tsx).
-          linkPath:    '/ro-trains?tab=chemical-dosing',
+          linkPath:    buildROProblemLink({
+            plantId: c.plant_id ?? selectedPlantId,
+            mode: 'dosing',
+          }),
         });
       }
     });
@@ -632,7 +652,9 @@ export function useDashboardAlerts({
         source:      a.kind === 'downtime' ? 'Downtime' : a.kind === 'blending' ? 'Blending' : 'Recovery',
         plantId:     a.plant_id ?? selectedPlantId ?? '',
         timestamp:   a.date ? new Date(a.date).getTime() : Date.now(),
-        linkPath:    a.kind === 'blending' ? '/operations?tab=blending' : roLink(a.plant_id ?? selectedPlantId),
+        linkPath:    a.kind === 'blending'
+          ? buildOperationProblemLink({ tab: 'blending', plantId: a.plant_id ?? selectedPlantId })
+          : buildROProblemLink({ plantId: a.plant_id ?? selectedPlantId, mode: 'overview' }),
       });
     });
 
@@ -645,7 +667,13 @@ export function useDashboardAlerts({
         source:      'Pre-Treatment',
         plantId:     a.plantId || selectedPlantId || '',
         timestamp:   Date.now(),
-        linkPath:    roLink(a.plantId, a.trainId),
+        linkPath:    buildROProblemLink({
+          plantId: a.plantId,
+          trainId: a.trainId,
+          mode: 'log',
+          logTab: 'pretreat',
+          highlightId: a.readingId,
+        }),
       });
     });
 
@@ -658,7 +686,12 @@ export function useDashboardAlerts({
         source:      'Booster Pumps',
         plantId:     a.plantId || selectedPlantId || '',
         timestamp:   Date.now(),
-        linkPath:    roLink(a.plantId, a.trainId),
+        linkPath:    buildROProblemLink({
+          plantId: a.plantId,
+          trainId: a.trainId,
+          mode: 'log',
+          logTab: 'pretreat',
+        }),
       });
     });
 
@@ -681,7 +714,7 @@ export function useDashboardAlerts({
           source:      'Power',
           plantId:     pid,
           timestamp:   Date.now(),
-          linkPath:    '/operations?tab=power',
+          linkPath:    buildOperationProblemLink({ tab: 'power', plantId: pid }),
         });
       }
     });
@@ -697,7 +730,13 @@ export function useDashboardAlerts({
         source:      'RO Trains',
         plantId:     pid,
         timestamp:   Date.now(),
-        linkPath:    roLink(pid, row.train_id),
+        linkPath:    buildROProblemLink({
+          plantId: pid,
+          trainId: row.train_id,
+          mode: 'log',
+          logTab: 'ro',
+          highlightId: row.id,
+        }),
       });
     });
 

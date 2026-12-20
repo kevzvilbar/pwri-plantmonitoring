@@ -25,6 +25,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ExportTable, EXPORT_CATEGORIES, ALL_TABLES, PRESETS, applyPreset } from './Exports/constants';
 import { CategorySection } from './Exports/CategorySection';
 import { useExportActions, useTableSearch } from './Exports/hooks';
+import { ExportROPlantLogsDialog } from '@/features/ro-trains/components/ExportROPlantLogsDialog';
 
 export default function Exports() {
   const navigate = useNavigate();
@@ -45,6 +46,7 @@ export default function Exports() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTableIds, setSelectedTableIds] = useState<Set<string>>(new Set());
   const [exportState, setExportState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [roExtractorOpen, setRoExtractorOpen] = useState(false);
 
   const {
     toggleSelectTable,
@@ -256,6 +258,27 @@ export default function Exports() {
         </div>
       </Card>
 
+      {/* Featured Manager Extractor: RO Plant Logs & Downtime */}
+      <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-border bg-card">
+        <div className="space-y-0.5 min-w-0">
+          <h2 className="text-sm font-semibold text-foreground">
+            RO Plant Logs &amp; Downtime Extractor
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Extract all RO Train logs, Pre-Treatment logs, CIP logs, and confirmed/missing-hour downtime records for a specific plant in one step.
+          </p>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          className="min-h-10 gap-1.5 shrink-0 font-semibold"
+          onClick={() => setRoExtractorOpen(true)}
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Extract RO &amp; Downtime Logs</span>
+        </Button>
+      </Card>
+
       {/* Category sections */}
       <div className="space-y-2.5">
         {filteredCategories.map((cat, i) => (
@@ -276,6 +299,13 @@ export default function Exports() {
           </Card>
         )}
       </div>
+      <ExportROPlantLogsDialog
+        open={roExtractorOpen}
+        onOpenChange={setRoExtractorOpen}
+        defaultPlantId={plantId !== 'all' ? plantId : null}
+        defaultDateFrom={from}
+        defaultDateTo={to}
+      />
     </div>
   );
 }

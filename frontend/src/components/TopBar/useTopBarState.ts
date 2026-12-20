@@ -49,6 +49,7 @@ export function useTopBarState() {
   const {
     notifs,
     unreadCount,
+    markRead,
     markAllRead,
     deleteNotification,
   } = useNotifications();
@@ -173,6 +174,7 @@ export function useTopBarState() {
     hasCritical,
     displayedAlerts,
     plantNameById,
+    markRead,
     markAllRead,
     deleteNotification,
     snoozeAlert,

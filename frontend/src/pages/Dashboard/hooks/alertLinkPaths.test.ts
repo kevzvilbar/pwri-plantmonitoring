@@ -9,9 +9,18 @@ import { OPERATOR_ALLOWED_PATHS } from '@/lib/operatorAllowedPaths';
  */
 const OPERATOR_ALERT_LINK_PATHS = [
   '/ro-trains?tab=chemical-dosing',
+  '/ro-trains?tab=chemical-dosing&plant=p-1',
+  '/ro-trains?tab=overview&plant=p-1&train=t-1&log=1&logTab=ro&highlight=r-1',
+  '/ro-trains?tab=overview&plant=p-1&train=t-1&log=1&logTab=pretreat&highlight=pre-1',
+  '/ro-trains?tab=pretreat-ro&plant=p-1&train=t-1',
+  '/operations?tab=well&plant=p-1&highlight=w-1',
+  '/operations?tab=locator&plant=p-1&highlight=l-1',
   '/operations?tab=blending',
+  '/operations?tab=blending&plant=p-1',
   '/operations?tab=power',
+  '/operations?tab=power&plant=p-1',
   '/operations',
+  '/?plant=p-1#overview',
 ];
 
 function guardAllows(linkPath: string): boolean {

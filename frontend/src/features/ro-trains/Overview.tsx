@@ -15,7 +15,7 @@ import { loadThresholds, DEFAULT_THRESHOLDS } from '@/features/compliance';
 import { useTrainHourlyGaps, type TrainHourlyGap } from '@/hooks/useTrainHourlyGaps';
 import { Search, X, ShieldAlert, Gauge, LayoutGrid, ChevronDown, Download } from 'lucide-react';
 import { PlantPicker } from './shared/PlantPicker';
-import { ExportDowntimeDialog } from './components/ExportDowntimeDialog';
+import { ExportROPlantLogsDialog } from './components/ExportROPlantLogsDialog';
 
 // ─── Overview Dashboard ───────────────────────────────────────────────────────
 export function Overview() {
@@ -266,10 +266,10 @@ export function Overview() {
             size="sm"
             onClick={() => setExportDowntimeOpen(true)}
             className="h-8 gap-1.5 text-xs shrink-0"
-            title="Download downtime events and missing-hour logs across RO trains"
+            title="Download all RO operational logs and downtime records for this plant"
           >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export Downtime</span>
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Export RO &amp; Downtime Logs</span>
           </Button>
         )}
       </div>
@@ -385,12 +385,10 @@ export function Overview() {
       )}
 
       {plantId && (
-        <ExportDowntimeDialog
+        <ExportROPlantLogsDialog
           open={exportDowntimeOpen}
           onOpenChange={setExportDowntimeOpen}
-          plantId={plantId}
-          plantName={currentPlantName}
-          trains={trains ?? []}
+          defaultPlantId={plantId}
         />
       )}
     </div>

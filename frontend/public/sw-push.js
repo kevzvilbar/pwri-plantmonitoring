@@ -60,21 +60,32 @@ self.addEventListener('notificationclick', function (event) {
   // matches it — so 'https://host/alerts' would 404. The scope already carries
   // the correct prefix, and an absolute URL in the payload still wins because
   // `new URL(absolute, base)` returns it unchanged.
-  var targetUrl = new URL(rawUrl.replace(/^\.\//, ''), self.registration.scope).href;
+  var isAbsolute = /^https?:\/\//i.test(rawUrl);
+  var cleanRel = isAbsolute ? rawUrl : rawUrl.replace(/^(\.\/|\/)/, '');
+  var targetUrl = new URL(cleanRel, self.registration.scope).href;
+  var inAppPath = isAbsolute ? null : '/' + cleanRel;
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (windowClients) {
-      // If a PWRI window is already open, focus it and optionally navigate
+      // If a PWRI window is already open, focus it and let React Router navigate
+      // directly to the problem without a full page reload.
       for (var i = 0; i < windowClients.length; i++) {
         var client = windowClients[i];
         if ('focus' in client) {
-          if ('navigate' in client && client.url !== targetUrl) {
-            client.navigate(targetUrl);
-          }
-          return client.focus();
+          return client.focus().then(function (focused) {
+            var target = focused || client;
+            if (inAppPath && typeof target.postMessage === 'function') {
+              target.postMessage({ type: 'PWRI_NOTIFICATION_NAVIGATE', path: inAppPath });
+              return target;
+            }
+            if ('navigate' in target && target.url !== targetUrl) {
+              return target.navigate(targetUrl);
+            }
+            return target;
+          });
         }
       }
-      // Otherwise open a new window
+      // Otherwise open a new window straight at the problem URL
       if (clients.openWindow) {
         return clients.openWindow(targetUrl);
       }

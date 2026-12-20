@@ -134,11 +134,18 @@ serve(async (req: Request) => {
     });
   }
 
+  const appBaseUrl = (Deno.env.get('APP_BASE_URL') ?? '').trim().replace(/\/+$/, '');
+  const problemPath = `/ro-trains?tab=overview&plant=${encodeURIComponent(body.plant_id)}&train=${encodeURIComponent(body.train_id)}&log=1`;
+  const problemUrl = appBaseUrl ? `${appBaseUrl}${problemPath}` : '';
+
   const subject = `RO ${trainLabel} marked Offline — ${plantName}`;
   const html =
     `<p><strong>${escapeHtml(trainLabel)}</strong> at <strong>${escapeHtml(plantName)}</strong> was marked <strong>Offline</strong>.</p>` +
     `<p>Went offline at: <strong>${escapeHtml(wentOfflineAt)}</strong><br>` +
     `Reason: ${body.reason ? escapeHtml(body.reason) : '<em>not given</em>'}</p>` +
+    (problemUrl
+      ? `<p><a href="${escapeHtml(problemUrl)}" style="display:inline-block;padding:8px 14px;background:#0f766e;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600">Open Train Log &rarr;</a></p>`
+      : '') +
     `<p>If the train is actually running, confirm it back online in the Operator Log ` +
     `(RO Trains → Operator Log) so downtime stays accurate.</p>` +
     `<p style="color:#888;font-size:12px">Automated alert from PWRI Plant Monitoring. ` +

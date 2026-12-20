@@ -22,6 +22,7 @@ Single consolidated baseline (`20260911044610_baseline_schema.sql`) plus increme
 | `20261015000001_manager_plant_scoped_review.sql` | Manager plant-scoped correction review |
 | `20261015000002_scope_manager_cross_plant_access.sql` | Cross-plant access scoping for Managers |
 | `20261017000001_fix_dashboard_rpcs_and_inbox_index.sql` | Dashboard RPC fixes & corrections inbox index |
+| `20261221000001_push_notify_direct_problem_link.sql` | Web Push train-offline trigger routes straight to train log modal |
 
 - **Drift guard:** `.github/workflows/migration-drift-check.yml` runs `supabase db diff --linked` daily. Never apply out-of-band schema changes in production.
 - **Edge Functions** (`supabase/functions/`, deploy via `supabase functions deploy <name>` so `_shared/webpush.ts` bundles properly):
@@ -41,7 +42,7 @@ All frontend variables are **Vite build-time** (`VITE_*`); changing one requires
 | Frontend | `VITE_SENTRY_DSN` / `VITE_SENTRY_ENV` | Optional | Error monitoring |
 | Frontend | `VITE_LOG_LEVEL` / `VITE_AUDIT_LOG_ENDPOINT` | Optional | Client verbosity / remote audit sink |
 | CI / Build | `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | Optional | Sourcemap upload in production builds |
-| Edge Fn | `RESEND_API_KEY`, `NOTIFY_FROM_EMAIL` | Optional | Train-offline email alerts (no-op if unset) |
+| Edge Fn | `RESEND_API_KEY`, `NOTIFY_FROM_EMAIL`, `APP_BASE_URL` | Optional | Train-offline email alerts (`APP_BASE_URL` adds direct `"Open Train Log →"` link) |
 | Edge Fn | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional | Server-side Web Push delivery |
 | DB Settings | `app.supabase_url`, `app.supabase_service_role_key` | For alerts | Postgres settings used by `pg_net` triggers |
 
@@ -97,6 +98,13 @@ All frontend variables are **Vite build-time** (`VITE_*`); changing one requires
    - PWA `version.json` update probe so clients accurately detect new deployments.
    - Downloadable RO train downtime logs (per-event & hour-by-hour CSV export).
    - Shared query keys (`['ro-last-all', trainIdsKey]`) and realtime invalidation minimizing free-plan Supabase egress.
+4. **Plant-Wide RO Logs & Downtime Extractor (`roPlantLogsExport.ts`, `ExportROPlantLogsDialog.tsx`):**
+   - Managers/Analysts/Admins can extract all **RO Train Logs**, **Pre-Treatment Logs**, **RO Downtime Logs** (per-event or hour-by-hour, combined or single-source with status-log dedupe), and optional **CIP Logs** for any plant and date range in paginated 1,000-row batches (zero PostgREST truncation, CWE-1236 safe CSV).
+   - Available from `/ro-trains` header (`Export RO Logs`), `/ro-trains?tab=overview` (`Export RO & Downtime Logs`), and `/exports` (featured card).
+5. **Direct-to-Problem Notification Deep-Links (`notificationNavigation.ts`):**
+   - In-app alerts (`useDashboardAlerts.ts`) and DB notifications (`AlertPanel.tsx`, `AlertsPage.tsx`, `SystemLogsList.tsx`) resolve directly to the offending train log modal/highlight (`log=1&logTab=ro|pretreat&highlight=<id>`), hourly offline banner, or plant-scoped Operations tab (`?tab=...&plant=...&highlight=...`), auto-syncing the global plant picker and marking DB notifications read on click.
+   - Web Push clicks (`public/sw-push.js` + `AppShell.tsx` message listener + `20261221000001_push_notify_direct_problem_link.sql`) navigate straight to the affected train log without losing SPA state.
+   - Offline email alerts (`notify-train-offline`) include a direct `"Open Train Log →"` button when `APP_BASE_URL` is configured.
 
 ---
 
@@ -119,7 +127,7 @@ All frontend variables are **Vite build-time** (`VITE_*`); changing one requires
 6. **Security & CSV Formula Neutralization:**
    - Use `shared/csv.ts` for all CSV exports (CWE-1236 protection).
 7. **CI Quality Ratchets:**
-   - `frontend/lint-ceiling.json` (`maxWarnings: 2116`, **0 errors**, **0 `react-refresh`**, **0 `jsx-a11y`**, **0 `react-hooks`** warnings). Never raise it casually.
+   - `frontend/lint-ceiling.json` (`maxWarnings: 2113`, **0 errors**, **0 `react-refresh`**, **0 `jsx-a11y`**, **0 `react-hooks`** warnings). Never raise it casually.
    - `frontend/bundle-size.json` **must be measured with CI placeholder env vars** (`VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY`); bare local builds tree-shake `<App />` and give misleading numbers.
    - `check-theme-contrast.mjs` enforces WCAG AA across all themes; `check-arbitrary-font-sizes.mjs` forbids undocumented `text-[Npx]`.
 
@@ -148,13 +156,13 @@ node scripts/security-audit.mjs
 
 ### Verified Baseline (2026-12-21)
 - **TypeScript (`tsc --noEmit -p tsconfig.app.json`):** 0 errors (exit 0)
-- **Vitest (`npm.cmd test`):** 214/214 test files passed, 1,580/1,580 tests passed (1 initial failure in new `activitySummary.test.ts` fixed and re-verified 3/3)
-- **ESLint (`check-lint-ceiling.mjs`):** 2,114 warnings (down from 2,116), 0 errors — ceiling tightened to `2114`
+- **Vitest (`npm.cmd test`):** 216/216 test files passed, 1,596/1,596 tests passed (updated `Dashboard.plantScope.test.tsx` mock and `Alerts.test.tsx` plant-scoped assertion; re-verified 9/9)
+- **ESLint (`check-lint-ceiling.mjs`):** 2,113 warnings (down from 2,114), 0 errors — ceiling tightened to `2113`
 - **Theme Contrast (`check-theme-contrast.mjs`):** Passed — nothing below 4.5:1 across all light & dark themes
 - **Arbitrary Font Sizes (`check-arbitrary-font-sizes.mjs`):** Passed — 10 usages, all documented and allowlisted
 - **Types Sync (`check-types-sync.mjs`):** Passed — all 100 tables and 51 migration columns present
-- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,122 files, Edge Function auth guards, RLS migration)
-- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1257.8 kB` gzipped across 142 JS/CSS assets (`+11.8 kB` vs `1246 kB` baseline; re-baselined with reason in `frontend/bundle-size.json`)
+- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,125 files, Edge Function auth guards, RLS migration)
+- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1264.5 kB` gzipped across 143 JS/CSS assets (`+6.7 kB` vs `1257.8 kB`; `ExportROPlantLogsDialog` split into its own 9.8 kB gz chunk; re-baselined in `frontend/bundle-size.json`)
 
 ---
 

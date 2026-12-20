@@ -1,21 +1,27 @@
 import { Card } from '@/components/ui/card';
-import { FileText } from 'lucide-react';
+import { Activity, FileText } from 'lucide-react';
 import { Signal } from '@/components/ui/Signal';
-import { Activity } from 'lucide-react';
-import { sevTier } from '../lib/constants';
+import { sevTier, type Notification } from '../lib/constants';
+import { resolveProblemLink } from '../lib/notificationNavigation';
 
 interface SystemLogsListProps {
-  filteredLogs: any[];
+  filteredLogs: Notification[];
   onNavigate: (path: string) => void;
+  onRead?: (id: string) => void;
   onDelete: (id: string) => void;
 }
 
-export function SystemLogsList({ filteredLogs, onNavigate, onDelete }: SystemLogsListProps) {
+export function SystemLogsList({ filteredLogs, onNavigate, onRead, onDelete }: SystemLogsListProps) {
   if (filteredLogs.length > 0) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         {filteredLogs.map((n) => {
           const tier = sevTier(n.severity);
+          const resolvedLink = resolveProblemLink({
+            linkPath: n.link_path,
+            plantId: n.plant_id,
+            alertType: n.alert_type,
+          });
           return (
             <Signal
               key={n.id}
@@ -25,8 +31,11 @@ export function SystemLogsList({ filteredLogs, onNavigate, onDelete }: SystemLog
               description={n.message ?? undefined}
               icon={Activity}
               timestamp={n.created_at}
-              linkPath={n.link_path ?? undefined}
-              onNavigate={(path) => onNavigate(path)}
+              linkPath={resolvedLink ?? undefined}
+              onNavigate={(path) => {
+                if (!n.read) onRead?.(n.id);
+                onNavigate(path);
+              }}
               onDismiss={() => onDelete(n.id)}
             />
           );

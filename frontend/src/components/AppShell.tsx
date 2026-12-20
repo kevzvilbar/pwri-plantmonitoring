@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { TopBar } from './TopBar';
 import { MobileBottomNav } from './mobile/MobileBottomNav';
 import { AppSidebar } from './AppSidebar';
@@ -17,6 +17,8 @@ import { AlertsRuntime } from '@/features/notifications/AlertsRuntime';
 import { CommandPalette } from '@/components/CommandPalette';
 import { useCommandPaletteShortcut } from '@/hooks/useCommandPaletteShortcut';
 import { useQueryClient } from '@tanstack/react-query';
+import { usePlantStore } from '@/store/plantStore';
+import { extractPlantIdFromPath, resolveProblemLink } from '@/features/notifications/lib/notificationNavigation';
 import { ErrorBoundary } from './ErrorBoundary';
 
 /**
@@ -100,10 +102,31 @@ export function AppShell() {
   useDocumentTitle();
   usePageViewTracking();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   useCommandPaletteShortcut(openPalette);
+
+  // Route Web Push notification clicks directly to the problem inside the SPA
+  // when an app window is already open (sent by public/sw-push.js).
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const handleMessage = (event: MessageEvent<{ type?: string; path?: string }>) => {
+      if (event.data?.type !== 'PWRI_NOTIFICATION_NAVIGATE') return;
+      const safePath = resolveProblemLink({ linkPath: event.data.path });
+      if (!safePath) return;
+      const plantId = extractPlantIdFromPath(safePath);
+      if (plantId) {
+        usePlantStore.getState().setSelectedPlantId(plantId);
+      }
+      navigate(safePath);
+    };
+    navigator.serviceWorker.addEventListener('message', handleMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', handleMessage);
+    };
+  }, [navigate]);
 
   const pullState = usePullToRefresh({
     onRefresh: async () => {

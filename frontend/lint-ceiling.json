@@ -1,5 +1,5 @@
 {
-  "maxWarnings": 2114,
+  "maxWarnings": 2113,
   "lastUpdated": "2026-12-20",
   "history": [
     {
@@ -351,6 +351,12 @@
       "maxWarnings": 2114,
       "previous": 2116,
       "reason": "Tightened ceiling (-2 warnings, 2116 -> 2114, 0 errors): all new RO activity modules (QuickLogBar, TrainActivityHistory, activitySummary, useROActivityHistory, 4 dialogs) are strictly typed with zero any casts; removed untyped filter callback in EditPretreatReadingDialog and usePretreatmentActions in favor of typed isHourlyPretreatRecord helper."
+    },
+    {
+      "date": "2026-12-20",
+      "maxWarnings": 2113,
+      "previous": 2114,
+      "reason": "Tightened ceiling (-1 warning, 2114 -> 2113, 0 errors): typed SystemLogsList props with Notification, kept roPlantLogsExport.ts, ExportROPlantLogsDialog.tsx, and notificationNavigation.ts strictly typed with zero any casts."
     }
   ]
 }

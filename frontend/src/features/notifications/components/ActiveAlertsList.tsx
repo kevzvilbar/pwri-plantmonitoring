@@ -3,6 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Signal } from '@/components/ui/Signal';
 import { getAlertIcon, sevTier } from '../lib/constants';
 import { alertStatusLine } from '../lib/alertStatusLine';
+import { resolveProblemLink } from '../lib/notificationNavigation';
 
 interface ActiveAlertsListProps {
   filteredPlantAlerts: any[];
@@ -25,6 +26,11 @@ export function ActiveAlertsList({
           const Icon = getAlertIcon(alert);
           const plantName = plantNameById.get(alert.plantId);
           const tier = sevTier(alert.severity);
+          const resolvedLink = resolveProblemLink({
+            linkPath: alert.linkPath,
+            plantId: alert.plantId,
+            source: alert.source,
+          });
 
           return (
             <Signal
@@ -39,7 +45,7 @@ export function ActiveAlertsList({
               timestamp={alert.timestamp}
               // P3-3: who handled it and when. Renders nothing while active.
               statusLine={alertStatusLine(alert, actorNames) ?? undefined}
-              linkPath={alert.linkPath ?? undefined}
+              linkPath={resolvedLink ?? undefined}
               onNavigate={(path) => onNavigate(path)}
               onSnooze={(ms) => onSnooze(alert.id, ms)}
               onAcknowledge={() => onAcknowledge(alert.id)}

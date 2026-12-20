@@ -20,7 +20,7 @@ export function useNotifications() {
       if (!user) return EMPTY_NOTIFICATIONS;
       const { data } = await supabase
         .from('notifications')
-        .select('id,title,message,link_path,read,severity,created_at')
+        .select('id,title,message,link_path,plant_id,alert_type,read,severity,created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(100);
@@ -32,6 +32,21 @@ export function useNotifications() {
 
   const notifs = notificationsData ?? EMPTY_NOTIFICATIONS;
   const unreadCount = notifs.filter((n) => !n.read).length;
+
+  const markRead = async (id: string) => {
+    if (!user) return;
+    qc.setQueryData<Notification[]>([NOTIFICATIONS_QUERY_KEY, user.id], (prev) =>
+      (prev ?? EMPTY_NOTIFICATIONS).map((n) => (n.id === id ? { ...n, read: true } : n)),
+    );
+    const { error } = await supabase
+      .from('notifications')
+      .update({ read: true })
+      .eq('id', id)
+      .eq('user_id', user.id);
+    if (error) {
+      qc.invalidateQueries({ queryKey: [NOTIFICATIONS_QUERY_KEY] });
+    }
+  };
 
   const markAllRead = async () => {
     if (!user) return;
@@ -58,6 +73,7 @@ export function useNotifications() {
     notificationsData,
     logsLoading,
     unreadCount,
+    markRead,
     markAllRead,
     deleteNotification,
   };

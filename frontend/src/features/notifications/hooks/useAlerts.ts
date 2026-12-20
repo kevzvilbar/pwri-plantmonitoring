@@ -41,6 +41,7 @@ export function useAlerts() {
     notificationsData,
     logsLoading,
     unreadCount: unreadLogsCount,
+    markRead,
     markAllRead,
     deleteNotification,
   } = useNotifications();
@@ -121,7 +122,7 @@ export function useAlerts() {
     filteredPlantAlerts, filteredLogs,
     criticalCount, warningCount, infoCount, unreadLogsCount,
     plantAlertsLength: activeAlerts.length, notifsLength: notifs.length,
-    markAllRead, deleteNotification,
+    markRead, markAllRead, deleteNotification,
     // P3-2: audited actions (local store update + one alert_events row)
     ackAlert, ackAll, resolveWithNote, snoozeMany, snoozableIds,
   };

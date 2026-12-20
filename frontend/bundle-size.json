@@ -1,5 +1,5 @@
 {
-  "maxTotalGzipKb": 1257.8,
+  "maxTotalGzipKb": 1264.5,
   "lastUpdated": "2026-12-20",
   "history": [
     {
@@ -218,6 +218,12 @@
       "maxTotalGzipKb": 1257.8,
       "previous": 1246,
       "reason": "Added on-demand RO activity quick-log system (QuickLogBar, TrainActivityHistory, BackwashLogDialog, FilterChangeDialog, ShiftQualityDialog, TrainPowerDialog) separated from the Hourly Round (bpwi-app pattern), plus OperationsPage calm workspace polish. Zero new dependencies; measured with CI placeholder VITE_SUPABASE_* env vars across 142 JS/CSS assets."
+    },
+    {
+      "date": "2026-12-20",
+      "maxTotalGzipKb": 1264.5,
+      "previous": 1257.8,
+      "reason": "Added plant-wide RO Logs & Downtime Extractor (roPlantLogsExport.ts + ExportROPlantLogsDialog.tsx, split into its own 9.8 kB gz chunk) wired into ROTrainsPage, Overview, and Exports, plus direct-to-problem notification deep-links (notificationNavigation.ts, sw-push.js postMessage, AppShell listener). Measured with CI placeholder VITE_SUPABASE_* env vars across 143 JS/CSS assets."
     }
   ]
 }
