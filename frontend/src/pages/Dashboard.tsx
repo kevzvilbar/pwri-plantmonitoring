@@ -1,3 +1,4 @@
+import { TrainReadings } from '@/components/dashboard/TrainReadings';
 import React, { useMemo, useState } from 'react';
 import { CanLink } from '@/components/CanLink';
 import { Link, useNavigate } from 'react-router-dom';
@@ -290,14 +291,6 @@ export default function Dashboard() {
         />
       </div>
 
-      <nav aria-label="Operator shortcuts" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-primary">
-        <CanLink module="ro_trains">
-          <Link className="py-2 hover:underline" to="/ro-trains?tab=pretreat-ro">Hourly RO readings</Link>
-          <Link className="py-2 hover:underline" to="/ro-trains?tab=shift">Shift log</Link>
-        </CanLink>
-        <CanLink module="operations"><Link className="py-2 hover:underline" to="/operations">Daily readings</Link></CanLink>
-      </nav>
-
       {/* Desktop telemetry hero */}
       <div className="hidden md:block">
         <PlantPulseHero
@@ -316,6 +309,14 @@ export default function Dashboard() {
         />
       </div>
 
+      <nav aria-label="Operator shortcuts" className="flex flex-wrap items-center gap-2 text-sm font-medium">
+        <CanLink module="ro_trains">
+          <Link className="inline-flex min-h-10 items-center rounded-md bg-primary text-primary-foreground px-4 hover:bg-primary/90" to="/ro-trains?tab=pretreat-ro">Hourly RO readings</Link>
+          <Link className="inline-flex min-h-10 items-center rounded-md border bg-card px-3 hover:bg-muted" to="/ro-trains?tab=shift">Shift log</Link>
+        </CanLink>
+        <CanLink module="operations"><Link className="inline-flex min-h-10 items-center rounded-md border bg-card px-3 hover:bg-muted" to="/operations">Daily readings</Link></CanLink>
+      </nav>
+
       <div className={cn(selectedPlantId && 'hidden md:block')}>
         <PlantHealthStrip
           plantIds={plantIds}
@@ -325,6 +326,7 @@ export default function Dashboard() {
 
       {/* Ops-first order: Action Center (today's live tasks) sits above historical range & domain clusters */}
       <ActionCenter plantIds={plantIds} />
+      <CanLink module="ro_trains"><TrainReadings stats={qualityStats} /></CanLink>
 
       {/* Unified sticky control bar: sections + range + view-mode (single source) */}
       <DashboardSectionNav
@@ -347,7 +349,6 @@ export default function Dashboard() {
         aria-label="Mobile dashboard domain selector"
       >
         {MOBILE_CLUSTER_TABS.map((item) => {
-          const Icon = item.icon;
           const active = mobileCluster === item.id;
           return (
             <button
@@ -363,7 +364,6 @@ export default function Dashboard() {
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Icon className={cn('h-3.5 w-3.5 shrink-0', active ? 'text-primary' : 'text-muted-foreground')} />
               <span>{item.label}</span>
             </button>
           );

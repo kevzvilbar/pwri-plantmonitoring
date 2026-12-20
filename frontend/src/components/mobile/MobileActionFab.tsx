@@ -95,7 +95,7 @@ export function MobileActionFab({ className }: MobileActionFabProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Quick Actions Menu"
+        aria-label="Log a readings Menu"
         aria-expanded={open}
         className={cn(
           'relative -top-3 flex flex-col items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
@@ -105,8 +105,8 @@ export function MobileActionFab({ className }: MobileActionFabProps) {
         <span
           className={cn(
             'flex items-center justify-center h-13 w-13 rounded-full',
-            'bg-gradient-to-tr from-primary to-primary-hover text-primary-foreground',
-            'shadow-[0_8px_16px_-4px_hsl(var(--primary)/0.45)] border-2 border-background',
+            'bg-primary text-primary-foreground',
+            'shadow-none border-2 border-background',
             'transition-all duration-200 ease-spring-out active:scale-95 group-hover:scale-105'
           )}
         >
@@ -120,7 +120,7 @@ export function MobileActionFab({ className }: MobileActionFabProps) {
           <DrawerHeader className="text-left px-2 pt-3 pb-2">
             <div className="flex items-center justify-between">
               <div>
-                <DrawerTitle className="text-lg font-bold tracking-tight">Quick Action</DrawerTitle>
+                <DrawerTitle className="text-lg font-bold tracking-tight">Log a reading</DrawerTitle>
                 <DrawerDescription className="text-xs text-muted-foreground mt-0.5">
                   Select an action to launch field logging mode
                 </DrawerDescription>

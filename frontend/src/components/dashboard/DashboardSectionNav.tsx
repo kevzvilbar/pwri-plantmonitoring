@@ -107,7 +107,7 @@ export function DashboardSectionNav({
   const showRangeRow = range !== undefined && onRangeChange !== undefined;
 
   return (
-    <div className="sticky top-14 z-20 -mx-1 px-2 py-1.5 bg-background/85 backdrop-blur-md border-y border-border/40 transition-all shadow-xs space-y-1.5" data-testid="dashboard-control-bar">
+    <div className="sticky top-14 z-20 -mx-1 px-2 py-1.5 bg-background border-y border-border space-y-1.5" data-testid="dashboard-control-bar">
       <div className="hidden md:flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth min-w-0 flex-1">
           {DASHBOARD_SECTIONS.map((sec) => {
@@ -119,19 +119,15 @@ export function DashboardSectionNav({
                   type="button"
                   onClick={() => scrollToSection(sec.id)}
                   className={cn(
-                    'flex items-center gap-1.5 h-7.5 px-3 rounded-full text-xs font-semibold transition-all duration-150 ease-spring-out active:scale-[0.98] cursor-pointer select-none',
+                    'flex items-center gap-1.5 h-9 px-3 rounded-md text-sm font-medium transition-colors cursor-pointer select-none',
                     isActive
-                      ? 'bg-highlight text-highlight-foreground shadow-xs font-bold'
-                      : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground border border-border/40'
+                      ? 'bg-primary/10 text-primary font-semibold'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}
                 >
-                  <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-highlight-foreground' : sec.accent)} />
                   <span className="hidden sm:inline">{sec.label}</span>
                   <span className="sm:hidden">{sec.shortLabel}</span>
                 </button>
-                {isActive && (
-                  <span className="absolute -bottom-1 w-6 h-[2px] rounded-full bg-highlight transition-all animate-fade-in" />
-                )}
               </div>
             );
           })}

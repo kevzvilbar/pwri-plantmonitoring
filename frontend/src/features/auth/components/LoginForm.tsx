@@ -217,7 +217,7 @@ export function SignInForm({
     <div className="space-y-3">
       {notice && <EmailConfirmationNotice notice={notice} onClearNotice={onClearNotice} />}
 
-      <form onSubmit={handleSignIn} className="space-y-3">
+      <form onSubmit={handleSignIn} className="access-login space-y-5">
         <div>
           <Label htmlFor="signin-email">Email</Label>
           <Input
@@ -226,7 +226,7 @@ export function SignInForm({
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder="Email address"
             required
           />
         </div>
@@ -234,7 +234,7 @@ export function SignInForm({
           <Label htmlFor="signin-password">Password</Label>
           <div className="relative">
             <Input
-              id="signin-password"
+              id="signin-password" placeholder="Password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               value={password}
@@ -251,7 +251,7 @@ export function SignInForm({
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          <div className="flex justify-end mt-1">
+          <div className="flex justify-end mt-2">
             <button
               type="button"
               onClick={() => setView('forgot')}

@@ -15,15 +15,15 @@
     --text-disabled:      rgba(0, 0, 0, 0.38);
     --media-filter:       none;
 
-    --background:         210 40% 97%;
-    --foreground:         215 45% 11%;
+    --background:         220 20% 97%;
+    --foreground:         210 30% 13%;
     --card:               0 0% 100%;
-    --card-foreground:    215 45% 11%;
+    --card-foreground:    210 30% 13%;
     --popover:            0 0% 100%;
     --popover-foreground: 215 45% 11%;
 
     /* ── Brand teal (buttons, rings, links) — calibrated for >=4.5:1 AA contrast ── */
-    --primary:            175 84% 26%;
+    --primary:            174 100% 22%;
     --primary-foreground: 0 0% 100%;
     --primary-soft:       175 60% 93%;
     --primary-glow:       175 70% 42%;
@@ -32,7 +32,7 @@
     --secondary:           210 30% 94%;
     --secondary-foreground:215 55% 18%;
     --muted:               210 25% 95%;
-    --muted-foreground:    215 12% 44%;
+    --muted-foreground:    213 14% 40%;
     --hover:               210 25% 92%;
     --hover-foreground:    215 45% 11%;
     --divider-strong:      215 20% 75%;
@@ -76,8 +76,8 @@
     --elevated-soft:       258 85% 94%;
 
     /* ── Chrome ─────────────────────────────────────────────────── */
-    --border:              215 20% 88%;
-    --input:               215 20% 86%;
+    --border:              216 17% 89%;
+    --input:               214 17% 80%;
     --ring:                175 84% 31%;
     --radius:              0.5rem;
 
@@ -103,13 +103,13 @@
     --gradient-highlight: hsl(189 96% 36%);
 
     /* ── Sidebar (deep navy, same as topbar for seamless chrome) ─── */
-    --sidebar-background:  210 62% 11%;
+    --sidebar-background:  203 32% 10%;
     --sidebar-foreground:  210 40% 97%;
-    --sidebar-primary:     189 96% 43%;         /* Cyan active */
+    --sidebar-primary:     167 56% 66%;         /* Cyan active */
     --sidebar-primary-foreground: 210 62% 11%;
-    --sidebar-accent:      210 50% 16%;         /* Hover bg */
+    --sidebar-accent:      189 26% 18%;         /* Hover bg */
     --sidebar-accent-foreground:  210 40% 97%;
-    --sidebar-border:      210 40% 18%;
+    --sidebar-border:      200 20% 23%;
     --sidebar-ring:        189 96% 43%;
 
     /* ── KPI / Data palette ──────────────────────────────────────── */

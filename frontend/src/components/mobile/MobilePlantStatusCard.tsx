@@ -66,20 +66,20 @@ export function MobilePlantStatusCard({
   return (
     <div className="space-y-3 max-w-lg mx-auto pb-2">
       {/* 2-Second Glanceable Status Hero Card */}
-      <Card className="p-4 bg-gradient-to-br from-card via-card to-primary/5 border border-border/80 shadow-md rounded-3xl relative overflow-hidden">
+      <Card className="p-4 bg-card border rounded-lg relative overflow-hidden">
         {/* Top Header: Plant Name & Live Telemetry Lamp */}
         <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-3">
           <div className="flex items-center gap-2">
             <span className={cn(
               'h-2.5 w-2.5 rounded-full shrink-0',
-              freshnessTone === 'good' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)] animate-pulse' :
-              freshnessTone === 'warn' ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]' :
+              freshnessTone === 'good' ? 'bg-emerald-500' :
+              freshnessTone === 'warn' ? 'bg-amber-500' :
               'bg-muted-foreground/60'
             )} />
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-bold tracking-tight text-foreground">{plantName}</span>
-                <span className="text-3xs text-muted-foreground font-medium">• {freshnessLabel}</span>
+                <span className="text-xs text-muted-foreground font-medium">• {freshnessLabel}</span>
               </div>
             </div>
           </div>
@@ -90,7 +90,7 @@ export function MobilePlantStatusCard({
               <button
                 type="button"
                 onClick={onViewIncidents}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-3xs font-bold"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-bold"
               >
                 <AlertTriangle className="h-3 w-3" />
                 <span>{openIncidentsCount}</span>
@@ -100,7 +100,7 @@ export function MobilePlantStatusCard({
               <button
                 type="button"
                 onClick={onViewAlerts}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-3xs font-bold"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-bold"
               >
                 <span>{unacknowledgedAlertsCount} Alerts</span>
               </button>
@@ -111,7 +111,7 @@ export function MobilePlantStatusCard({
         {/* Primary Hero Metric: Today's Product Water */}
         <div className="py-3.5 flex items-baseline justify-between">
           <div>
-            <div className="text-3xs uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
+            <div className="text-xs font-medium text-muted-foreground flex items-center gap-1">
               <Droplets className="h-3.5 w-3.5 text-primary" />
               <span>Today's Product Water</span>
             </div>
@@ -138,23 +138,21 @@ export function MobilePlantStatusCard({
 
         {/* 2 Key Sub-Metrics (Recovery & Train Capacity) */}
         <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-border/50">
-          <div className="p-2.5 bg-muted/40 rounded-2xl border border-border/50">
-            <div className="text-3xs uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
-              <Gauge className="h-3 w-3 text-indigo-500" />
+          <div className="p-1.5">
+            <div className="text-xs font-medium text-muted-foreground flex items-center gap-1">
               <span>RO Recovery</span>
             </div>
-            <div className="text-sm font-bold font-mono text-foreground mt-0.5">
+            <div className="text-lg font-medium font-mono text-foreground mt-0.5">
               {recovery != null ? `${recovery.toFixed(1)}%` : '—'}
             </div>
           </div>
 
-          <div className="p-2.5 bg-muted/40 rounded-2xl border border-border/50">
-            <div className="text-3xs uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
-              <Layers className="h-3 w-3 text-emerald-500" />
+          <div className="p-1.5">
+            <div className="text-xs font-medium text-muted-foreground flex items-center gap-1">
               <span>RO Trains</span>
             </div>
-            <div className="text-sm font-bold font-mono text-foreground mt-0.5">
-              {trainsCount > 0 ? `${onlineTrainsCount}/${trainsCount} Active` : 'Online'}
+            <div className="text-lg font-medium font-mono text-foreground mt-0.5">
+              {trainsCount > 0 ? `${onlineTrainsCount}/${trainsCount} logged in 24 h` : 'No trains'}
             </div>
           </div>
         </div>
@@ -162,22 +160,20 @@ export function MobilePlantStatusCard({
         {/* Expandable Advanced Breakdown */}
         {expanded && (
           <div className="grid grid-cols-2 gap-2.5 pt-2.5 mt-2.5 border-t border-border/50 animate-in fade-in slide-in-from-top-1 duration-150">
-            <div className="p-2.5 bg-muted/40 rounded-2xl border border-border/50">
-              <div className="text-3xs uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
-                <Droplets className="h-3 w-3 text-cyan-500" />
+            <div className="p-1.5">
+              <div className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                 <span>Raw Water Intake</span>
               </div>
-              <div className="text-sm font-bold font-mono text-foreground mt-0.5">
+              <div className="text-lg font-medium font-mono text-foreground mt-0.5">
                 {rawWater != null ? `${fmtNum(rawWater)} m³` : '—'}
               </div>
             </div>
 
-            <div className="p-2.5 bg-muted/40 rounded-2xl border border-border/50">
-              <div className="text-3xs uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
-                <Zap className="h-3 w-3 text-amber-500" />
+            <div className="p-1.5">
+              <div className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                 <span>Specific Power</span>
               </div>
-              <div className="text-sm font-bold font-mono text-foreground mt-0.5">
+              <div className="text-lg font-medium font-mono text-foreground mt-0.5">
                 {specificPower != null ? `${specificPower.toFixed(2)} kWh/m³` : '—'}
               </div>
             </div>
@@ -188,7 +184,7 @@ export function MobilePlantStatusCard({
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="w-full flex items-center justify-center gap-1 text-3xs font-semibold text-muted-foreground hover:text-foreground pt-2.5 mt-1 focus:outline-none"
+          className="w-full flex items-center justify-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground pt-2.5 mt-1 focus:outline-none"
         >
           <span>{expanded ? 'Show Less' : 'View Raw Water & Power Details'}</span>
           {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}

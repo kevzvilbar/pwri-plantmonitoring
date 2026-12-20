@@ -220,7 +220,7 @@ export function RoVesselSection({
         <div className={cn('grid gap-2', meterGridClass)}>
           {showFeedMeter && (
             <div className="border-b pb-2">
-              <span className="text-xs font-semibold text-foreground">Feed / Raw</span>
+              <span className="text-xs font-semibold text-foreground">Feed</span>
             </div>
           )}
           {showPermeateMeter && (
@@ -230,7 +230,7 @@ export function RoVesselSection({
           )}
           {showRejectMeter && (
             <div className="border-b pb-2">
-              <span className="text-xs font-semibold text-muted-foreground">Reject / Concentrate</span>
+              <span className="text-xs font-semibold text-muted-foreground">Reject</span>
             </div>
           )}
         </div>

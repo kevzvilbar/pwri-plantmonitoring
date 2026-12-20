@@ -1,3 +1,5 @@
+import { HourlyProgress, useHourProgress } from './HourlyProgress';
+import { useRoundDraft } from './hooks/useRoundDraft';
 import { resolveBoosters } from './roundSchedule';
 import { useRoundSchedule } from './hooks/useRoundSchedule';
 import { useState, useMemo, useEffect, useRef } from 'react';
@@ -49,7 +51,10 @@ export function PretreatmentAndROLog() {
 
   const [dt, setDt] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
   const [manualTime, setManualTime] = useState(false);
-  const draftStarted = useRef(false);
+  const { user, activeOperator } = useAuth();
+  const owner = [user?.id, activeOperator?.id].join('/');
+  const roundKey = [owner, plantId, trainId, dt.slice(0, 13)].join(':');
+  const draftStarted = useMemo(() => ({ current: false }), [roundKey]);
   useEffect(() => {
     if (manualTime) return;
     const refreshHour = () => {
@@ -63,7 +68,7 @@ export function PretreatmentAndROLog() {
       window.clearInterval(timer);
       window.removeEventListener('focus', refreshHour);
     };
-  }, [manualTime]);
+  }, [manualTime, draftStarted]);
 
   // ── Sync with global plant selector (TopBar) ───────────────────────────────
   const lastSyncedPlantRef = useRef<string | null>(selectedPlantId);
@@ -93,9 +98,9 @@ export function PretreatmentAndROLog() {
   }, [searchParams]);
 
   // ── Form state & data hooks ───────────────────────────────────────────────
-  useEffect(() => { draftStarted.current = false; }, [trainId, plantId]);
 
-  return <TrainRound draftStarted={draftStarted} key={plantId + '/' + trainId}
+
+  return <TrainRound draftStarted={draftStarted} key={roundKey}
     plantId={plantId} trainId={trainId} dt={dt} setDt={value => { setManualTime(true); setDt(value); }} setTrainId={setTrainId}
     changePlant={(id) => {
       lastSyncedPlantRef.current = id;
@@ -111,7 +116,7 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
   setDt: (value: string) => void; setTrainId: (value: string) => void; changePlant: (value: string) => void;
 }) {
   const qc = useQueryClient();
-  const { activeOperator, isManager } = useAuth();
+  const { user, activeOperator, isManager } = useAuth();
   const [showImport, setShowImport] = useState(false);
   const { addAlerts } = useAppStore();
   const { data: plants } = usePlants();
@@ -122,6 +127,12 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
 
   const data = usePretreatmentData(plantId, trainId, draft.roValues, dt);
   const { train, meterCfg, siblingTrains, latestStatusLog } = data;
+  const progress = useHourProgress(plantId, data.trains ?? [], dt, trainId);
+  const draftKey = (user?.id || activeOperator?.id) && trainId && plantId && dt
+    ? ['pwri-round-v1', user?.id, activeOperator?.id, plantId, trainId, dt.slice(0, 13)].join(':') : '';
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const recovery = useRoundDraft(draftKey, draft, draftStarted);
 
   const meterFlags = trainMeterFlags(train);
   const showFeedMeter = !((train as any)?.unit_type === 'secondary') && meterFlags.feed;
@@ -313,7 +324,16 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
     submit,
     isSaving: hookIsSaving,
   } = usePretreatmentActions({
-    onSaved: () => { draftStarted.current = false; },
+    onSaved: () => {
+      draftStarted.current = false;
+      if (form.trainOnline) {
+        recovery.clear();
+        if (mounted.current && progress.next && !wasOffline) {
+          setTrainId(progress.next.id);
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      }
+    },
     qualityDue: hourlyQuality || !quality.data,
     plantId,
     trainId,
@@ -334,7 +354,18 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
   });
 
   return (
-    <div className="round-sheet space-y-4" onChangeCapture={() => { draftStarted.current = true; }}>
+    <div className="round-sheet space-y-4" onChangeCapture={() => { draftStarted.current = true; }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || input.type !== 'number') return;
+        event.preventDefault();
+        const fields = Array.from(event.currentTarget.querySelectorAll<HTMLInputElement>(
+          'input[type=number]:enabled:not([readonly])'
+        )).filter(el => el.getClientRects().length);
+        const index = fields.indexOf(input);
+        if (index >= 0) fields[index + 1]?.focus();
+      }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{shift.label} · {shift.timeRange}</p>
         <div className="flex items-center gap-2">
@@ -378,6 +409,7 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
           onDtChange={setDt}
         />
 
+        <HourlyProgress progress={progress} current={trainId} onSelect={setTrainId} disabled={hookIsSaving} />
         {/* Online / Offline Status Segmented Bar */}
         {train && data.isStatusLoading && (
           <div className="pt-2 border-t border-border/50">
@@ -462,6 +494,14 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
 
           {!data.isStatusLoading && !isOfflineBlocked && (
             <>
+              {recovery.available && (
+                <div className="flex flex-wrap items-center gap-3 rounded-md border bg-card p-3 text-sm" role="status">
+                  <span className="mr-auto">Unsaved readings for this train and hour</span>
+                  <Button size="sm" variant="outline" onClick={recovery.clear}>Discard</Button>
+                  <Button size="sm" onClick={recovery.restore}>Restore readings</Button>
+                </div>
+              )}
+              {!recovery.available && <>
               {previous && (
                 <p className="text-xs text-muted-foreground">
                   Latest RO entry · {format(new Date(previous.reading_datetime), 'd MMM, HH:mm')}
@@ -515,12 +555,12 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
                   productionLabel={productionLabel}
                   onFieldChange={f}
                 />
-
+              </>}
             </>
           )}
 
           {train && !data.isStatusLoading && (!form.trainOnline || isDowntimeResolved) && (
-            <Button onClick={submit} disabled={hookIsSaving || (form.trainOnline && (schedulePending || missingBaseline)) || (!isExemption && calc.anomalyRemarksMissing)} className="sticky bottom-20 md:bottom-3 z-10 w-full h-12 text-base font-semibold gap-2">
+            <Button onClick={submit} disabled={hookIsSaving || (form.trainOnline && (recovery.available || schedulePending || missingBaseline)) || (!isExemption && calc.anomalyRemarksMissing)} className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-3 z-10 w-full min-h-12 h-auto py-3 whitespace-normal text-base font-semibold gap-2">
               {hookIsSaving && <Loader2 className="h-4 w-4 animate-spin" />}
               {hookIsSaving
                 ? 'Saving…'
@@ -530,7 +570,7 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
                 ? 'Save Offline Record'
                 : wasOffline
                 ? 'Save Reading & Mark Train Online'
-                : 'Save hourly reading'}
+                : progress.next ? 'Save & continue to ' + progress.next.name : 'Save hourly reading'}
             </Button>
           )}
         </>

@@ -6,19 +6,13 @@ const logomarkSrc = `${import.meta.env.BASE_URL}pwri-logo.png`;
 export interface LogomarkProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   /** Pixel size for both width and height. Defaults to 32. */
   size?: number | string;
-  /** Whether to apply the subtle cyan water glow effect. Defaults to true. */
+  /** Whether to apply the subtle cyan water glow effect. Defaults to false. */
   glow?: boolean;
 }
 
-/**
- * Enhanced PWRI Monitoring brand mark.
- *
- * Renders the official PWRI droplet-and-wave logo using the ultra-crisp
- * high-resolution asset with subtle cyan water glow and responsive hover micro-interaction.
- */
 export function Logomark({
   size = 32,
-  glow = true,
+  glow = false,
   className,
   alt = 'PWRI Monitoring',
   style,

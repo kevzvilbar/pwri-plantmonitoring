@@ -88,7 +88,7 @@ function PageAnimationWrapper({ children }: { children: React.ReactNode }) {
       // inset (added alongside this) or the last bit of scrollable content on
       // notched phones ends up hidden behind the nav bar. md:pb-8 is untouched
       // since BottomNav is md:hidden on desktop.
-      className="page-enter flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8"
+      className="flex-1 min-w-0 max-w-[1540px] w-full mx-auto px-4 sm:px-6 xl:px-9 py-5 lg:py-7 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8"
     >
       {children}
     </div>
@@ -141,7 +141,7 @@ export function AppShell() {
       {/* Global Operator Shift Monitoring & Handover Verification */}
       <ShiftHandoverModal />
 
-      <div className="min-h-screen flex w-full bg-background">
+      <div className="plant-workspace min-h-screen flex w-full bg-background">
         {/* Sidebar — hidden below md */}
         <div className="hidden md:block">
           <AppSidebar />

@@ -102,11 +102,11 @@ export function WaterMeterSection({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
-        <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground/70 px-0.5">Water Meter</p>
-        <p className="text-2xs text-muted-foreground/60 italic">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-0.5">Water Meter</p>
+        <p className="text-xs text-muted-foreground">
           {(!showFeedMeter || !showPermeateMeter || !showRejectMeter)
             ? 'Unmetered flows use water balance.'
-            : 'Enter readings or give a reason for missing values.'}
+            : 'Explain any missing readings.'}
         </p>
       </div>
       <div className="flex items-center gap-2 mb-1">
@@ -117,7 +117,7 @@ export function WaterMeterSection({
           id="pretreat-duration-min"
         />
         {autoDurationMin == null && (
-          <span className="text-2xs text-muted-foreground/60 italic">— no prior reading found</span>
+          <span className="text-xs text-muted-foreground">— no prior reading found</span>
         )}
       </div>
       {(!showFeedMeter || !showPermeateMeter || !showRejectMeter) && (

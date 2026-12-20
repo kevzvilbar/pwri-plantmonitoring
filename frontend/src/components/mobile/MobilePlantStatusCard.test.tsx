@@ -31,7 +31,7 @@ describe('MobilePlantStatusCard', () => {
     expect(screen.getByText('12,500')).toBeInTheDocument();
     expect(screen.getByText('+3.5%')).toBeInTheDocument();
     expect(screen.getByText('76.2%')).toBeInTheDocument();
-    expect(screen.getByText('3/4 Active')).toBeInTheDocument();
+    expect(screen.getByText('3/4 logged in 24 h')).toBeInTheDocument();
   });
 
   it('toggles expandable drill-down details on tap', () => {

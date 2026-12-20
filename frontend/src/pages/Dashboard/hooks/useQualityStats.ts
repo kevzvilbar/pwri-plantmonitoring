@@ -78,14 +78,14 @@ export function useQualityStats({
     return map;
   }, [rawWellNames]);
 
-  const { data: latestRO = [] } = useQuery({
+  const { data: latestRO = [], isLoading: readingsLoading, isError: readingsError } = useQuery({
     queryKey: ['dash-ro-recent', qualityTrainIds],
     queryFn: async () => {
       if (!qualityTrainIds.length) return [];
       const since = subDays(new Date(), 1).toISOString();
       const { data, error } = await supabase
         .from('ro_train_readings')
-        .select('id,train_id,permeate_tds,feed_tds,dp_psi,recovery_pct,permeate_ph,turbidity_ntu,chlorine_residual_mg_l,reading_datetime,feed_meter_delta,permeate_meter_delta,reject_meter_delta,norm_status')
+        .select('id,train_id,permeate_flow,feed_flow,incomplete_reason,permeate_tds,feed_tds,dp_psi,recovery_pct,permeate_ph,turbidity_ntu,chlorine_residual_mg_l,reading_datetime,feed_meter_delta,permeate_meter_delta,reject_meter_delta,norm_status')
         .in('train_id', qualityTrainIds)
         .gte('reading_datetime', since)
         .order('reading_datetime', { ascending: false });
@@ -269,7 +269,7 @@ export function useQualityStats({
     qualityTrainIds,
     qualityTrainMeta2,
     wellNamesByTrainWell,
-    latestRO,
+    latestRO, readingsLoading, readingsError,
     roHistory10d,
     roAvgFlowByTrain,
     recentPretreatment,

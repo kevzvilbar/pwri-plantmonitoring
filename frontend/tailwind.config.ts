@@ -35,9 +35,9 @@ export default {
       },
       fontFamily: {
         sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', '"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+        mono: ['"IBM Plex Mono"', '"JetBrains Mono"', 'ui-monospace', 'monospace'],
         // Technical mono numerals with tabular figures for all readings & KPI readouts
-        numeral: ['"JetBrains Mono"', '"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+        numeral: ['"IBM Plex Mono"', '"JetBrains Mono"', 'ui-monospace', 'monospace'],
         // Reading-optimized serif pairing used only by the full-screen Manual reader
         'book-heading': ['Cormorant Garamond', 'Georgia', 'serif'],
         'book-body': ['Libre Baskerville', 'Georgia', 'serif'],

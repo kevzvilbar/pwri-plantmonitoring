@@ -193,7 +193,7 @@ export function MobileBottomNav() {
             />
           )}
         </span>
-        <span className="text-3xs tracking-tight leading-none truncate max-w-[56px]">
+        <span className="text-xs leading-none truncate max-w-[56px]">
           {tab.label}
         </span>
       </button>
@@ -211,11 +211,11 @@ export function MobileBottomNav() {
     <nav
       aria-label="Mobile Navigation"
       className={cn(
-        'md:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/80 shadow-[0_-4px_16px_hsl(210_30%_12%/0.08)]',
+        'md:hidden fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border',
         'pb-[env(safe-area-inset-bottom)]'
       )}
     >
-      <div className="grid grid-cols-5 items-center max-w-md mx-auto px-1 h-14">
+      <div className="grid grid-cols-5 items-center max-w-md mx-auto px-1 h-16">
         {/* Tab 1 */}
         {renderTabButton(primaryTabs[0])}
 
@@ -243,10 +243,10 @@ export function MobileBottomNav() {
               <span className="relative flex items-center justify-center">
                 <Menu className="h-[20px] w-[20px]" />
                 {hasMoreBadge && (
-                  <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-warn ring-2 ring-card animate-pulse" />
+                  <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-warn ring-2 ring-card" />
                 )}
               </span>
-              <span className="text-3xs tracking-tight leading-none">More</span>
+              <span className="text-xs leading-none">More</span>
             </button>
           </SheetTrigger>
 

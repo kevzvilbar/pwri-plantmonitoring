@@ -10,7 +10,7 @@ export function AppLoading({ className }: { className?: string }) {
     <div role="status" aria-live="polite" className={cn('flex items-center justify-center', className)}>
       {isMobile ? (
         <div className="flex flex-col items-center gap-3">
-          <Logomark size={72} alt="PWRI Monitoring" className="rounded-2xl shadow-elev" />
+          <Logomark size={44} alt="PWRI Monitoring" className="rounded-lg" />
           <span className="text-xs text-muted-foreground">Loading…</span>
         </div>
       ) : 'Loading…'}

@@ -51,7 +51,6 @@ export function TrendBadge({ delta, invert = false }: { delta: number | null; in
 
   return (
     <span className={`inline-flex items-center gap-0.5 text-xs font-semibold font-mono tabular-nums ${cls}`} title="vs previous day">
-      <Icon className="h-3.5 w-3.5 shrink-0" />
       <span>{text}</span>
     </span>
   );
@@ -109,8 +108,7 @@ export function StatCard({
         {/* ── Header row: icon · LABEL (uppercase) · badges/expand (decluttered) ── */}
         <div className="flex items-center justify-between gap-1 min-w-0">
           <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-            <Icon className={cn('shrink-0', isHero ? 'h-4 w-4' : isLg ? 'h-4 w-4' : 'h-3.5 w-3.5', iconCls)} />
-            <span className={cn('uppercase tracking-wide font-semibold truncate leading-none text-muted-foreground', isHero ? 'text-xs' : isLg ? 'text-xs' : isCompact ? 'text-3xs' : 'text-2xs')}>
+            <span className="text-sm font-medium leading-snug text-muted-foreground">
               {label}
             </span>
           </div>
@@ -257,8 +255,7 @@ export function PerWellSourceCard({
         {/* ── Header: icon · LABEL (uppercase) · per-well badge + expand ── */}
         <div className="flex items-center justify-between gap-1 min-w-0">
           <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-            <Icon className="shrink-0 h-3.5 w-3.5 text-muted-foreground/80" />
-            <span className="uppercase tracking-wide font-semibold truncate leading-none text-2xs text-muted-foreground">
+            <span className="text-sm font-medium leading-snug text-muted-foreground">
               {label}
             </span>
           </div>
@@ -306,26 +303,13 @@ export function PerWellSourceCard({
   );
 }
 
-// Section heading shared between the three clusters (Overview /
-// Quality / Production Cost). Tactical bracket framing and loosened macro-whitespace.
-export function ClusterHeader({
-  icon: Icon, title, subtitle, accent,
-}: {
-  icon: any; title: string; subtitle?: string; accent?: string;
+export function ClusterHeader({ title, subtitle }: {
+  icon: React.ElementType; title: string; subtitle?: string; accent?: string;
 }) {
   return (
-    <div className="flex items-center gap-2 mt-5 mb-3 px-1 pb-1.5 border-b border-border/40">
-      <div
-        className={`h-3.5 w-[2px] rounded-full shrink-0 ${accent ?? 'bg-primary'}`}
-        style={{ background: accent?.startsWith('#') ? accent : undefined }}
-      />
-      <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-      <div className="flex items-baseline gap-1.5">
-        <span className="text-3xs font-mono text-muted-foreground/60">[</span>
-        <h2 className="text-xs font-bold uppercase tracking-wider text-foreground/90 font-mono">{title}</h2>
-        <span className="text-3xs font-mono text-muted-foreground/60">]</span>
-      </div>
-      {subtitle && <span className="text-2xs text-muted-foreground/70 font-mono">({subtitle})</span>}
+    <div className="mt-7 mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+      {subtitle && <span className="text-sm text-muted-foreground">{subtitle}</span>}
     </div>
   );
 }

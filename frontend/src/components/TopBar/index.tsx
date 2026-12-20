@@ -30,8 +30,8 @@ export function TopBar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
   } = useTopBarState();
 
   return (
-    <header className="sticky top-0 z-40 bg-topbar text-topbar-foreground border-b border-white/8 shadow-sm">
-      <div className="flex items-center justify-between gap-1.5 sm:gap-3 px-2.5 sm:px-4 h-12">
+    <header className="workspace-bar sticky top-0 z-40 bg-card text-foreground border-b">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-3 px-3 sm:px-6 xl:px-9 h-14">
 
         {/* ── Left: Brand Identity ── */}
         <div className="flex items-center min-w-0 shrink-0">
@@ -64,7 +64,7 @@ export function TopBar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
         </div>
 
         {/* ── Center: Plant Selector (Adaptive Pill) ── */}
-        <div className="flex-1 flex justify-center max-w-[140px] sm:max-w-[210px] mx-1 min-w-0">
+        <div className="flex-1 flex justify-center max-w-[148px] sm:max-w-[260px] md:mr-auto min-w-0">
           {/* D5: a user with no plants gets a disabled picker that says so,
               not an "All plants" that silently means everything. */}
           <Select
@@ -75,8 +75,8 @@ export function TopBar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
             <SelectTrigger
               className={cn(
                 'w-full h-8 px-2 sm:px-3 rounded-lg',
-                'bg-white/10 border-white/15 text-topbar-foreground backdrop-blur-xs',
-                'hover:bg-white/15 focus:ring-white/30 focus:ring-1 transition-all',
+                'bg-card border-border text-foreground',
+                'hover:bg-muted focus:ring-primary/30 focus:ring-1 transition-all',
                 'text-xs font-medium placeholder:text-topbar-muted truncate',
                 '[&>span]:text-topbar-foreground [&>span]:truncate [&>svg]:text-topbar-muted [&>svg]:shrink-0',
               )}

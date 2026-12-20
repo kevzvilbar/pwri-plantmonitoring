@@ -25,7 +25,7 @@ export function AppSidebar() {
       {/* ── Brand header: seamlessly aligned with TopBar h-12 in both collapsed & expanded states ── */}
       <div
         className={cn(
-          'h-12 border-b border-sidebar-border/40 shrink-0 flex items-center transition-[padding,width] duration-200 ease-spring-out',
+          'h-14 border-b border-sidebar-border/40 shrink-0 flex items-center transition-[padding,width] duration-200 ease-spring-out',
           collapsed ? 'justify-center px-0' : 'px-3.5 gap-2.5',
         )}
       >
@@ -50,13 +50,13 @@ export function AppSidebar() {
             className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-1 focus-visible:ring-sidebar-ring rounded-md group"
             aria-label="PWRI Monitoring & Alert - Dashboard"
           >
-            <Logomark size={28} className="shrink-0 group-hover:scale-105 transition-transform duration-150" />
+            <Logomark size={32} className="shrink-0 group-hover:scale-105 transition-transform duration-150" />
             <div className="flex flex-col leading-none">
-              <span className="text-xs font-semibold text-sidebar-foreground tracking-tight group-hover:text-sidebar-primary transition-colors">
+              <span className="text-lg font-semibold text-sidebar-foreground tracking-tight group-hover:text-sidebar-primary transition-colors">
                 PWRI
               </span>
-              <span className="text-xs text-sidebar-foreground/35 tracking-[0.1em] uppercase">
-                Monitoring & Alert
+              <span className="mt-0.5 text-xs text-sidebar-foreground/70">
+                Plant monitoring
               </span>
             </div>
           </NavLink>
@@ -78,10 +78,10 @@ export function AppSidebar() {
             {!collapsed && (
               <SidebarGroupLabel
                 className={cn(
-                  'h-5 px-1.5 mb-0.5',
-                  'text-xs font-bold tracking-[0.14em] uppercase select-none',
-                  'text-sidebar-foreground/75',
-                  groupIdx > 0 && 'border-t border-sidebar-border/25 pt-2.5 mt-2',
+                  'h-7 px-3 mb-1',
+                  'text-2xs font-semibold tracking-[0.12em] uppercase select-none',
+                  'text-sidebar-foreground/60',
+                  groupIdx > 0 && 'mt-4',
                 )}
               >
                 {g.label}
@@ -139,24 +139,16 @@ export function AppSidebar() {
                             to={item.route}
                             end={item.end}
                             className={cn(
-                              'flex items-center gap-2.5 w-full px-2 py-[5px] rounded-md',
-                              'text-xs leading-tight transition-all duration-200 group hover:translate-x-1 active:scale-[0.98]',
+                              'flex items-center gap-2.5 w-full px-3 min-h-9 py-2 rounded-md',
+                              'text-sm leading-tight transition-colors group',
                               isActive
                                 ? [
                                     'bg-sidebar-accent text-sidebar-foreground font-semibold',
                                     'shadow-[inset_2.5px_0_0_0_hsl(var(--sidebar-primary))]',
                                   ]
-                                : 'text-sidebar-foreground/75 hover:text-sidebar-foreground hover:bg-sidebar-accent/60',
+                                : 'text-sidebar-foreground/85 hover:text-sidebar-foreground hover:bg-sidebar-accent/60',
                             )}
                           >
-                            <item.icon
-                              className={cn(
-                                'h-[14px] w-[14px] shrink-0 transition-colors duration-150',
-                                isActive
-                                  ? 'text-sidebar-primary'
-                                  : 'text-sidebar-foreground/65 group-hover:text-sidebar-foreground',
-                              )}
-                            />
                             <span className="truncate">{item.label}</span>
                             {item.badge && <NavItemBadge kind={item.badge} className="ml-auto" />}
                           </NavLink>

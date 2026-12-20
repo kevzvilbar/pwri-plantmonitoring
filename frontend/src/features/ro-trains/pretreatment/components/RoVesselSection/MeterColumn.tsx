@@ -63,9 +63,9 @@ export function MeterColumn({
   );
 
   return (
-    <div className="space-y-1">
+    <div className="meter-column">
       <div>
-        <Label htmlFor={prevId} className="text-xs text-muted-foreground">Previous {label} Meter Reading</Label>
+        <Label htmlFor={prevId} className="text-xs text-muted-foreground">Previous<span className="sr-only"> {label} Meter Reading</span></Label>
         {prevReading != null
           ? <ComputedInput value={String(prevReading)} className="text-foreground font-semibold bg-muted/40" id={prevId}/>
           : <div className="h-9 rounded-md border border-dashed border-border/50 px-3 flex items-center">
@@ -75,14 +75,14 @@ export function MeterColumn({
       </div>
       <div>
         <Label htmlFor={currentId} className="text-xs text-muted-foreground">
-          {label} Meter Reading{required && <span className="text-destructive font-bold ml-1" title="Required input">*</span>}
-          {!required && <span className="text-info text-xs ml-1 font-normal">(auto-inferred)</span>}
+          <span className="sr-only">{label} Meter Reading</span><span aria-hidden="true">Current</span>{required && <span className="text-destructive font-bold ml-1" title="Required input">*</span>}
+          {!required && <span className="text-info text-xs ml-1 font-normal">(auto)</span>}
         </Label>
         <Input
           type="number"
           step="any"
           {...currentOnChange}
-          placeholder={required ? `Input current ${stream} reading (required)` : inferred ? `Inferred from water balance (or enter reading)` : `Input current ${stream} reading (optional)`}
+          placeholder={required ? "" : inferred ? "Auto" : "Optional"}
           className={inputClass}
           id={currentId}
         />
@@ -107,7 +107,8 @@ export function MeterColumn({
       </div>
       <div>
         <Label htmlFor={volId} className={cn('text-xs', inferred ? 'text-info' : 'text-muted-foreground')}>
-          {isPermeate && meterCfg?.ro_production_source === 'permeate' ? 'Production (Permeate)' : `${label} Volume`}{inferred ? ' (inferred)' : ''} (m³)
+          <span className="sr-only">{isPermeate && meterCfg?.ro_production_source === 'permeate' ? 'Production (Permeate)' : `${label} Volume`}{inferred ? ' (inferred)' : ''} (m³)</span>
+          <span aria-hidden="true">{isPermeate && meterCfg?.ro_production_source === 'permeate' ? 'Production' : 'Volume'} (m³){inferred && ' (auto)'}</span>
         </Label>
         <ComputedInput 
           value={volume != null ? String(volume) : ''} 
@@ -116,7 +117,7 @@ export function MeterColumn({
         />
       </div>
       <div>
-        <Label htmlFor={flowId} className="text-xs text-muted-foreground">{label} Flowrate (m³/hr)</Label>
+        <Label htmlFor={flowId} className="text-xs text-muted-foreground"><span className="sr-only">{label} Flowrate (m³/hr)</span><span aria-hidden="true">Flow (m³/h)</span></Label>
         <ComputedInput value={flowrate != null ? Number(flowrate).toFixed(2) : ''} className="text-foreground font-medium" id={flowId}/>
       </div>
     </div>
