@@ -20,7 +20,9 @@ import './rounds.css';
 import { RoundLedger } from './RoundLedger';
 import { Overview } from './Overview';
 import { ExportROPlantLogsDialog } from './components/ExportROPlantLogsDialog';
+import { LogbookModeBar, type LogbookCadence } from '@/components/logbook/LogbookModeBar';
 import { QuickLogBar } from './activities/QuickLogBar';
+import { TrainActivityHistory } from './activities/TrainActivityHistory';
 import { useROActivityHistory } from './activities/useROActivityHistory';
 import type {
   ActivityTrainRef,
@@ -49,7 +51,7 @@ const TabFallback = () => (
 // Mirrors the ?tab= pattern already used by operations/index.tsx, so alerts
 // (Dashboard.tsx) and notifications can deep-link straight to a tab instead
 // of always landing on Overview.
-const RO_TRAIN_TABS = ['pretreat-ro', 'shift', 'overview', 'cip', 'chemical-dosing'] as const;
+const RO_TRAIN_TABS = ['pretreat-ro', 'activities', 'shift', 'overview', 'cip', 'chemical-dosing'] as const;
 
 export default function ROTrains() {
   // A tab picked by hand should not keep the ?train= deep link of an earlier
@@ -59,8 +61,18 @@ export default function ROTrains() {
     'tab',
     RO_TRAIN_TABS,
     searchParams.get('log') === '1' ? 'overview' : 'pretreat-ro',
-    { clearOnChange: ['train', 'log', 'action'] },
+    {
+      clearOnChange: ['train', 'log', 'action'],
+      aliases: { 'when-necessary': 'activities', hourly: 'pretreat-ro', ledger: 'shift' },
+    },
   );
+
+  const logbookMode: LogbookCadence =
+    tab === 'activities' || tab === 'cip' || tab === 'chemical-dosing'
+      ? 'activities'
+      : tab === 'shift'
+        ? 'shift'
+        : 'hourly';
 
   const { selectedPlantId, setSelectedPlantId } = useAppStore();
   const deepPlant = searchParams.get('plant');
@@ -220,7 +232,7 @@ export default function ROTrains() {
     <div className="ro-workspace mx-auto max-w-6xl space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">RO monitoring</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Logbook · RO Monitoring</h1>
           <p className="text-xs text-muted-foreground">
             Hourly rounds kept separate from on-demand maintenance &amp; shift checks
           </p>
@@ -242,23 +254,42 @@ export default function ROTrains() {
         </div>
       </header>
 
-      {plantId && (
-        <QuickLogBar
-          disabled={!activityTrains.length}
-          showPowerMeter={showPowerMeter}
-          snapshot={activityHistory.data}
-          onSelect={handleOpenActivity}
-        />
-      )}
+      <LogbookModeBar activeMode={logbookMode} plantId={plantId} />
 
       <Tabs value={tab} onValueChange={handleTabChange} className="space-y-3">
         <TabsList className="round-tabs">
           <TabsTrigger value="pretreat-ro">Hourly</TabsTrigger>
-          <TabsTrigger value="shift">Shift log</TabsTrigger>
+          <TabsTrigger value="activities">When Necessary</TabsTrigger>
+          <TabsTrigger value="shift">Shift Ledger</TabsTrigger>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="cip">CIP</TabsTrigger>
           <TabsTrigger value="chemical-dosing">Dosing</TabsTrigger>
         </TabsList>
+        <TabsContent value="activities" className="space-y-4">
+          {!plantId ? (
+            <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
+              Select a plant to log non-hourly activities.
+            </p>
+          ) : (
+            <>
+              <QuickLogBar
+                disabled={!activityTrains.length}
+                showPowerMeter={showPowerMeter}
+                snapshot={activityHistory.data}
+                onSelect={handleOpenActivity}
+              />
+              <TrainActivityHistory
+                title="Cross-shift activity board"
+                showPowerMeter={showPowerMeter}
+                snapshot={activityHistory.data}
+                isLoading={activityHistory.isLoading}
+                isError={activityHistory.isError}
+                onRetry={() => void activityHistory.refetch()}
+                onLogActivity={handleOpenActivity}
+              />
+            </>
+          )}
+        </TabsContent>
         <TabsContent value="shift" className="space-y-4">
           <RoundLedger
             plantId={plantId}
@@ -285,7 +316,15 @@ export default function ROTrains() {
           />
           <Overview />
         </TabsContent>
-        <TabsContent value="pretreat-ro" className="mt-2">
+        <TabsContent value="pretreat-ro" className="mt-2 space-y-3">
+          {plantId && (
+            <QuickLogBar
+              disabled={!activityTrains.length}
+              showPowerMeter={showPowerMeter}
+              snapshot={activityHistory.data}
+              onSelect={handleOpenActivity}
+            />
+          )}
           <Suspense fallback={<TabFallback />}>
             <PretreatmentAndROLog
               onOpenActivity={handleOpenActivity}

@@ -5,6 +5,7 @@ import { usePlantMeterConfig } from '@/features/plants/shared';
 import { useNow } from '@/hooks/useNow';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
 import { supabase } from '@/integrations/supabase/client';
+import { cn } from '@/lib/utils';
 import { hasQuality, shiftWindow } from './pretreatment/roundSchedule';
 import { TrainActivityHistory } from './activities/TrainActivityHistory';
 import { useROActivityHistory } from './activities/useROActivityHistory';
@@ -69,9 +70,21 @@ export function RoundLedger({
           return (
             <div key={train.id} className="grid gap-2 border-t py-4 sm:grid-cols-[1fr_2fr_auto] sm:items-center">
               <div>
-                <strong>{train.name || 'Train ' + train.train_number}</strong>
-                <p className="text-muted-foreground">
-                  {rows.length} rounds · {logged ? 'Recorded this hour' : stopped ? train.status : 'Due this hour'}
+                <strong className="text-foreground">{train.name || `Train ${train.train_number}`}</strong>
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  <span>{rows.length} rounds · </span>
+                  <span
+                    className={cn(
+                      'font-medium',
+                      logged
+                        ? 'text-ok-text'
+                        : stopped
+                          ? 'text-danger-text'
+                          : 'text-warn-text',
+                    )}
+                  >
+                    {logged ? 'Recorded this hour' : stopped ? train.status : 'Due this hour'}
+                  </span>
                 </p>
               </div>
               {sample ? (
@@ -79,14 +92,16 @@ export function RoundLedger({
                   <p>
                     pH at {format(new Date(sample.reading_datetime), 'HH:mm')} · Feed {sample.feed_ph} / Permeate {sample.permeate_ph} / Reject {sample.reject_ph}
                   </p>
-                  <p className="text-muted-foreground">{sample.temperature_c} °C · {sample.turbidity_ntu} NTU</p>
+                  <p className="text-xs text-muted-foreground">{sample.temperature_c} °C · {sample.turbidity_ntu} NTU</p>
                 </div>
               ) : (
-                <p>{stopped ? 'No sample' : hourly ? 'Hourly quality due' : 'Shift quality due'}</p>
+                <p className={cn('text-xs font-medium', stopped ? 'text-muted-foreground' : 'text-warn-text')}>
+                  {stopped ? 'No sample' : hourly ? 'Hourly quality due' : 'Shift quality due'}
+                </p>
               )}
               <Link
-                className="font-medium text-primary underline underline-offset-4"
-                to={'/ro-trains?tab=' + target + '&plant=' + plantId + '&train=' + train.id}
+                className="inline-flex min-h-10 items-center font-medium text-primary underline underline-offset-4"
+                to={`/ro-trains?tab=${target}&plant=${encodeURIComponent(plantId)}&train=${encodeURIComponent(train.id)}`}
               >
                 {logged ? 'View log' : stopped ? 'Update status' : 'Record hour'}
               </Link>

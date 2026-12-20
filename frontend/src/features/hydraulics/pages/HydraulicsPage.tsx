@@ -20,6 +20,7 @@ import {
 import { AppLoading } from '@/components/AppLoading';
 import { DataState } from '@/components/DataState';
 import { PageHeader } from '@/components/PageHeader';
+import { AssetsWorkbenchBar } from '@/components/workbench/AssetsWorkbenchBar';
 
 export function HydraulicsPage() {
   const { roles } = useAuth();
@@ -131,6 +132,11 @@ export function HydraulicsPage() {
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </Button>
         }
+      />
+
+      <AssetsWorkbenchBar
+        activeSection="hydraulics"
+        plantId={selectedPlantId !== 'ALL' ? selectedPlantId : null}
       />
 
       {/* Summary KPI Cards */}

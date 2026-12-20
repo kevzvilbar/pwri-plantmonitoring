@@ -20,6 +20,7 @@ import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ReviewWorkbenchBar } from '@/components/workbench/ReviewWorkbenchBar';
 import { ClipboardCheck, Inbox, History, Users, ShieldAlert } from 'lucide-react';
 import { 
   usePendingCount, 
@@ -60,31 +61,33 @@ export default function DataCorrectionsPage() {
         subtitle={<span className="hidden sm:inline">Review flagged readings, approve operator requested corrections, retract errors, and track data quality in one place.</span>}
       />
 
+      <ReviewWorkbenchBar activeSection="corrections" />
+
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="grid grid-cols-2 sm:grid-cols-4 gap-1 h-auto sm:h-10 w-full">
-          <TabsTrigger value="pending" className="gap-1.5 text-xs">
+        <TabsList className="grid grid-cols-2 sm:grid-cols-4 gap-1 h-auto w-full">
+          <TabsTrigger value="pending" className="min-h-10 gap-1.5 text-xs">
             <ClipboardCheck className="h-3.5 w-3.5" />
             Pending Reviews
             {(pendingCount > 0 || corrReqsCount > 0) && (
-              <Badge className="ml-1 h-4 min-w-4 px-1 text-2xs bg-destructive text-destructive-foreground">
+              <Badge className="ml-1 min-h-5 min-w-5 px-1.5 text-xs tabular-nums bg-destructive text-destructive-foreground">
                 {pendingCount + corrReqsCount}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="inbox" className="gap-1.5 text-xs">
+          <TabsTrigger value="inbox" className="min-h-10 gap-1.5 text-xs">
             <Inbox className="h-3.5 w-3.5" />
             Inbox
             {inboxCount > 0 && (
-              <Badge className="ml-1 h-4 min-w-4 px-1 text-2xs bg-warn text-warn-foreground">
+              <Badge className="ml-1 min-h-5 min-w-5 px-1.5 text-xs tabular-nums bg-warn text-warn-foreground">
                 {inboxCount}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="history" className="gap-1.5 text-xs">
+          <TabsTrigger value="history" className="min-h-10 gap-1.5 text-xs">
             <History className="h-3.5 w-3.5" />
             History &amp; Audits
           </TabsTrigger>
-          <TabsTrigger value="operators" className="gap-1.5 text-xs">
+          <TabsTrigger value="operators" className="min-h-10 gap-1.5 text-xs">
             <Users className="h-3.5 w-3.5" />
             Operator Accuracy
           </TabsTrigger>

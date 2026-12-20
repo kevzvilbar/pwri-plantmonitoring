@@ -2,6 +2,7 @@ import { Award, ShieldAlert } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DataState } from '@/components/DataState';
 import { PageHeader } from '@/components/PageHeader';
+import { ReviewWorkbenchBar } from '@/components/workbench/ReviewWorkbenchBar';
 import { useScorecardData, computeManagerOversightScore, fmtPct } from './ManagerScorecard/useScorecardData';
 import { ScorecardOversightStrip } from './ManagerScorecard/ScorecardOversightStrip';
 import { ScorecardControls } from './ManagerScorecard/ScorecardControls';
@@ -39,6 +40,8 @@ export default function ManagerScorecard() {
         titleIcon={<Award className="h-5 w-5 text-accent" />}
         subtitle="Data-quality oversight per manager & plant — monitor operator input diligence, correction approval speed, and annual management ratings."
       />
+
+      <ReviewWorkbenchBar activeSection="scorecard" />
 
       <ScorecardOversightStrip
         fleetOversightScore={summary.fleetOversightScore}

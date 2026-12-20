@@ -53,59 +53,46 @@ export interface NavGroup {
 // admin_audit, ...), so it has no single MODULE_LABELS entry.
 const ADMIN_CONSOLE_LABEL = 'Admin Console';
 
-// Group order and membership follow the target navigation in
-// docs/NAV-IA-REMEDIATION-PLAN.md (Appendix A), as amended by
-// docs/IA-NAV-USERFLOW-CRITIQUE-AND-PLAN.md section 8a (Monitor, and
-// Review & Corrections with My Corrections).
+// Phase 1 UI/UX consolidation: 6 database-shaped groups reorganized into
+// 4 workflow-driven pillars (Pulse, Logbook, Review & Reports, Assets & Setup).
+// Every item keeps its module gate, route, unique icon, MODULE_LABELS label,
+// and badge so RBAC, deep-links, and Operator reachability remain unchanged.
 const NAV_GROUPS: readonly NavGroup[] = [
   {
-    label: 'Monitor',
+    label: 'Pulse',
     items: [
       { id: 'dashboard', modules: ['dashboard'], label: MODULE_LABELS.dashboard, route: '/', icon: LayoutDashboard, end: true, priority: 3 },
       { id: 'alerts', modules: ['alerts'], label: MODULE_LABELS.alerts, route: '/alerts', icon: Bell, priority: 4, badge: 'alerts' },
+      { id: 'incidents', modules: ['incidents'], label: MODULE_LABELS.incidents, route: '/incidents', icon: AlertTriangle },
       { id: 'compliance', modules: ['compliance'], label: MODULE_LABELS.compliance, route: '/compliance', icon: ShieldCheck },
     ],
   },
   {
-    label: 'Operations',
+    label: 'Logbook',
     items: [
-      { id: 'operations', modules: ['operations'], label: MODULE_LABELS.operations, mobileLabel: 'Daily', route: '/operations', icon: Droplet, priority: 1 },
-      { id: 'ro-trains', modules: ['ro_trains'], label: MODULE_LABELS.ro_trains, mobileLabel: 'Hourly', route: '/ro-trains', icon: ROTrainIcon, priority: 2 },
+      { id: 'ro-trains', modules: ['ro_trains'], label: MODULE_LABELS.ro_trains, mobileLabel: 'Hourly', route: '/ro-trains', icon: ROTrainIcon, priority: 1 },
+      { id: 'operations', modules: ['operations'], label: MODULE_LABELS.operations, mobileLabel: 'Daily', route: '/operations', icon: Droplet, priority: 2 },
       { id: 'pm-schedule', modules: ['pm_schedule'], label: MODULE_LABELS.pm_schedule, route: '/maintenance', icon: Wrench },
-      { id: 'incidents', modules: ['incidents'], label: MODULE_LABELS.incidents, route: '/incidents', icon: AlertTriangle },
+      { id: 'my-corrections', modules: ['my_corrections'], label: MODULE_LABELS.my_corrections, route: '/my-corrections', icon: SquarePen },
     ],
   },
   {
-    label: 'Assets',
-    items: [
-      { id: 'plants', modules: ['plants'], label: MODULE_LABELS.plants, route: '/plants', icon: Building2 },
-      { id: 'hydraulics', modules: ['hydraulics'], label: MODULE_LABELS.hydraulics, route: '/hydraulics', icon: Waves },
-      { id: 'topology', modules: ['network_topology'], label: MODULE_LABELS.network_topology, route: '/topology', icon: GitBranch },
-    ],
-  },
-  {
-    label: 'Review & Corrections',
+    label: 'Review & Reports',
     items: [
       { id: 'data-corrections', modules: ['data_corrections'], label: MODULE_LABELS.data_corrections, route: '/data-corrections', icon: ClipboardCheck },
-      // Same icon as the "Fix" button that creates a request. Sits beside Data
-      // Corrections, the Manager-side queue it feeds. Visible to every role, so
-      // an Operator's Review & Corrections group holds only this item.
-      { id: 'my-corrections', modules: ['my_corrections'], label: MODULE_LABELS.my_corrections, route: '/my-corrections', icon: SquarePen },
       { id: 'data-analysis', modules: ['data_analysis_review'], label: MODULE_LABELS.data_analysis_review, route: '/data-analysis', icon: FlaskConical },
       { id: 'manager-scorecard', modules: ['manager_scorecard'], label: MODULE_LABELS.manager_scorecard, route: '/manager-scorecard', icon: Award },
-    ],
-  },
-  {
-    label: 'Reports & Data',
-    items: [
       { id: 'costs', modules: ['costs'], label: MODULE_LABELS.costs, route: '/costs', icon: PesoSignIcon },
       { id: 'exports', modules: ['data_exports'], label: MODULE_LABELS.data_exports, route: '/exports', icon: Download },
       { id: 'import', modules: ['smart_import'], label: MODULE_LABELS.smart_import, route: '/import', icon: Upload },
     ],
   },
   {
-    label: 'Team & Admin',
+    label: 'Assets & Setup',
     items: [
+      { id: 'plants', modules: ['plants'], label: MODULE_LABELS.plants, route: '/plants', icon: Building2 },
+      { id: 'hydraulics', modules: ['hydraulics'], label: MODULE_LABELS.hydraulics, route: '/hydraulics', icon: Waves },
+      { id: 'topology', modules: ['network_topology'], label: MODULE_LABELS.network_topology, route: '/topology', icon: GitBranch },
       { id: 'employees', modules: ['employees'], label: MODULE_LABELS.employees, route: '/employees', icon: Users },
       // Anyone who can view any admin tab gets the link; AdminPage gates each
       // tab itself (Managers land on Plants, not Users).

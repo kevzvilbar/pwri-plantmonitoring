@@ -29,6 +29,7 @@ const OPERATIONS_TABS = ['locator', 'well', 'product', 'blending', 'power'] as c
 const OPERATIONS_TAB_ALIASES = { locators: 'locator', wells: 'well', production: 'product', bypass: 'blending' } as const;
 
 import { getCurrentShift } from '@/lib/shifts';
+import { LogbookModeBar } from '@/components/logbook/LogbookModeBar';
 import { ShiftRoundProgress } from '../components/ShiftRoundProgress';
 
 export default function Operations() {
@@ -108,7 +109,7 @@ export default function Operations() {
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pb-1">
         <div className="min-w-0">
           <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-            Daily Readings
+            Logbook · Daily Walk-List
           </h1>
           <p className="hidden sm:block text-xs text-muted-foreground mt-0.5 truncate">
             Daily &amp; shift meter totals · Locators, wells, product, blending, power
@@ -147,6 +148,8 @@ export default function Operations() {
           </CanLink>
         </div>
       </div>
+
+      <LogbookModeBar activeMode="daily" plantId={activePlantId} />
 
       {/* ── Quick Jump Utility Ribbon (Desktop only; on mobile these live in the bottom bar and More drawer) ── */}
       {/* P2-1: each ribbon link is gated; the whole ribbon hides when the
@@ -216,7 +219,7 @@ export default function Operations() {
               type="button"
               onClick={() => handleTabChange(key)}
               className={cn(
-                'relative flex-1 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 text-xs sm:text-sm font-medium select-none',
+                'relative flex-1 flex min-h-10 flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 text-xs sm:text-sm font-medium select-none',
                 active
                   ? 'text-primary border-b-2 border-primary'
                   : 'text-muted-foreground hover:text-foreground hover:bg-card/50',
@@ -225,7 +228,7 @@ export default function Operations() {
               <span className="leading-none">{label}</span>
               {count != null && count > 0 && (
                 <span className={cn(
-                  'text-2xs px-1.5 py-0.5 rounded-full font-bold font-mono-num',
+                  'text-xs px-1.5 py-0.5 rounded-full font-semibold font-mono-num tabular-nums',
                   active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground',
                 )}>
                   {count}

@@ -179,50 +179,65 @@ export function ShiftRoundProgress({
 
   const completedStepsCount = steps.filter((s) => s.done).length;
   const progressPercent = Math.round((completedStepsCount / steps.length) * 100);
+  const nextPending = steps.find((s) => !s.done) ?? null;
 
   return (
     <section
       aria-label="Shift Round Progress"
-      className="p-3.5 rounded-2xl bg-card border border-border/80 shadow-2xs space-y-3"
+      className="p-3.5 rounded-lg bg-card border border-border space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-            <ListChecks className="h-4 w-4" />
+          <div className="p-1.5 rounded-md bg-primary/10 text-primary">
+            <ListChecks className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs font-bold text-foreground uppercase tracking-wide">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">
                 Shift Round Walk-List
               </h3>
-              <span className="text-3xs px-2 py-0.5 rounded-full font-semibold bg-muted text-muted-foreground">
+              <span className="text-xs px-2 py-0.5 rounded-md font-medium bg-muted text-muted-foreground tabular-nums">
                 {shiftInfo.name}
               </span>
             </div>
-            <p className="text-2xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground tabular-nums">
               {completedStepsCount} of {steps.length} sections logged ({progressPercent}%)
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {nextPending ? (
+            <button
+              type="button"
+              onClick={() => onSelectTab(nextPending.key)}
+              className="inline-flex min-h-9 items-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-primary hover:bg-muted cursor-pointer"
+            >
+              Next pending: {nextPending.label} →
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-md bg-ok-soft/40 px-2 py-1 text-xs font-semibold text-ok-text">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>All sections logged</span>
+            </span>
+          )}
           <div
             role="progressbar"
             aria-label="Shift Round Completion"
             aria-valuenow={progressPercent}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="w-28 sm:w-36 h-2 rounded-full bg-muted overflow-hidden border border-border/50"
+            className="w-24 sm:w-32 h-2 rounded-full bg-muted overflow-hidden border border-border"
           >
             <div
               className={cn(
                 'h-full transition-all duration-300',
-                progressPercent === 100 ? 'bg-status-normal' : 'bg-primary',
+                progressPercent === 100 ? 'bg-ok' : 'bg-primary',
               )}
               style={{ width: `${progressPercent}%` }}
             />
           </div>
-          <span className="text-2xs font-mono font-bold text-foreground min-w-[2.5rem] text-right">
+          <span className="text-xs font-mono tabular-nums font-semibold text-foreground min-w-[2.75rem] text-right">
             {progressPercent}%
           </span>
         </div>
@@ -237,23 +252,23 @@ export function ShiftRoundProgress({
               type="button"
               onClick={() => onSelectTab(step.key)}
               className={cn(
-                'flex items-center justify-between p-2 rounded-xl text-left border transition-all text-xs select-none',
+                'flex min-h-10 items-center justify-between px-2.5 py-2 rounded-lg text-left border transition-colors text-xs tabular-nums select-none cursor-pointer',
                 isActive
-                  ? 'border-primary/60 bg-primary/5 shadow-2xs'
-                  : 'border-border/60 bg-muted/30 hover:bg-muted/60 hover:border-border',
+                  ? 'border-primary bg-primary/10'
+                  : 'border-border bg-muted/30 hover:bg-muted',
               )}
             >
               <div className="flex items-center gap-1.5 truncate">
                 {step.done ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-status-normal shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-ok-text shrink-0" aria-hidden="true" />
                 ) : (
-                  <Circle className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                  <Circle className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
                 )}
                 <span className={cn('font-semibold truncate', isActive ? 'text-primary' : 'text-foreground')}>
                   {step.label}
                 </span>
               </div>
-              <span className="text-3xs font-mono font-medium text-muted-foreground ml-1 shrink-0">
+              <span className="text-xs font-mono tabular-nums font-medium text-muted-foreground ml-1 shrink-0">
                 {step.detail}
               </span>
             </button>

@@ -46,7 +46,7 @@ describe('AppSidebar', () => {
   it('renders the shared groups in order, with no "Other" and no Profile', () => {
     mockRoles = ['Manager'];
     renderSidebar();
-    const labels = ['Monitor', 'Operations', 'Assets', 'Review & Corrections', 'Reports & Data', 'Team & Admin'];
+    const labels = ['Pulse', 'Logbook', 'Review & Reports', 'Assets & Setup'];
     const positions = labels.map((l) => screen.getByText(l));
     // DOM order == expected order
     positions.slice(1).forEach((el, i) => {
@@ -99,11 +99,11 @@ describe('AppSidebar', () => {
 });
 
 describe('BottomNav', () => {
-  it('puts Daily · Hourly · Dashboard · Alerts · More in the bar, in that order', () => {
+  it('puts Hourly · Daily · Dashboard · Alerts · More in the bar, in that order', () => {
     renderBottomNav();
     const nav = screen.getByRole('navigation');
     const items = Array.from(nav.querySelectorAll('button, a')).map((el) => el.textContent?.trim());
-    expect(items).toEqual(['Daily', 'Hourly', 'Dashboard', 'Alerts', 'More']);
+    expect(items).toEqual(['Hourly', 'Daily', 'Dashboard', 'Alerts', 'More']);
   });
 
   it('keeps Plants out of the bar and lists it in More, with the shared group names', async () => {

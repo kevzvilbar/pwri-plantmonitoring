@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { usePresence } from '@/hooks/usePresence';
 import { usePlants } from '@/hooks/usePlants';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AssetsWorkbenchBar } from '@/components/workbench/AssetsWorkbenchBar';
 import { StaffTab } from '../employees/tabs/StaffTab';
 import { KpiTab } from '../employees/tabs/KpiTab';
 import { OrgChartTab } from '../employees/tabs/OrgChartTab';
@@ -66,6 +67,8 @@ export default function EmployeesPage() {
           </div>
         </div>
       </div>
+
+      <AssetsWorkbenchBar activeSection="employees" />
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex gap-0.5 p-1 rounded-xl">

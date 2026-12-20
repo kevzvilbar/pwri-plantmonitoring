@@ -7,6 +7,7 @@ import { useAppStore } from '@/store/appStore';
 import { type RawReading, type CorrectionRow, runOLS } from '@/lib/regressionCorrection';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/PageHeader';
+import { ReviewWorkbenchBar } from '@/components/workbench/ReviewWorkbenchBar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
@@ -313,6 +314,8 @@ export default function DataAnalysisPage() {
           </div>
         }
       />
+
+      <ReviewWorkbenchBar activeSection="analysis" />
 
       <FilterToolbar
         sourceTable={sourceTable}

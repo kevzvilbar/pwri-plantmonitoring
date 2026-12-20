@@ -85,7 +85,7 @@ export function QuickLogBar({
           <span>+ Shift quality</span>
           <span
             className={cn(
-              'ml-auto sm:ml-1 text-2xs font-semibold tabular-nums',
+              'ml-auto sm:ml-1 text-xs font-semibold tabular-nums',
               qualityLoggedTime ? 'text-ok-text' : 'text-warn-text',
             )}
           >
@@ -106,7 +106,7 @@ export function QuickLogBar({
             <span>+ Power meter</span>
             <span
               className={cn(
-                'ml-auto sm:ml-1 text-2xs font-semibold tabular-nums',
+                'ml-auto sm:ml-1 text-xs font-semibold tabular-nums',
                 powerLoggedToday ? 'text-ok-text' : 'text-warn-text',
               )}
             >

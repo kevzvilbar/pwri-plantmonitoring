@@ -105,6 +105,28 @@ All frontend variables are **Vite build-time** (`VITE_*`); changing one requires
    - In-app alerts (`useDashboardAlerts.ts`) and DB notifications (`AlertPanel.tsx`, `AlertsPage.tsx`, `SystemLogsList.tsx`) resolve directly to the offending train log modal/highlight (`log=1&logTab=ro|pretreat&highlight=<id>`), hourly offline banner, or plant-scoped Operations tab (`?tab=...&plant=...&highlight=...`), auto-syncing the global plant picker and marking DB notifications read on click.
    - Web Push clicks (`public/sw-push.js` + `AppShell.tsx` message listener + `20261221000001_push_notify_direct_problem_link.sql`) navigate straight to the affected train log without losing SPA state.
    - Offline email alerts (`notify-train-offline`) include a direct `"Open Train Log →"` button when `APP_BASE_URL` is configured.
+6. **Phase 1 Navigation & Shell Consolidation:**
+   - Reorganized `navConfig.ts` from 6 database-shaped groups into **4 workflow pillars**: **Pulse** (`Dashboard`, `Alerts`, `Incidents`, `Compliance`), **Logbook** (`Hourly RO Monitoring`, `Daily Readings`, `PM Schedule`, `My Corrections`), **Review & Reports** (`Data Corrections`, `Data Analysis & Review`, `Manager Scorecard`, `Costs & Tariffs`, `Data Exports`, `Smart Import`), and **Assets & Setup** (`Plants`, `Hydraulics`, `Network Topology`, `Employees`, `Admin Console`). Non-breaking aliases added in `App.tsx`: `/pulse`, `/logbook`, `/review`, `/assets`.
+   - `AppSidebar.tsx` upgraded with higher-contrast labels, icons in expanded mode, and larger collapsed hit targets.
+   - `TopBar/index.tsx` now serves as a persistent **Plant + Live Shift Context Bar** with a semantic `Ctrl K` search pill on desktop.
+   - `MobileBottomNav.tsx` replaces the protruding center FAB with a flat **role-tailored 5-slot bar** (Operator: `Hourly · Daily · Pulse · Alerts · More`; Manager/Admin: `Pulse · Logbook · Review · Alerts · More`) and an auto-closing `More` sheet.
+7. **Phase 2 Pulse Command Overhaul (`/`):**
+   - `ExceptionStrip.tsx` sits directly under the Pulse Hero: strict D5 & `alertsReady` gated, calm single-line nominal status when clear, or up to 4 prioritized critical-first cards linking 1-click straight to the problem via `resolveProblemLink` (auto-syncing `?plant=`).
+   - `PlantHealthStrip.tsx` upgraded into a calm **Fleet Matrix** using native `<button>` cards, semantic tokens, freshness, `tabular-nums`, and per-plant open attention alert counts.
+   - `DashboardSectionNav.tsx` upgraded with unified responsive **Domain Tabs** (`Flow · Quality · Cost · Health & Trust · All`) across desktop and mobile while keeping legacy scroll-button mode intact when `onDomainChange` is omitted.
+   - `TrainReadings.tsx` polished with `tabular-nums`, semantic status colors (`ok-text`, `warn-text`, `danger-text`), and direct `Log →` links to `/ro-trains?tab=pretreat-ro&plant=<pid>&train=<id>` when due.
+   - `Dashboard.tsx` replaces the 4,500px vertical scroll wall & mobile-only switcher with URL/sessionStorage-synced `activeDomain` (`?domain=`), wires `ExceptionStrip`, and adds a `<CanLink module="data_exports">` **Extract RO Logs** shortcut opening `ExportROPlantLogsDialog`. All 4 stat hooks, `PlantPulseHero`, and `PlantHealthStrip` stay mounted unconditionally when `!needsAssignment`.
+8. **Phase 3 Unified Logbook (`/ro-trains` & `/operations`):**
+   - `LogbookModeBar.tsx` links both logbook pages under a shared 4-cadence strip (`Hourly · Daily Walk-List · When Necessary · Shift Ledger`) using `<nav>` + `<Link>` (preserving each page's single `role="tablist"`), preserving `?plant=` across switches, and strictly RBAC-gating items with `useCan()`.
+   - `ROTrainsPage.tsx` adds a dedicated `When Necessary` tab (`?tab=activities`, aliases `when-necessary`/`hourly`/`ledger`) hosting `QuickLogBar` + `TrainActivityHistory`, scopes `QuickLogBar` to `Hourly` and `When Necessary` only (decluttering `Overview`, `Shift Ledger`, `CIP`, and `Dosing`), and updates `RoundLedger.tsx` + `QuickLogBar.tsx` to WCAG AA semantic tokens, `tabular-nums`, and 12px floor.
+   - `OperationsPage.tsx` and `ShiftRoundProgress.tsx` mount `LogbookModeBar` (`daily`), upgrade walk-list styling to flat calm industrial tokens (`bg-ok`, `text-ok-text`, `text-xs tabular-nums`, `min-h-10`), and add a `"Next pending"` jump button.
+   - Non-breaking cadence aliases added in `App.tsx` (`/logbook/hourly`, `/logbook/daily`, `/logbook/activities`, `/logbook/shift`) and `operatorAllowedPaths.ts` (`/pulse`, `/logbook`).
+9. **Phase 4 Unified Manager Workbench, Plant-First Assets & Calibrated Field Themes:**
+   - `ReviewWorkbenchBar.tsx` unites all 6 Pillar 3 pages (`DataCorrectionsPage`, `DataAnalysisPage`, `ManagerScorecard`, `CostsPage`, `Exports`, `ImportPage`) with RBAC-filtered `<nav>` + `<Link>` pills (`aria-current="page"`, zero `tablist` roles), alongside 12px/touch-target polish on `DataCorrectionsPage` and `Exports`.
+   - `AssetsWorkbenchBar.tsx` unites all 5 Pillar 4 pages (`PlantsPage` list & detail, `HydraulicsPage`, `PlantTopologyPage`, `EmployeesPage`, `AdminPage`), preserving `?plant=` on Topology links and RBAC-gating `Admin`.
+   - `AddPlantDialog` in `PlantsPage.tsx` migrated to `ResponsiveDialog` with `inputMode="decimal"` on Design Capacity and 12px helper text.
+   - `ThemeSelector.tsx` rationalized around **3 calibrated field presets** (*Light Precision*, *Dark Control*, *Outdoor Sunlight*) + *Follow system appearance*, while preserving all 12 registered palettes in a collapsible `<details>` drawer (`themeStore.test.ts` length 12 intact).
+   - Non-breaking pillar sub-aliases added in `App.tsx`: `/review/analysis`, `/review/scorecard`, `/review/costs`, `/review/exports`, `/assets/hydraulics`, `/assets/topology`.
 
 ---
 
@@ -154,15 +176,15 @@ node scripts/check-types-sync.mjs
 node scripts/security-audit.mjs
 ```
 
-### Verified Baseline (2026-12-21)
+### Verified Baseline (2026-12-21, Phase 4 Complete — All 4 Overhaul Phases Done)
 - **TypeScript (`tsc --noEmit -p tsconfig.app.json`):** 0 errors (exit 0)
-- **Vitest (`npm.cmd test`):** 216/216 test files passed, 1,596/1,596 tests passed (updated `Dashboard.plantScope.test.tsx` mock and `Alerts.test.tsx` plant-scoped assertion; re-verified 9/9)
-- **ESLint (`check-lint-ceiling.mjs`):** 2,113 warnings (down from 2,114), 0 errors — ceiling tightened to `2113`
+- **Vitest (`npm.cmd test`):** 220/220 test files passed, 1,610/1,610 tests passed
+- **ESLint (`check-lint-ceiling.mjs`):** 2,113 warnings, 0 errors — exact match to ceiling `2113`
 - **Theme Contrast (`check-theme-contrast.mjs`):** Passed — nothing below 4.5:1 across all light & dark themes
 - **Arbitrary Font Sizes (`check-arbitrary-font-sizes.mjs`):** Passed — 10 usages, all documented and allowlisted
 - **Types Sync (`check-types-sync.mjs`):** Passed — all 100 tables and 51 migration columns present
-- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,125 files, Edge Function auth guards, RLS migration)
-- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1264.5 kB` gzipped across 143 JS/CSS assets (`+6.7 kB` vs `1257.8 kB`; `ExportROPlantLogsDialog` split into its own 9.8 kB gz chunk; re-baselined in `frontend/bundle-size.json`)
+- **Security Audit (`security-audit.mjs`):** Passed — 6/6 checks (CSP, CWE-1236 CSV across 1,129 files, Edge Function auth guards, RLS migration)
+- **Bundle Size (CI-env build, `check-bundle-size.mjs`):** `1271.3 kB` gzipped across 147 JS/CSS assets (`+4.2 kB` gz cumulative across Phases 3+4; main `index` chunk `133.5 kB` gz)
 
 ---
 

@@ -115,6 +115,11 @@ vi.mock('@/hooks/useAuth', () => ({
   }),
 }));
 
+vi.mock('@/hooks/usePermission', () => ({
+  useCan: () => () => true,
+  usePermission: () => true,
+}));
+
 vi.mock('@/hooks/useVisiblePlants', () => ({
   useVisiblePlants: () => ({
     plants: [

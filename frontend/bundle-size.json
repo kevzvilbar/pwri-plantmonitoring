@@ -1,6 +1,6 @@
 {
-  "maxTotalGzipKb": 1264.5,
-  "lastUpdated": "2026-12-20",
+  "maxTotalGzipKb": 1271.3,
+  "lastUpdated": "2026-12-21",
   "history": [
     {
       "date": "2026-09-06",
@@ -224,6 +224,18 @@
       "maxTotalGzipKb": 1264.5,
       "previous": 1257.8,
       "reason": "Added plant-wide RO Logs & Downtime Extractor (roPlantLogsExport.ts + ExportROPlantLogsDialog.tsx, split into its own 9.8 kB gz chunk) wired into ROTrainsPage, Overview, and Exports, plus direct-to-problem notification deep-links (notificationNavigation.ts, sw-push.js postMessage, AppShell listener). Measured with CI placeholder VITE_SUPABASE_* env vars across 143 JS/CSS assets."
+    },
+    {
+      "date": "2026-12-21",
+      "maxTotalGzipKb": 1267.1,
+      "previous": 1264.5,
+      "reason": "Phase 2 Pulse Command Overhaul: added ExceptionStrip.tsx (exception-first alarm banner with direct-to-problem links), upgraded PlantHealthStrip.tsx into a calm Fleet Matrix with per-plant alert counts, added unified responsive domain tabs to DashboardSectionNav.tsx, polished TrainReadings.tsx, and wired domain-filtered rendering + Extract RO Logs trigger into Dashboard.tsx (+2.6 kB gz, zero new dependencies, main index chunk unchanged at 133.1 kB gz). Measured with CI placeholder VITE_SUPABASE_* env vars across 145 JS/CSS assets."
+    },
+    {
+      "date": "2026-12-21",
+      "maxTotalGzipKb": 1271.3,
+      "previous": 1267.1,
+      "reason": "Phases 3 & 4 UI/UX Overhaul: added LogbookModeBar.tsx uniting /ro-trains and /operations under 4 cadences (+1.5 kB gz), ReviewWorkbenchBar.tsx uniting Pillar 3 pages, AssetsWorkbenchBar.tsx uniting Pillar 4 pages, AddPlantDialog ResponsiveDialog migration, and ThemeSelector rationalization around 3 calibrated field presets with all 12 palettes preserved in a collapsible drawer (+2.7 kB gz for Phase 4; +4.2 kB gz cumulative across Phases 3+4, zero new dependencies). Measured with CI placeholder VITE_SUPABASE_* env vars across 147 JS/CSS assets."
     }
   ]
 }

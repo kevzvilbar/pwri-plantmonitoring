@@ -58,4 +58,24 @@ describe('DashboardSectionNav', () => {
     expect(queryByTestId('dashboard-control-bar')).toBeDefined();
     expect(queryByTestId('dash-range-7D')).toBeNull();
   });
+
+  it('renders unified domain tablist when onDomainChange is provided', () => {
+    const onDomainChange = vi.fn();
+    const { getByTestId, queryByText } = render(
+      <DashboardSectionNav
+        activeDomain="flow"
+        onDomainChange={onDomainChange}
+        viewMode="sections"
+        onViewModeChange={vi.fn()}
+      />
+    );
+
+    expect(getByTestId('pulse-domain-tablist')).toBeDefined();
+    expect(getByTestId('pulse-domain-tab-flow').getAttribute('aria-selected')).toBe('true');
+    expect(getByTestId('pulse-domain-tab-quality').getAttribute('aria-selected')).toBe('false');
+    expect(queryByText('Action Center')).toBeNull();
+
+    fireEvent.click(getByTestId('pulse-domain-tab-health'));
+    expect(onDomainChange).toHaveBeenCalledWith('health');
+  });
 });

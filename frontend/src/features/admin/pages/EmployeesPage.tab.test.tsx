@@ -6,6 +6,7 @@ vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: [] }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/hooks/usePresence', () => ({ usePresence: () => ({ isUserOnline: () => false }) }));
 vi.mock('@/hooks/usePlants', () => ({ usePlants: () => ({ data: [] }) }));
+vi.mock('@/hooks/usePermission', () => ({ useCan: () => () => true, usePermission: () => true }));
 vi.mock('../employees/tabs/StaffTab', () => ({ StaffTab: () => <div data-testid="staff-body" /> }));
 vi.mock('../employees/tabs/KpiTab', () => ({ KpiTab: () => <div data-testid="kpi-body" /> }));
 vi.mock('../employees/tabs/OrgChartTab', () => ({ OrgChartTab: () => <div data-testid="org-body" /> }));

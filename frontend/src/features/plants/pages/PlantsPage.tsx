@@ -10,9 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from '@/components/ui/dialog';
+import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
+import { AssetsWorkbenchBar } from '@/components/workbench/AssetsWorkbenchBar';
 import { DeleteEntityMenu } from '@/components/DeleteEntityMenu';
 import { Trash2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -146,6 +145,7 @@ export default function Plants() {
 
   return (
     <div className="space-y-4 animate-fade-in">
+      <AssetsWorkbenchBar activeSection="plants" plantId={selectedPlantId} />
       <PlantListHeader
         list={list}
         summaryCounts={summaryCounts}
@@ -220,6 +220,7 @@ function PlantDetail({ plantId, wellId }: { plantId: string; wellId: string | nu
 
   return (
     <div className="space-y-4 animate-fade-in">
+      <AssetsWorkbenchBar activeSection="plants" plantId={plant.id} />
       <PlantHeroBanner
         plant={plant}
         trainCounts={trainCounts}
@@ -344,67 +345,72 @@ function AddPlantDialog({ open, onOpenChange, onSubmit, loading }: {
     setForm(f => ({ ...f, [field]: e.target.value }));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Add Plant</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label htmlFor="index-plant-name-2">Plant Name</Label>
-            <Input placeholder="e.g. Mambaling WTP" value={form.name}
-              onChange={set('name')}
-              onKeyDown={e => { if (e.key === 'Enter' && canSubmit) onSubmit(form); }} id="index-plant-name-2"/>
-          </div>
-          <div>
-            <Label htmlFor="index-address-optional">Address <span className="text-muted-foreground text-xs">(optional)</span></Label>
-            <Input placeholder="e.g. Brgy. San Isidro, Iloilo City" value={form.address}
-              onChange={set('address')} id="index-address-optional"/>
-          </div>
-          <div>
-            <Label htmlFor="index-design-capacity-optional-mld">Design Capacity <span className="text-muted-foreground text-xs">(optional, MLD)</span></Label>
-            <Input type="number" min={0} step="0.1" placeholder="e.g. 5.0"
-              value={form.design_capacity_m3}
-              onChange={e => setForm(f => ({
-                ...f, design_capacity_m3: e.target.value === '' ? '' : Number(e.target.value),
-              }))} id="index-design-capacity-optional-mld"/>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="index-filter-housing">Filter Housing</Label>
-              <Select value={form.filter_housing_type}
-                onValueChange={(v: 'Cartridge Filter' | 'Bag Filter') =>
-                  setForm(f => ({ ...f, filter_housing_type: v }))}>
-                <SelectTrigger id="index-filter-housing"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Cartridge Filter">Cartridge Filter</SelectItem>
-                  <SelectItem value="Bag Filter">Bag Filter</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="index-filter-media">Filter Media</Label>
-              <Select value={form.filter_media_type}
-                onValueChange={(v: 'AFM' | 'MMF') => setForm(f => ({ ...f, filter_media_type: v }))}>
-                <SelectTrigger id="index-filter-media"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="AFM">AFM</SelectItem>
-                  <SelectItem value="MMF">MMF</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <p className="text-2xs text-muted-foreground">
-            Wells, locators, RO trains, and energy source are all added after the plant is created.
-          </p>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>Cancel</Button>
-          <Button onClick={() => onSubmit(form)} disabled={!canSubmit}>
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      className="sm:max-w-sm"
+      title="Add Plant"
+      description="Register a new water treatment plant facility."
+      footer={
+        <>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading} className="min-h-10">
+            Cancel
+          </Button>
+          <Button onClick={() => onSubmit(form)} disabled={!canSubmit} className="min-h-10">
             {loading ? 'Adding…' : 'Add Plant'}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <div>
+          <Label htmlFor="index-plant-name-2">Plant Name</Label>
+          <Input placeholder="e.g. Mambaling WTP" value={form.name}
+            onChange={set('name')}
+            onKeyDown={e => { if (e.key === 'Enter' && canSubmit) onSubmit(form); }} id="index-plant-name-2"/>
+        </div>
+        <div>
+          <Label htmlFor="index-address-optional">Address <span className="text-muted-foreground text-xs">(optional)</span></Label>
+          <Input placeholder="e.g. Brgy. San Isidro, Iloilo City" value={form.address}
+            onChange={set('address')} id="index-address-optional"/>
+        </div>
+        <div>
+          <Label htmlFor="index-design-capacity-optional-mld">Design Capacity <span className="text-muted-foreground text-xs">(optional, MLD)</span></Label>
+          <Input type="number" inputMode="decimal" min={0} step="0.1" placeholder="e.g. 5.0"
+            value={form.design_capacity_m3}
+            onChange={e => setForm(f => ({
+              ...f, design_capacity_m3: e.target.value === '' ? '' : Number(e.target.value),
+            }))} id="index-design-capacity-optional-mld"/>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="index-filter-housing">Filter Housing</Label>
+            <Select value={form.filter_housing_type}
+              onValueChange={(v: 'Cartridge Filter' | 'Bag Filter') =>
+                setForm(f => ({ ...f, filter_housing_type: v }))}>
+              <SelectTrigger id="index-filter-housing"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Cartridge Filter">Cartridge Filter</SelectItem>
+                <SelectItem value="Bag Filter">Bag Filter</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="index-filter-media">Filter Media</Label>
+            <Select value={form.filter_media_type}
+              onValueChange={(v: 'AFM' | 'MMF') => setForm(f => ({ ...f, filter_media_type: v }))}>
+              <SelectTrigger id="index-filter-media"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="AFM">AFM</SelectItem>
+                <SelectItem value="MMF">MMF</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Wells, locators, RO trains, and energy source are all added after the plant is created.
+        </p>
+      </div>
+    </ResponsiveDialog>
   );
 }

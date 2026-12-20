@@ -1,4 +1,4 @@
-import { Palette, Check, Moon, Sun, SunMedium, Monitor } from 'lucide-react';
+import { Palette, Check, Moon, Sun, SunMedium, Monitor, ChevronDown } from 'lucide-react';
 import { useThemeStore } from '@/store/themeStore';
 import { COLOR_THEMES } from '@/lib/themes';
 import { Button } from '@/components/ui/button';
@@ -28,8 +28,28 @@ export function ThemeSelector({
   const sunlightMode = useThemeStore((s) => s.sunlightMode);
   const toggleSunlightMode = useThemeStore((s) => s.toggleSunlightMode);
 
-  const currentThemeObj = COLOR_THEMES.find(t => t.id === colorTheme) || COLOR_THEMES[0];
+  const currentThemeObj = COLOR_THEMES.find((t) => t.id === colorTheme) || COLOR_THEMES[0];
   const activeMode = themeMode ?? (darkMode ? 'dark' : 'light');
+
+  const isLightPrecision = !sunlightMode && colorTheme === 'default' && activeMode === 'light';
+  const isDarkControl = !sunlightMode && colorTheme === 'default' && activeMode === 'dark';
+  const isOutdoorSunlight = sunlightMode;
+
+  const applyLightPrecision = () => {
+    setColorTheme('default');
+    setThemeMode('light');
+  };
+
+  const applyDarkControl = () => {
+    setColorTheme('default');
+    setThemeMode('dark');
+  };
+
+  const applyOutdoorSunlight = () => {
+    if (!sunlightMode) {
+      toggleSunlightMode();
+    }
+  };
 
   return (
     <Popover>
@@ -41,13 +61,13 @@ export function ThemeSelector({
             variant="ghost"
             size="icon"
             className={cn(
-              'h-8.5 w-8.5 sm:h-9 sm:w-9 text-topbar-foreground/70 hover:text-topbar-foreground hover:bg-white/10 rounded-lg relative shrink-0',
+              'h-9 w-9 text-topbar-foreground/80 hover:text-topbar-foreground hover:bg-muted rounded-lg relative shrink-0',
               className,
             )}
             aria-label="Choose color theme"
             title="Theme & Appearance"
           >
-            <Palette className="h-4 w-4" />
+            <Palette className="h-4 w-4" aria-hidden="true" />
             <span
               className="absolute bottom-1.5 right-1.5 w-2 h-2 rounded-full border border-topbar"
               style={{ background: currentThemeObj.swatches[1] }}
@@ -59,114 +79,127 @@ export function ThemeSelector({
       <PopoverContent
         align={align}
         sideOffset={8}
-        className="w-[360px] max-w-[94vw] p-4 rounded-2xl bg-card/95 backdrop-blur-xl border border-border shadow-2xl space-y-3.5"
+        className="w-[348px] max-w-[94vw] p-3.5 rounded-lg bg-card border border-border shadow-md space-y-3"
       >
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-primary-soft flex items-center justify-center text-primary">
-              <Palette className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-foreground">Theme &amp; Lighting</p>
-              <p className="text-3xs text-muted-foreground">Select your workspace style</p>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Palette className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-foreground leading-tight">Field Lighting</p>
+              <p className="text-xs text-muted-foreground leading-tight">Calibrated presets</p>
             </div>
           </div>
-          <span className="text-3xs font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border/60">
-            {currentThemeObj.name}
+          <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border shrink-0">
+            {sunlightMode ? 'Outdoor' : currentThemeObj.name}
           </span>
         </div>
 
-        {/* Segmented Light / Dark / System Mode Toggle */}
+        {/* 3 Calibrated Field Presets */}
         <div
-          className="p-1 rounded-xl bg-muted/60 border border-border/50 grid grid-cols-3 gap-1"
-          role="radiogroup"
-          aria-label="Appearance mode"
+          className="grid grid-cols-1 gap-1.5"
+          role="group"
+          aria-label="Calibrated lighting presets"
         >
           <button
             type="button"
-            role="radio"
-            aria-checked={activeMode === 'light'}
-            onClick={() => setThemeMode('light')}
+            aria-pressed={isLightPrecision}
+            onClick={applyLightPrecision}
             className={cn(
-              'h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
-              activeMode === 'light'
-                ? 'bg-card text-foreground shadow-xs border border-border/80'
-                : 'text-muted-foreground hover:text-foreground',
+              'flex min-h-10 w-full items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition-colors cursor-pointer',
+              isLightPrecision
+                ? 'border-primary bg-primary/10 text-foreground font-semibold'
+                : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
-            <Sun className="h-3.5 w-3.5 text-warn" />
-            <span>Light</span>
+            <span className="flex items-center gap-2">
+              <Sun className="h-4 w-4 text-warn-text shrink-0" aria-hidden="true" />
+              <span>
+                <span className="block font-semibold text-foreground leading-tight">Light Precision</span>
+                <span className="block text-xs font-normal text-muted-foreground leading-tight">
+                  Office &amp; daytime control room
+                </span>
+              </span>
+            </span>
+            {isLightPrecision && <Check className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />}
           </button>
+
           <button
             type="button"
-            role="radio"
-            aria-checked={activeMode === 'dark'}
-            onClick={() => setThemeMode('dark')}
+            aria-pressed={isDarkControl}
+            onClick={applyDarkControl}
             className={cn(
-              'h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
-              activeMode === 'dark'
-                ? 'bg-card text-foreground shadow-xs border border-border/80'
-                : 'text-muted-foreground hover:text-foreground',
+              'flex min-h-10 w-full items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition-colors cursor-pointer',
+              isDarkControl
+                ? 'border-primary bg-primary/10 text-foreground font-semibold'
+                : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
-            <Moon className="h-3.5 w-3.5 text-info" />
-            <span>Dark</span>
+            <span className="flex items-center gap-2">
+              <Moon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+              <span>
+                <span className="block font-semibold text-foreground leading-tight">Dark Control</span>
+                <span className="block text-xs font-normal text-muted-foreground leading-tight">
+                  Low-glare night shift monitoring
+                </span>
+              </span>
+            </span>
+            {isDarkControl && <Check className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />}
           </button>
+
           <button
             type="button"
-            role="radio"
-            aria-checked={activeMode === 'system'}
-            onClick={() => setThemeMode('system')}
+            aria-pressed={isOutdoorSunlight}
+            onClick={applyOutdoorSunlight}
             className={cn(
-              'h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
-              activeMode === 'system'
-                ? 'bg-card text-foreground shadow-xs border border-border/80'
-                : 'text-muted-foreground hover:text-foreground',
+              'flex min-h-10 w-full items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition-colors cursor-pointer',
+              isOutdoorSunlight
+                ? 'border-warn bg-warn-soft/30 text-foreground font-semibold'
+                : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
-            <Monitor className="h-3.5 w-3.5 text-primary" />
-            <span>System</span>
+            <span className="flex items-center gap-2">
+              <SunMedium className="h-4 w-4 text-warn-text shrink-0" aria-hidden="true" />
+              <span>
+                <span className="block font-semibold text-foreground leading-tight">Outdoor Sunlight</span>
+                <span className="block text-xs font-normal text-muted-foreground leading-tight">
+                  Ultra-high contrast for bright sun
+                </span>
+              </span>
+            </span>
+            {isOutdoorSunlight && <Check className="h-4 w-4 text-warn-text shrink-0" aria-hidden="true" />}
           </button>
         </div>
 
-        {/* One-tap Sunlight Mode Quick Toggle */}
+        {/* Follow System OS toggle */}
         <button
           type="button"
-          onClick={toggleSunlightMode}
-          aria-pressed={sunlightMode}
+          aria-pressed={activeMode === 'system' && !sunlightMode}
+          onClick={() => setThemeMode('system')}
           className={cn(
-            'w-full py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all cursor-pointer',
-            sunlightMode
-              ? 'bg-warn/15 border-warn/60 text-foreground'
-              : 'bg-muted/40 hover:bg-muted border-border/50 text-muted-foreground hover:text-foreground'
+            'flex min-h-10 w-full items-center justify-between rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+            activeMode === 'system' && !sunlightMode
+              ? 'border-primary bg-primary/10 text-foreground'
+              : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
-          <div className="flex items-center gap-2">
-            <SunMedium className={cn("h-4 w-4", sunlightMode ? "text-warn" : "text-muted-foreground")} />
-            <div className="text-left">
-              <p className="text-xs font-bold leading-tight">Sunlight Mode</p>
-              <p className="text-3xs text-muted-foreground leading-tight">Ultra-high contrast for outdoor glare</p>
-            </div>
-          </div>
-          <span className={cn(
-            'text-3xs font-bold px-2 py-0.5 rounded-full border',
-            sunlightMode
-              ? 'bg-warn text-warn-foreground border-warn'
-              : 'bg-background text-muted-foreground border-border'
-          )}>
-            {sunlightMode ? 'Active' : 'Off'}
+          <span className="flex items-center gap-2">
+            <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Follow system appearance</span>
+          </span>
+          <span className="text-xs font-semibold">
+            {activeMode === 'system' && !sunlightMode ? 'On' : 'Off'}
           </span>
         </button>
 
-        {/* Color Palette Grid */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <p className="text-2xs font-bold text-muted-foreground uppercase tracking-wider">
-              Color Palettes ({COLOR_THEMES.length})
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 max-h-[48vh] overflow-y-auto pr-1">
+        {/* Collapsible full palette drawer (keeps all 12 themes available) */}
+        <details className="group border-t border-border pt-2">
+          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-md px-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+            <span>More color palettes ({COLOR_THEMES.length})</span>
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+
+          <div className="mt-2 grid grid-cols-2 gap-1.5 max-h-[36vh] overflow-y-auto pr-1">
             {COLOR_THEMES.map((theme) => {
               const active = colorTheme === theme.id;
               const [sidebarSwatch, primarySwatch, accentSwatch, bgSwatch] = theme.swatches;
@@ -179,34 +212,29 @@ export function ThemeSelector({
                   title={theme.description}
                   aria-pressed={active}
                   className={cn(
-                    'group relative p-2.5 rounded-xl border text-left transition-all cursor-pointer',
+                    'flex min-h-10 flex-col justify-between rounded-md border p-2 text-left transition-colors cursor-pointer',
                     active
-                      ? 'border-primary bg-primary-soft/40 ring-2 ring-primary/30 shadow-xs'
-                      : 'border-border/60 bg-muted/20 hover:bg-muted/60 hover:border-border',
+                      ? 'border-primary bg-primary/10 text-foreground'
+                      : 'border-border bg-background hover:bg-muted',
                   )}
                 >
-                  {/* Swatch Bar */}
-                  <div className="flex h-3 w-full rounded-md overflow-hidden mb-2 shadow-2xs border border-border/40">
+                  <div className="flex h-2.5 w-full rounded-sm overflow-hidden mb-1.5 border border-border">
                     <span className="flex-1" style={{ background: sidebarSwatch }} />
                     <span className="flex-1" style={{ background: primarySwatch }} />
                     <span className="flex-1" style={{ background: accentSwatch }} />
                     <span className="flex-1" style={{ background: bgSwatch }} />
                   </div>
-
-                  {/* Title & Active Dot */}
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-2xs font-bold text-foreground truncate">
+                    <span className="text-xs font-medium text-foreground truncate">
                       {theme.name}
                     </span>
-                    {active && (
-                      <Check className="h-3.5 w-3.5 text-primary shrink-0 stroke-[3]" />
-                    )}
+                    {active && <Check className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />}
                   </div>
                 </button>
               );
             })}
           </div>
-        </div>
+        </details>
       </PopoverContent>
     </Popover>
   );

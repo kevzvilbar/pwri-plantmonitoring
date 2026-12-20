@@ -51,6 +51,7 @@ import PlantTopologyContent from '../components/topology/TopologyCanvas';
 import { SidePanel } from '../components/topology/SidePanel';
 import { useWaterBalanceReconciliation } from '@/data/hooks/useWaterBalanceReconciliation';
 import { ReconciliationLedgerModal } from '../components/topology/ReconciliationLedgerModal';
+import { AssetsWorkbenchBar } from '@/components/workbench/AssetsWorkbenchBar';
 import type { RangeKey } from '@/components/dashboard/types';
 
 export default function PlantTopology() {
@@ -414,7 +415,8 @@ export default function PlantTopology() {
   }
 
   return (
-    <>
+    <div className="space-y-3">
+      <AssetsWorkbenchBar activeSection="topology" plantId={effectivePlantId} />
       <PlantTopologyContent
       plants={plants}
       effectivePlantId={effectivePlantId}
@@ -504,6 +506,6 @@ export default function PlantTopology() {
         wbrWindow ? `${wbrWindow.startKey} to ${wbrWindow.endKey}` : wbrRange
       }
     />
-    </>
+    </div>
   );
 }

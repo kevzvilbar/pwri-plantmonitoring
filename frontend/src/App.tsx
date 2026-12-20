@@ -178,6 +178,21 @@ const App = () => (
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/help" element={<Help />} />
                   <Route path="/my-corrections" element={<MyCorrections />} />
+                  {/* Phase 1 UI/UX overhaul pillar aliases (non-breaking) */}
+                  <Route path="/pulse" element={<Navigate to="/" replace />} />
+                  <Route path="/logbook" element={<Navigate to="/ro-trains" replace />} />
+                  <Route path="/logbook/hourly" element={<Navigate to="/ro-trains?tab=pretreat-ro" replace />} />
+                  <Route path="/logbook/daily" element={<Navigate to="/operations" replace />} />
+                  <Route path="/logbook/activities" element={<Navigate to="/ro-trains?tab=activities" replace />} />
+                  <Route path="/logbook/shift" element={<Navigate to="/ro-trains?tab=shift" replace />} />
+                  <Route path="/review" element={<Navigate to="/data-corrections" replace />} />
+                  <Route path="/review/analysis" element={<Navigate to="/data-analysis" replace />} />
+                  <Route path="/review/scorecard" element={<Navigate to="/manager-scorecard" replace />} />
+                  <Route path="/review/costs" element={<Navigate to="/costs" replace />} />
+                  <Route path="/review/exports" element={<Navigate to="/exports" replace />} />
+                  <Route path="/assets" element={<Navigate to="/plants" replace />} />
+                  <Route path="/assets/hydraulics" element={<Navigate to="/hydraulics" replace />} />
+                  <Route path="/assets/topology" element={<Navigate to="/topology" replace />} />
                   {/* Legacy redirect shim — Chemical Dosing moved to RO Trains */}
                   <Route path="/chemicals" element={<Chemicals />} />
                 </Route>

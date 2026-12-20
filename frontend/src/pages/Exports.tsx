@@ -26,6 +26,7 @@ import { ExportTable, EXPORT_CATEGORIES, ALL_TABLES, PRESETS, applyPreset } from
 import { CategorySection } from './Exports/CategorySection';
 import { useExportActions, useTableSearch } from './Exports/hooks';
 import { ExportROPlantLogsDialog } from '@/features/ro-trains/components/ExportROPlantLogsDialog';
+import { ReviewWorkbenchBar } from '@/components/workbench/ReviewWorkbenchBar';
 
 export default function Exports() {
   const navigate = useNavigate();
@@ -107,7 +108,7 @@ export default function Exports() {
               size="sm"
               onClick={exportSelected}
               disabled={exportState === 'busy'}
-              className="h-8 gap-1.5 font-semibold shrink-0"
+              className="min-h-9 gap-1.5 font-semibold shrink-0"
             >
               {exportState === 'busy' ? (
                 <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Exporting…</>
@@ -122,7 +123,7 @@ export default function Exports() {
             onClick={exportAll}
             disabled={exportState === 'busy'}
             className={cn(
-              'h-8 gap-1.5 shrink-0 font-semibold',
+              'min-h-9 gap-1.5 shrink-0 font-semibold',
               exportState === 'done' && 'border-accent/40 text-accent',
             )}
           >
@@ -136,6 +137,8 @@ export default function Exports() {
           </Button>
         </div>
       </div>
+
+      <ReviewWorkbenchBar activeSection="exports" />
 
       {/* Filters & Range Toolbar */}
       <Card className="p-3.5 space-y-3 border-border/70">
@@ -201,44 +204,44 @@ export default function Exports() {
         {/* Curated Package Presets & Table Search Bar */}
         <div className="pt-2 border-t border-border/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-3xs font-bold uppercase tracking-wider text-muted-foreground">Curated Packages:</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Curated Packages:</span>
             <Button
               variant="outline"
               size="sm"
-              className="h-6 px-2 text-3xs font-semibold rounded-full"
+              className="min-h-9 px-2.5 text-xs font-semibold rounded-full"
               onClick={() => selectCuratedPackage('ops')}
             >
-              💧 Operations (4)
+              Operations (4)
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="h-6 px-2 text-3xs font-semibold rounded-full"
+              className="min-h-9 px-2.5 text-xs font-semibold rounded-full"
               onClick={() => selectCuratedPackage('ro')}
             >
-              🌊 RO Trains (5)
+              RO Trains (5)
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="h-6 px-2 text-3xs font-semibold rounded-full"
+              className="min-h-9 px-2.5 text-xs font-semibold rounded-full"
               onClick={() => selectCuratedPackage('chem')}
             >
-              🧪 Chemicals (4)
+              Chemicals (4)
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="h-6 px-2 text-3xs font-semibold rounded-full"
+              className="min-h-9 px-2.5 text-xs font-semibold rounded-full"
               onClick={() => selectCuratedPackage('power')}
             >
-              ⚡ Energy & Costs (4)
+              Energy &amp; Costs (4)
             </Button>
             {selectedTableIds.size > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 px-2 text-3xs text-muted-foreground hover:text-foreground"
+                className="min-h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground"
                 onClick={clearSelection}
               >
                 Clear selection ({selectedTableIds.size})
@@ -247,12 +250,12 @@ export default function Exports() {
           </div>
 
           <div className="relative w-full md:w-64">
-            <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search tables (e.g. dosing, train)..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="h-7 text-xs pl-8 font-medium"
+              className="min-h-9 text-xs pl-8 font-medium"
             />
           </div>
         </div>

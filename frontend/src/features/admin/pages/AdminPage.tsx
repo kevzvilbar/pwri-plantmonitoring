@@ -17,6 +17,7 @@ import {
 import { lazy, Suspense } from 'react';
 
 import { PageHeader } from '@/components/PageHeader';
+import { AssetsWorkbenchBar } from '@/components/workbench/AssetsWorkbenchBar';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Lazy-load the admin sub-panels. They were previously imported eagerly, which
@@ -200,6 +201,8 @@ export default function AdminPage() {
           </Button>
         </div>
       </div>
+
+      <AssetsWorkbenchBar activeSection="admin" />
 
       <Tabs value={adminTab} onValueChange={setAdminTab}>
         <TabsList className="grid grid-cols-2 sm:grid-cols-5 gap-1 h-auto sm:h-10 w-full">

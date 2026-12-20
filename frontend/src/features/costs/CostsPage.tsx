@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePermission } from '@/hooks/usePermission';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/PageHeader';
+import { ReviewWorkbenchBar } from '@/components/workbench/ReviewWorkbenchBar';
 import { BudgetTab } from './components/BudgetTab';
 import { FiltersTab } from './tabs/FiltersTab';
 import { ChemicalPrices } from './tabs/ChemicalPrices';
@@ -27,6 +28,8 @@ export default function Costs() {
         title="Costs & Tariffs"
         subtitle="Production cost, power bills & tariffs, chemical & filter prices"
       />
+
+      <ReviewWorkbenchBar activeSection="costs" />
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className={`grid ${canViewBudget ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3 sm:grid-cols-5'} w-full h-auto sm:h-10 p-1 gap-1`}>

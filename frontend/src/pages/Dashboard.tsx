@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { CanLink } from '@/components/CanLink';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Droplet, FlaskConical, Zap, Activity, LayoutGrid } from 'lucide-react';
+import { FileSpreadsheet } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { usePlantStore } from '@/store/plantStore';
 import { useChartStore } from '@/store/chartStore';
@@ -15,11 +15,14 @@ import { cn } from '@/lib/utils';
 import { NoPlantsAssigned } from '@/components/NoPlantsAssigned';
 import { format, subDays } from 'date-fns';
 import { DowntimeEventsModal } from '@/components/DowntimeEventsModal';
+import { ExportROPlantLogsDialog } from '@/features/ro-trains/components/ExportROPlantLogsDialog';
+import { extractPlantIdFromPath } from '@/features/notifications/lib/notificationNavigation';
 import { DashboardViewMode, VIEW_MODE_KEY, pctDelta } from '@/components/dashboard/types';
 import { PlantPulseHero } from '@/components/dashboard/PlantPulseHero';
+import { ExceptionStrip } from '@/components/dashboard/ExceptionStrip';
 import { MobilePlantStatusCard } from '@/components/mobile/MobilePlantStatusCard';
 import { PlantHealthStrip } from '@/components/dashboard/PlantHealthStrip';
-import { DashboardSectionNav } from '@/components/dashboard/DashboardSectionNav';
+import { DashboardSectionNav, type PulseDomainTab } from '@/components/dashboard/DashboardSectionNav';
 import { loadThresholds, DEFAULT_THRESHOLDS } from '@/pages/Compliance';
 import {
   useProductionStats,
@@ -35,15 +38,13 @@ import { AuditsCluster } from './Dashboard/AuditsCluster';
 import { HealthCluster } from './Dashboard/HealthCluster';
 import { TrendModal } from '@/components/dashboard/TrendChartWrappers';
 
-type MobileDashboardCluster = 'flow' | 'quality' | 'cost' | 'health' | 'all';
+const PULSE_DOMAIN_KEY = 'pwri-pulse-domain';
+const VALID_DOMAINS: ReadonlySet<string> = new Set(['flow', 'quality', 'cost', 'health', 'all']);
 
-const MOBILE_CLUSTER_TABS: { id: MobileDashboardCluster; label: string; icon: typeof Droplet }[] = [
-  { id: 'flow', label: 'Flow', icon: Droplet },
-  { id: 'quality', label: 'Quality', icon: FlaskConical },
-  { id: 'cost', label: 'Cost', icon: Zap },
-  { id: 'health', label: 'Health', icon: Activity },
-  { id: 'all', label: 'All', icon: LayoutGrid },
-];
+function parseDomainTab(value: string | null | undefined): PulseDomainTab | null {
+  if (!value) return null;
+  return VALID_DOMAINS.has(value) ? (value as PulseDomainTab) : null;
+}
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
@@ -69,13 +70,14 @@ export default function Dashboard() {
   // clearConditionAlerts at all.
   const selectedPlantId = usePlantStore((s) => s.selectedPlantId);
   const setSelectedPlantId = usePlantStore((s) => s.setSelectedPlantId);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const deepPlant = searchParams.get('plant');
   useEffect(() => {
     if (deepPlant && deepPlant !== selectedPlantId) {
       setSelectedPlantId(deepPlant);
     }
   }, [deepPlant, selectedPlantId, setSelectedPlantId]);
+  const [exportROOpen, setExportROOpen] = useState(false);
   const chartRange      = useChartStore((s) => s.chartRange);
   const chartFrom       = useChartStore((s) => s.chartFrom);
   const chartTo         = useChartStore((s) => s.chartTo);
@@ -259,7 +261,45 @@ export default function Dashboard() {
 
   const selectedPlantName = (selectedPlantId ? plants?.find(p => p.id === selectedPlantId)?.name : null) || 'All Production Facilities';
   const { count: alertBadgeCount } = useAlertBadge();
-  const [mobileCluster, setMobileCluster] = useState<MobileDashboardCluster>('flow');
+  const [activeDomain, setActiveDomain] = useState<PulseDomainTab>(() => {
+    const fromUrl = parseDomainTab(searchParams.get('domain'));
+    if (fromUrl) return fromUrl;
+    try {
+      const saved = parseDomainTab(window.sessionStorage.getItem(PULSE_DOMAIN_KEY));
+      if (saved) return saved;
+    } catch {
+      /* sessionStorage unavailable */
+    }
+    return 'flow';
+  });
+
+  useEffect(() => {
+    const fromUrl = parseDomainTab(searchParams.get('domain'));
+    if (fromUrl && fromUrl !== activeDomain) {
+      setActiveDomain(fromUrl);
+    }
+  }, [searchParams, activeDomain]);
+
+  const handleDomainChange = (next: PulseDomainTab) => {
+    setActiveDomain(next);
+    try {
+      window.sessionStorage.setItem(PULSE_DOMAIN_KEY, next);
+    } catch {
+      /* sessionStorage unavailable */
+    }
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('domain', next);
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleNavigateProblem = (path: string) => {
+    const pid = extractPlantIdFromPath(path);
+    if (pid) {
+      setSelectedPlantId(pid);
+    }
+    navigate(path);
+  };
+
   const freshnessInfo = describeFreshness(dataFreshness, Date.now());
   const mobileFreshnessTone =
     freshnessInfo.tone === 'fresh' ? 'good' : freshnessInfo.tone === 'aging' ? 'warn' : 'muted';
@@ -317,12 +357,31 @@ export default function Dashboard() {
         />
       </div>
 
-      <nav aria-label="Operator shortcuts" className="flex flex-wrap items-center gap-2 text-sm font-medium">
+      {/* Exception-first alarm strip: shows active critical/warning alerts or calm nominal status */}
+      <ExceptionStrip
+        plantIds={plantIds}
+        openIncidentCount={openIncidentCount}
+        onNavigateProblem={handleNavigateProblem}
+      />
+
+      <nav aria-label="Operator shortcuts" className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium">
         <CanLink module="ro_trains">
           <Link className="inline-flex min-h-10 items-center rounded-md bg-primary text-primary-foreground px-4 hover:bg-primary/90" to="/ro-trains?tab=pretreat-ro">Hourly RO readings</Link>
-          <Link className="inline-flex min-h-10 items-center rounded-md border bg-card px-3 hover:bg-muted" to="/ro-trains?tab=shift">Shift log</Link>
+          <Link className="inline-flex min-h-10 items-center rounded-md border border-border bg-card px-3 hover:bg-muted" to="/ro-trains?tab=shift">Shift log</Link>
         </CanLink>
-        <CanLink module="operations"><Link className="inline-flex min-h-10 items-center rounded-md border bg-card px-3 hover:bg-muted" to="/operations">Daily readings</Link></CanLink>
+        <CanLink module="operations">
+          <Link className="inline-flex min-h-10 items-center rounded-md border border-border bg-card px-3 hover:bg-muted" to="/operations">Daily readings</Link>
+        </CanLink>
+        <CanLink module="data_exports">
+          <button
+            type="button"
+            onClick={() => setExportROOpen(true)}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-foreground hover:bg-muted cursor-pointer"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+            <span>Extract RO Logs</span>
+          </button>
+        </CanLink>
       </nav>
 
       <div className={cn(selectedPlantId && 'hidden md:block')}>
@@ -332,12 +391,10 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* Ops-first order: Action Center (today's live tasks) sits above historical range & domain clusters */}
-      <ActionCenter plantIds={plantIds} />
-      <CanLink module="ro_trains"><TrainReadings stats={qualityStats} /></CanLink>
-
-      {/* Unified sticky control bar: sections + range + view-mode (single source) */}
+      {/* Unified sticky control bar: domain tabs + range + view-mode (single source) */}
       <DashboardSectionNav
+        activeDomain={activeDomain}
+        onDomainChange={handleDomainChange}
         viewMode={viewMode}
         onViewModeChange={persistViewMode}
         range={chartRange}
@@ -350,53 +407,34 @@ export default function Dashboard() {
         onMonthlyPeriodChange={setChartMonthlyPeriod}
       />
 
-      {/* Mobile Domain Cluster Switcher: avoids 4,500px vertical scroll on phones */}
-      <div
-        className="md:hidden flex items-center gap-1 p-1 rounded-2xl bg-muted/60 border border-border/60 overflow-x-auto no-scrollbar"
-        role="tablist"
-        aria-label="Mobile dashboard domain selector"
-      >
-        {MOBILE_CLUSTER_TABS.map((item) => {
-          const active = mobileCluster === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setMobileCluster(item.id)}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer',
-                active
-                  ? 'bg-card text-foreground shadow-xs border border-border/80'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {(activeDomain === 'all' || activeDomain === 'health') && (
+        <ActionCenter plantIds={plantIds} />
+      )}
 
-      <div className={cn(mobileCluster !== 'all' && mobileCluster !== 'flow' && 'hidden md:block')}>
-        <OverviewCluster
-          consumption={prodStats.consumption}
-          dConsumption={prodStats.dConsumption}
-          nrw={prodStats.nrw}
-          yNrw={prodStats.yNrw}
-          rawWaterVol={prodStats.rawWaterVol}
-          dRawWater={prodStats.dRawWater}
-          roFlowVol={prodStats.roPermeateProduction || (prodStats.todayAllPermeate?.reduce((s: number, r: any) => s + (+r.permeate_meter_delta || 0), 0) || null)}
-          dRoFlow={pctDelta(prodStats.roPermeateProduction, prodStats.yRoPermeateProduction)}
-          blending={prodStats.blending}
-          viewMode={viewMode}
-          expandedMetric={expandedMetric}
-          plantIds={plantIds}
-          onMetricClick={handleMetricClick}
-        />
-      </div>
+      {(activeDomain === 'all' || activeDomain === 'flow') && (
+        <div className="space-y-3">
+          <OverviewCluster
+            consumption={prodStats.consumption}
+            dConsumption={prodStats.dConsumption}
+            nrw={prodStats.nrw}
+            yNrw={prodStats.yNrw}
+            rawWaterVol={prodStats.rawWaterVol}
+            dRawWater={prodStats.dRawWater}
+            roFlowVol={prodStats.roPermeateProduction || (prodStats.todayAllPermeate?.reduce((s: number, r: any) => s + (+r.permeate_meter_delta || 0), 0) || null)}
+            dRoFlow={pctDelta(prodStats.roPermeateProduction, prodStats.yRoPermeateProduction)}
+            blending={prodStats.blending}
+            viewMode={viewMode}
+            expandedMetric={expandedMetric}
+            plantIds={plantIds}
+            onMetricClick={handleMetricClick}
+          />
+          <CanLink module="ro_trains">
+            <TrainReadings stats={qualityStats} />
+          </CanLink>
+        </div>
+      )}
 
-      <div className={cn(mobileCluster !== 'all' && mobileCluster !== 'quality' && 'hidden md:block')}>
+      {(activeDomain === 'all' || activeDomain === 'quality') && (
         <QualityCluster
           avgFeedTds={qualityStats.avgFeedTds}
           roByTrain={qualityStats.roByTrain}
@@ -413,9 +451,9 @@ export default function Dashboard() {
           expandedMetric={expandedMetric}
           onMetricClick={handleMetricClick}
         />
-      </div>
+      )}
 
-      <div className={cn(mobileCluster !== 'all' && mobileCluster !== 'cost' && 'hidden md:block')}>
+      {(activeDomain === 'all' || activeDomain === 'cost') && (
         <CostCluster
           productionCost={costStats.productionCost}
           costIsStale={costStats.costIsStale}
@@ -432,14 +470,21 @@ export default function Dashboard() {
           plantIds={plantIds}
           onMetricClick={handleMetricClick}
         />
-      </div>
+      )}
 
-      <div className={cn(mobileCluster !== 'all' && mobileCluster !== 'health' && 'hidden md:block', 'space-y-3')}>
-        <HealthCluster plantIds={plantIds} viewMode={viewMode} />
-        <AuditsCluster plantIds={plantIds} />
-      </div>
+      {(activeDomain === 'all' || activeDomain === 'health') && (
+        <div className="space-y-3">
+          <HealthCluster plantIds={plantIds} viewMode={viewMode} />
+          <AuditsCluster plantIds={plantIds} />
+        </div>
+      )}
 
       <TrendModal open={!!modal} onClose={() => setModal(null)} metric={modal?.metric ?? ''} title={modal?.title ?? ''} plantIds={plantIds} />
+      <ExportROPlantLogsDialog
+        open={exportROOpen}
+        onOpenChange={setExportROOpen}
+        defaultPlantId={selectedPlantId}
+      />
       <DowntimeEventsModal
         open={downtimeOpen}
         onClose={() => setDowntimeOpen(false)}
