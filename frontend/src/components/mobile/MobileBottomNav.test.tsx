@@ -2,41 +2,24 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { MobileBottomNav } from '@/components/mobile/MobileBottomNav';
+import { hasPermission, type Role } from '@/lib/permissions';
 
-let mockAuth = {
-  user: { id: 'test-user-id' },
-  profile: { first_name: 'John', last_name: 'Operator', designation: 'Operator' },
-  roles: ['Operator'],
-  isAdmin: false,
-  isManager: false,
-  isDataAnalyst: false,
-};
+let mockRoles: Role[] = ['Operator'];
 
 vi.mock('@/hooks/useAuth', () => ({
-  useAuth: () => mockAuth,
+  useAuth: () => ({
+    user: { id: 'test-user-id' },
+    profile: { first_name: 'John', last_name: 'Operator', designation: mockRoles[0] },
+    roles: mockRoles,
+    isAdmin: mockRoles.includes('Admin'),
+    isManager: mockRoles.includes('Manager') || mockRoles.includes('Admin'),
+    isDataAnalyst: mockRoles.includes('Data Analyst'),
+  }),
 }));
 
 vi.mock('@/hooks/usePermission', () => ({
-  useCan: () => () => true,
-}));
-
-vi.mock('@/hooks/useNavGroups', () => ({
-  useNavGroups: () => [
-    {
-      label: 'Pulse',
-      items: [
-        { id: 'dashboard', label: 'Dashboard', route: '/', icon: () => null, modules: ['dashboard'], end: true },
-        { id: 'alerts', label: 'Alerts', route: '/alerts', icon: () => null, modules: ['alerts'] },
-      ],
-    },
-    {
-      label: 'Logbook',
-      items: [
-        { id: 'ro-trains', label: 'Hourly RO Monitoring', route: '/ro-trains', icon: () => null, modules: ['ro_trains'] },
-        { id: 'operations', label: 'Daily Readings', route: '/operations', icon: () => null, modules: ['operations'] },
-      ],
-    },
-  ],
+  useCan: () => (moduleKey: Parameters<typeof hasPermission>[1], action: Parameters<typeof hasPermission>[2] = 'view') =>
+    hasPermission(mockRoles, moduleKey, action),
 }));
 
 vi.mock('@/hooks/useAlertBadge', () => ({
@@ -52,39 +35,40 @@ vi.mock('@/hooks/usePendingApprovalsCount', () => ({
 }));
 
 beforeEach(() => {
-  mockAuth = {
-    user: { id: 'test-user-id' },
-    profile: { first_name: 'John', last_name: 'Operator', designation: 'Operator' },
-    roles: ['Operator'],
-    isAdmin: false,
-    isManager: false,
-    isDataAnalyst: false,
-  };
+  mockRoles = ['Operator'];
 });
 
-describe('MobileBottomNav Component (Phase 1 flat 5-slot bar)', () => {
-  it('renders flat operator navigation tabs without a floating FAB', () => {
+describe('MobileBottomNav Component (Work mode + Review mode)', () => {
+  it('renders Work-mode tabs for Operators (Shift · Hourly · Daily · Alerts · More)', () => {
+    render(
+      <MemoryRouter initialEntries={['/shift']}>
+        <MobileBottomNav />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Shift' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Hourly' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Daily' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Alerts' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'More Options Menu' })).toBeInTheDocument();
+  });
+
+  it('renders Work-mode tabs for Technicians as well', () => {
+    mockRoles = ['Technician'];
     render(
       <MemoryRouter initialEntries={['/ro-trains']}>
         <MobileBottomNav />
       </MemoryRouter>,
     );
 
+    expect(screen.getByRole('button', { name: 'Shift' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hourly' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: 'Daily' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Pulse' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Alerts' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'More Options Menu' })).toBeInTheDocument();
-    expect(screen.queryByText('Log')).not.toBeInTheDocument();
   });
 
-  it('renders manager-specific flat navigation tabs', () => {
-    mockAuth = {
-      ...mockAuth,
-      roles: ['Manager'],
-      isManager: true,
-    };
-
+  it('renders Review-mode tabs for Managers (Pulse · Logbook · Review · Alerts · More)', () => {
+    mockRoles = ['Manager'];
     render(
       <MemoryRouter initialEntries={['/']}>
         <MobileBottomNav />

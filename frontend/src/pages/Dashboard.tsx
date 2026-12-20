@@ -1,7 +1,7 @@
 import { TrainReadings } from '@/components/dashboard/TrainReadings';
 import React, { useEffect, useMemo, useState } from 'react';
 import { CanLink } from '@/components/CanLink';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileSpreadsheet } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,6 +9,8 @@ import { usePlantStore } from '@/store/plantStore';
 import { useChartStore } from '@/store/chartStore';
 import { usePlants } from '@/hooks/usePlants';
 import { useVisiblePlants } from '@/hooks/useVisiblePlants';
+import { useCan } from '@/hooks/usePermission';
+import { isWorkMode } from '@/navConfig';
 import { useAlertBadge } from '@/hooks/useAlertBadge';
 import { describeFreshness } from '@/shared/freshness';
 import { cn } from '@/lib/utils';
@@ -261,6 +263,11 @@ export default function Dashboard() {
 
   const selectedPlantName = (selectedPlantId ? plants?.find(p => p.id === selectedPlantId)?.name : null) || 'All Production Facilities';
   const { count: alertBadgeCount } = useAlertBadge();
+  const can = useCan();
+  const workMode = isWorkMode(can);
+  const allowPulseView = Boolean(
+    searchParams.get('view') || searchParams.get('domain') || searchParams.get('plant'),
+  );
   const [activeDomain, setActiveDomain] = useState<PulseDomainTab>(() => {
     const fromUrl = parseDomainTab(searchParams.get('domain'));
     if (fromUrl) return fromUrl;
@@ -303,6 +310,13 @@ export default function Dashboard() {
   const freshnessInfo = describeFreshness(dataFreshness, Date.now());
   const mobileFreshnessTone =
     freshnessInfo.tone === 'fresh' ? 'good' : freshnessInfo.tone === 'aging' ? 'warn' : 'muted';
+
+  // Work-mode roles (Operators/Technicians without review/admin permissions)
+  // land on /shift by default; explicit /?view=pulse, ?domain=, or ?plant=
+  // links still open the full telemetry Dashboard.
+  if (workMode && !allowPulseView) {
+    return <Navigate to="/shift" replace />;
+  }
 
   // D5: with no plants, an empty `plantIds` is not "no filter". PlantPulseHero
   // and PlantHealthStrip both read [] as "show every plant", so an unassigned

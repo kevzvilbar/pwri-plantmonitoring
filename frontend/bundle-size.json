@@ -1,5 +1,5 @@
 {
-  "maxTotalGzipKb": 1271.3,
+  "maxTotalGzipKb": 1277.9,
   "lastUpdated": "2026-12-21",
   "history": [
     {
@@ -236,6 +236,12 @@
       "maxTotalGzipKb": 1271.3,
       "previous": 1267.1,
       "reason": "Phases 3 & 4 UI/UX Overhaul: added LogbookModeBar.tsx uniting /ro-trains and /operations under 4 cadences (+1.5 kB gz), ReviewWorkbenchBar.tsx uniting Pillar 3 pages, AssetsWorkbenchBar.tsx uniting Pillar 4 pages, AddPlantDialog ResponsiveDialog migration, and ThemeSelector rationalization around 3 calibrated field presets with all 12 palettes preserved in a collapsible drawer (+2.7 kB gz for Phase 4; +4.2 kB gz cumulative across Phases 3+4, zero new dependencies). Measured with CI placeholder VITE_SUPABASE_* env vars across 147 JS/CSS assets."
+    },
+    {
+      "date": "2026-12-21",
+      "maxTotalGzipKb": 1277.9,
+      "previous": 1271.3,
+      "reason": "WS1 + WS2 + WS3 Shared-Phone Identity, Work-Mode Nav & My Shift Home (/shift): added WhoIsLoggingSheet, OperatorChip, IdleIdentityBanner, operatorIdentity/identityGuardStore, permission-derived isWorkMode() & Work-mode navConfig/MobileBottomNav, and lazy-loaded MyShiftPage (/shift, isolated 5.05 kB gz chunk) with low-egress useMyShiftSummary aggregator (+6.6 kB gz cumulative across WS1-WS3, zero new dependencies). Measured with CI placeholder VITE_SUPABASE_* env vars across 149 JS/CSS assets."
     }
   ]
 }

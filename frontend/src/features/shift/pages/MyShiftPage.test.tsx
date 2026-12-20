@@ -1,0 +1,173 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { computeShiftProgress } from '../hooks/useMyShiftSummary';
+import { useAlertStore } from '@/store/alertStore';
+import { usePlantStore } from '@/store/plantStore';
+
+let mockNeedsAssignment = false;
+const mockSummary = {
+  isLoading: false,
+  isError: false,
+  refetch: vi.fn(),
+  trains: [
+    { id: 't1', plantId: 'p1', label: 'RO-01', loggedThisHour: true },
+    { id: 't2', plantId: 'p1', label: 'RO-02', loggedThisHour: false },
+  ],
+  dailySteps: [
+    { key: 'locator' as const, label: 'Locators', done: true, detail: '2/2', route: '/operations?tab=locator' },
+    { key: 'power' as const, label: 'Power', done: false, detail: 'Pending', route: '/operations?tab=power' },
+  ],
+  hourlyGaps: [],
+  progress: {
+    completed: 2,
+    total: 4,
+    pct: 50,
+    nextDue: {
+      kind: 'hourly' as const,
+      label: 'RO-02 · Hourly',
+      detail: 'Due this clock hour',
+      route: '/ro-trains?tab=pretreat-ro&plant=p1&train=t2',
+    },
+  },
+  pmDueCount: 2,
+  pmTotalCount: 3,
+  correctionCounts: { pending: 1, decided: 2, total: 3 },
+  pendingOfflineCount: 0,
+  scopedDailyPlantId: 'p1',
+};
+
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({
+    user: { id: 'u1' },
+    profile: { id: 'u1', first_name: 'Maria', last_name: 'Santos', designation: 'Operator' },
+    activeOperator: { id: 'u1', first_name: 'Maria', last_name: 'Santos', designation: 'Operator' },
+  }),
+}));
+
+vi.mock('@/hooks/useVisiblePlants', () => ({
+  useVisiblePlants: () => ({
+    plants: mockNeedsAssignment ? [] : [{ id: 'p1', name: 'San Roque WTP' }],
+    needsAssignment: mockNeedsAssignment,
+  }),
+}));
+
+vi.mock('../hooks/useMyShiftSummary', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../hooks/useMyShiftSummary')>();
+  return {
+    ...actual,
+    useMyShiftSummary: () => mockSummary,
+  };
+});
+
+import MyShiftPage from './MyShiftPage';
+
+describe('computeShiftProgress', () => {
+  it('prioritizes due RO train, then hourly gap, then pending daily step, then caught up', () => {
+    const gap = {
+      train_id: 't1',
+      train_number: 1,
+      plant_id: 'p1',
+      source_table: 'ro_train_readings' as const,
+      gap: { gapStartAt: '2026-12-21T06:00:00Z', gapEndAt: '2026-12-21T07:00:00Z', missedHours: 1 },
+    };
+
+    const r1 = computeShiftProgress({
+      trains: [{ id: 't2', plantId: 'p1', label: 'RO-02', loggedThisHour: false }],
+      hourlyGaps: [gap],
+      dailySteps: [{ key: 'power', label: 'Power', done: false, detail: 'Pending', route: '/operations?tab=power' }],
+      activePlantId: 'p1',
+    });
+    expect(r1.nextDue?.kind).toBe('hourly');
+    expect(r1.nextDue?.route).toBe('/ro-trains?tab=pretreat-ro&plant=p1&train=t2');
+
+    const r2 = computeShiftProgress({
+      trains: [{ id: 't1', plantId: 'p1', label: 'RO-01', loggedThisHour: true }],
+      hourlyGaps: [gap],
+      dailySteps: [{ key: 'power', label: 'Power', done: false, detail: 'Pending', route: '/operations?tab=power' }],
+      activePlantId: 'p1',
+    });
+    expect(r2.nextDue?.kind).toBe('gap');
+
+    const r3 = computeShiftProgress({
+      trains: [{ id: 't1', plantId: 'p1', label: 'RO-01', loggedThisHour: true }],
+      hourlyGaps: [],
+      dailySteps: [{ key: 'power', label: 'Power', done: false, detail: 'Pending', route: '/operations?tab=power' }],
+      activePlantId: 'p1',
+    });
+    expect(r3.nextDue?.kind).toBe('daily');
+    expect(r3.nextDue?.route).toBe('/operations?tab=power&plant=p1');
+
+    const r4 = computeShiftProgress({
+      trains: [{ id: 't1', plantId: 'p1', label: 'RO-01', loggedThisHour: true }],
+      hourlyGaps: [],
+      dailySteps: [{ key: 'power', label: 'Power', done: true, detail: 'Logged', route: '/operations?tab=power' }],
+      activePlantId: 'p1',
+    });
+    expect(r4.nextDue).toBeNull();
+    expect(r4.pct).toBe(100);
+  });
+});
+
+describe('MyShiftPage', () => {
+  beforeEach(() => {
+    mockNeedsAssignment = false;
+    usePlantStore.setState({ selectedPlantId: 'p1', activeOperatorId: null });
+    useAlertStore.setState({
+      plantAlerts: [
+        {
+          id: 'a1',
+          severity: 'critical',
+          title: 'High TDS RO-02',
+          description: 'Above threshold',
+          source: 'RO Trains',
+          plantId: 'p1',
+          timestamp: 1000,
+        },
+        {
+          id: 'a-other',
+          severity: 'critical',
+          title: 'Other Plant Alert',
+          description: 'Hidden',
+          source: 'RO Trains',
+          plantId: 'p2',
+          timestamp: 1000,
+        },
+      ],
+      alertsReady: true,
+      snoozeMap: {},
+      serverStatusByKey: {},
+    });
+  });
+
+  it('renders operator identity, shift progress, next-due CTA, and plant-scoped follow-up rows', () => {
+    render(
+      <MemoryRouter>
+        <MyShiftPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Maria Santos')).toBeInTheDocument();
+    expect(screen.getByText('2 / 4')).toBeInTheDocument();
+    expect(screen.getByTestId('my-shift-log-now')).toHaveAttribute(
+      'href',
+      '/ro-trains?tab=pretreat-ro&plant=p1&train=t2',
+    );
+    expect(screen.getByText('1 active alert')).toBeInTheDocument();
+    expect(screen.getByText('High TDS RO-02')).toBeInTheDocument();
+    expect(screen.queryByText('Other Plant Alert')).toBeNull();
+    expect(screen.getByText('2 decided · 1 pending')).toBeInTheDocument();
+    expect(screen.getByText('2 remaining today')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open Plant Status/i })).toHaveAttribute('href', '/?view=pulse');
+  });
+
+  it('renders NoPlantsAssigned when user has no assigned plants', () => {
+    mockNeedsAssignment = true;
+    render(
+      <MemoryRouter>
+        <MyShiftPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('No plants assigned')).toBeInTheDocument();
+  });
+});

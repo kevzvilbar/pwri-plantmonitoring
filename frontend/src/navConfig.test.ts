@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildNavConfig, isNavItemActive, type Can, type NavItem } from '@/navConfig';
+import { buildNavConfig, isNavItemActive, isWorkMode, type Can, type NavItem } from '@/navConfig';
 import { hasPermission, MODULE_LABELS, type Role } from '@/lib/permissions';
 import { OPERATOR_ALLOWED_PATHS } from '@/lib/operatorAllowedPaths';
 
@@ -172,5 +172,46 @@ describe('isNavItemActive', () => {
     // Regression: the old mobile nav compared ?tab= against a hand-kept list
     // and showed Readings as inactive on bare /operations.
     expect(isNavItemActive(item({ route: '/operations' }), '/operations')).toBe(true);
+  });
+  it('matches query-param routes like /?view=pulse against exact pathname /', () => {
+    const pulse = item({ route: '/?view=pulse', end: true });
+    expect(isNavItemActive(pulse, '/')).toBe(true);
+    expect(isNavItemActive(pulse, '/shift')).toBe(false);
+  });
+});
+
+describe('Work mode navConfig (WS2)', () => {
+  const workShape = (role: Role) =>
+    buildNavConfig(canFor(role), 'work').map((g) => [g.label, g.items.map((i) => i.label)] as const);
+
+  it('derives workMode from permissions, not role names', () => {
+    expect(isWorkMode(canFor('Operator'))).toBe(true);
+    expect(isWorkMode(canFor('Technician'))).toBe(true);
+    expect(isWorkMode(canFor('Manager'))).toBe(false);
+    expect(isWorkMode(canFor('Data Analyst'))).toBe(false);
+    expect(isWorkMode(canFor('Admin'))).toBe(false);
+    // Custom role granting a review module drops back to Review mode automatically.
+    const customOperator: Can = (m, a) => (m === 'data_corrections' ? true : canFor('Operator')(m, a));
+    expect(isWorkMode(customOperator)).toBe(false);
+  });
+
+  it('puts My Shift first under Shift and moves reference pages to Reference', () => {
+    expect(workShape('Operator')).toEqual([
+      ['Shift', ['My Shift', 'Hourly RO Monitoring', 'Daily Readings']],
+      ['Follow-up', ['Alerts', 'Incidents', 'My Corrections', 'PM Schedule']],
+      ['Reference', ['Dashboard', 'Plants', 'Hydraulics', 'Employees']],
+    ]);
+
+    const techRef = buildNavConfig(canFor('Technician'), 'work').find((g) => g.label === 'Reference')?.items.map((i) => i.label) ?? [];
+    expect(techRef).toEqual(['Dashboard', 'Plants', 'Hydraulics', 'Employees', 'Compliance', 'Network Topology', 'Costs & Tariffs']);
+  });
+
+  it('every Operator Work-mode route is allowed by OPERATOR_ALLOWED_PATHS', () => {
+    const routes = buildNavConfig(canFor('Operator'), 'work')
+      .flatMap((g) => g.items.map((i) => i.route.split(/[?#]/)[0] || '/'));
+    const blocked = routes.filter(
+      (r) => !OPERATOR_ALLOWED_PATHS.some((p) => (p === '/' ? r === '/' : r.startsWith(p))),
+    );
+    expect(blocked).toEqual([]);
   });
 });

@@ -18,7 +18,7 @@ export function AppSidebar() {
 
   // Groups, order, labels and visibility all come from navConfig.ts via
   // useNavGroups(); BottomNav renders the same groups.
-  const visibleGroups = useNavGroups();
+  const visibleGroups = useNavGroups('auto');
 
   return (
     <Sidebar collapsible="icon">

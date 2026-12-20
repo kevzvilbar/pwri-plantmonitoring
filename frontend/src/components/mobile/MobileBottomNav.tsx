@@ -11,12 +11,13 @@ import {
   ChevronRight,
   Download,
   Sparkles,
+  CalendarCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { NavItemBadge } from '@/components/NavItemBadge';
 import { ROTrainIcon } from '@/components/icons/water-icons';
-import { useNavGroups } from '@/hooks/useNavGroups';
+import { useNavGroups, useWorkMode } from '@/hooks/useNavGroups';
 import { useAuth } from '@/hooks/useAuth';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import { SyncIndicator } from '@/components/SyncIndicator';
@@ -50,8 +51,9 @@ export function MobileBottomNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
-  const { profile, roles, isAdmin, isManager } = useAuth();
-  const groups = useNavGroups();
+  const { profile, roles } = useAuth();
+  const workMode = useWorkMode();
+  const groups = useNavGroups('auto');
   const {
     appVersion,
     buildDate,
@@ -70,14 +72,12 @@ export function MobileBottomNav() {
     ? 'Sunlight'
     : `${activeThemeMeta.name} · ${themeMode === 'system' ? 'Auto' : darkMode ? 'Dark' : 'Light'}`;
 
-  const isOperatorOnly = !isAdmin && !isManager && roles.includes('Operator');
-
   const tabs: MobileNavItemConfig[] = useMemo(() => {
-    if (isOperatorOnly) {
+    if (workMode) {
       return [
+        { id: 'my-shift', label: 'Shift', route: '/shift', icon: CalendarCheck },
         { id: 'ro-trains', label: 'Hourly', route: '/ro-trains', icon: ROTrainIcon },
         { id: 'operations', label: 'Daily', route: '/operations', icon: Droplet },
-        { id: 'dashboard', label: 'Pulse', route: '/', icon: LayoutDashboard, end: true },
         { id: 'alerts', label: 'Alerts', route: '/alerts', icon: Bell, badge: 'alerts' },
       ];
     }
@@ -87,7 +87,7 @@ export function MobileBottomNav() {
       { id: 'data-corrections', label: 'Review', route: '/data-corrections', icon: ClipboardCheck, badge: 'review' },
       { id: 'alerts', label: 'Alerts', route: '/alerts', icon: Bell, badge: 'alerts' },
     ];
-  }, [isOperatorOnly]);
+  }, [workMode]);
 
   const allNavItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const hasMoreBadge = useMemo(() => {

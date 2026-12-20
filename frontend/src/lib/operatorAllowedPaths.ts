@@ -15,6 +15,7 @@ export const OPERATOR_ALLOWED_PATHS = [
   '/help',  // The manual: opened from every role's avatar menu
   '/my-corrections',  // Operators raise correction requests, so they follow them up
   '/alerts',  // Added: Operators receive alarms and need to triage them
+  '/shift',   // Work-mode My Shift landing screen
   '/pulse',   // Alias redirecting to /
   '/logbook', // Cadence aliases redirecting to /ro-trains and /operations
 ];

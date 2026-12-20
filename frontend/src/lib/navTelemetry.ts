@@ -17,7 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 /** Every route in App.tsx. A path that matches none is reported as '/*'. */
 export const ROUTE_PATTERNS = [
-  '/', '/plants', '/plants/:id', '/plants/:id/wells/:wellId', '/hydraulics',
+  '/', '/shift', '/plants', '/plants/:id', '/plants/:id/wells/:wellId', '/hydraulics',
   '/operations', '/ro-trains', '/topology', '/data-analysis', '/costs',
   '/maintenance', '/incidents', '/employees', '/data-corrections',
   '/manager-scorecard', '/scorecard', '/import', '/exports', '/compliance',

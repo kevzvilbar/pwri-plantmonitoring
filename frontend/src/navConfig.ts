@@ -14,7 +14,7 @@ import type { ComponentType } from 'react';
 import {
   LayoutDashboard, Bell, ShieldCheck, Droplet, Wrench, AlertTriangle,
   Building2, GitBranch, FlaskConical, ClipboardCheck, Award,
-  Download, Upload, Users, ShieldAlert, SquarePen, Waves,
+  Download, Upload, Users, ShieldAlert, SquarePen, Waves, CalendarCheck,
 } from 'lucide-react';
 import { ROTrainIcon, PesoSignIcon } from '@/components/icons/water-icons';
 import { MODULE_LABELS, type Action, type ModuleKey } from '@/lib/permissions';
@@ -101,9 +101,65 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
 ];
 
+export type NavMode = 'review' | 'work';
+
+/**
+ * Modules whose view access indicates a Review-mode role (Manager, Data
+ * Analyst, Admin, or custom role granted oversight/reporting). Users without
+ * any of these who can open RO/Operations land in Work mode.
+ */
+export const REVIEW_GATE_MODULES: readonly ModuleKey[] = [
+  'data_corrections',
+  'manager_scorecard',
+  'data_exports',
+  'smart_import',
+  'admin_users',
+  'admin_plants',
+  'admin_audit',
+];
+
+export function isWorkMode(can: Can): boolean {
+  const hasReviewModule = REVIEW_GATE_MODULES.some((m) => can(m, 'view'));
+  if (hasReviewModule) return false;
+  return can('ro_trains', 'view') || can('operations', 'view');
+}
+
+const WORK_NAV_GROUPS: readonly NavGroup[] = [
+  {
+    label: 'Shift',
+    items: [
+      { id: 'my-shift', modules: ['ro_trains', 'operations'], label: 'My Shift', mobileLabel: 'Shift', route: '/shift', icon: CalendarCheck, priority: 1 },
+      { id: 'ro-trains', modules: ['ro_trains'], label: MODULE_LABELS.ro_trains, mobileLabel: 'Hourly', route: '/ro-trains', icon: ROTrainIcon, priority: 2 },
+      { id: 'operations', modules: ['operations'], label: MODULE_LABELS.operations, mobileLabel: 'Daily', route: '/operations', icon: Droplet, priority: 3 },
+    ],
+  },
+  {
+    label: 'Follow-up',
+    items: [
+      { id: 'alerts', modules: ['alerts'], label: MODULE_LABELS.alerts, route: '/alerts', icon: Bell, priority: 4, badge: 'alerts' },
+      { id: 'incidents', modules: ['incidents'], label: MODULE_LABELS.incidents, route: '/incidents', icon: AlertTriangle },
+      { id: 'my-corrections', modules: ['my_corrections'], label: MODULE_LABELS.my_corrections, route: '/my-corrections', icon: SquarePen },
+      { id: 'pm-schedule', modules: ['pm_schedule'], label: MODULE_LABELS.pm_schedule, route: '/maintenance', icon: Wrench },
+    ],
+  },
+  {
+    label: 'Reference',
+    items: [
+      { id: 'dashboard', modules: ['dashboard'], label: MODULE_LABELS.dashboard, route: '/?view=pulse', icon: LayoutDashboard, end: true },
+      { id: 'plants', modules: ['plants'], label: MODULE_LABELS.plants, route: '/plants', icon: Building2 },
+      { id: 'hydraulics', modules: ['hydraulics'], label: MODULE_LABELS.hydraulics, route: '/hydraulics', icon: Waves },
+      { id: 'employees', modules: ['employees'], label: MODULE_LABELS.employees, route: '/employees', icon: Users },
+      { id: 'compliance', modules: ['compliance'], label: MODULE_LABELS.compliance, route: '/compliance', icon: ShieldCheck },
+      { id: 'topology', modules: ['network_topology'], label: MODULE_LABELS.network_topology, route: '/topology', icon: GitBranch },
+      { id: 'costs', modules: ['costs'], label: MODULE_LABELS.costs, route: '/costs', icon: PesoSignIcon },
+    ],
+  },
+];
+
 /** Groups (and their items) the user can view. Empty groups are dropped. */
-export function buildNavConfig(can: Can): NavGroup[] {
-  return NAV_GROUPS
+export function buildNavConfig(can: Can, mode: NavMode = 'review'): NavGroup[] {
+  const source = mode === 'work' ? WORK_NAV_GROUPS : NAV_GROUPS;
+  return source
     .map((group) => ({
       label: group.label,
       items: group.items.filter((item) => item.modules.some((m) => can(m, 'view'))),
@@ -125,13 +181,16 @@ export function buildNavConfig(can: Can): NavGroup[] {
  */
 export function canOpenRoute(route: string, can: Can): boolean {
   const pathname = route.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-  const owner = NAV_GROUPS.flatMap((g) => g.items)
-    .filter((i) => i.route === pathname || (i.route !== '/' && pathname.startsWith(`${i.route}/`)))
-    .sort((a, b) => b.route.length - a.route.length)[0];
-  return owner ? owner.modules.some((m) => can(m, 'view')) : true;
+  const allItems = [...NAV_GROUPS, ...WORK_NAV_GROUPS].flatMap((g) => g.items);
+  const owner = allItems
+    .map((i) => ({ item: i, base: i.route.split(/[?#]/)[0].replace(/\/+$/, '') || '/' }))
+    .filter(({ base }) => base === pathname || (base !== '/' && pathname.startsWith(`${base}/`)))
+    .sort((a, b) => b.base.length - a.base.length)[0];
+  return owner ? owner.item.modules.some((m) => can(m, 'view')) : true;
 }
 
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
-  if (item.end) return pathname === item.route;
-  return pathname === item.route || pathname.startsWith(`${item.route}/`);
+  const base = item.route.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  if (item.end) return pathname === base;
+  return pathname === base || (base !== '/' && pathname.startsWith(`${base}/`));
 }
