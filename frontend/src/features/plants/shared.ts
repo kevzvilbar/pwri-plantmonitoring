@@ -134,6 +134,8 @@ export interface PlantMeterConfig {
   //                 different water — see MeterConfig.tsx warning copy.
   ro_production_source: 'permeate' | 'product' | 'both';
   // Per-train utility meters
+  ro_quality_frequency?: 'shift' | 'hourly';
+  ro_power_frequency?: 'daily' | 'hourly';
   ro_has_per_train_electricity: boolean;
   ro_has_per_train_water: boolean;
   // Wells — electricity metering
@@ -252,6 +254,7 @@ export function isMeterConfigCustomized(cfg: Partial<PlantMeterConfig> | null | 
   if (Array.isArray(cfg.locators_dedicated_bulk_ids) && cfg.locators_dedicated_bulk_ids.length > 0) return true;
   if (Array.isArray(cfg.locators_shared_bulk_groups) && cfg.locators_shared_bulk_groups.length > 0) return true;
   if (cfg.locators_no_bulk) return true;
+  if (cfg.ro_quality_frequency || cfg.ro_power_frequency) return true;
   if (cfg.ro_has_per_train_electricity || cfg.ro_has_per_train_water) return true;
   if (cfg.ro_train_em_config && Object.keys(cfg.ro_train_em_config).length > 0) return true;
   if (Array.isArray(cfg.cip_chemicals)) {

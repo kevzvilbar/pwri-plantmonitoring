@@ -34,12 +34,12 @@ export function PressureRow({
           <div>
             <Label htmlFor="pretreat-suction" className="text-xs text-muted-foreground">Suction</Label>
             <Input type="number" step="any" {...f('suction_pressure_psi')}
-              placeholder="Suction pressure" className="placeholder:text-xs placeholder:text-muted-foreground/70" id="pretreat-suction"/>
+              className="placeholder:text-xs placeholder:text-muted-foreground/70" id="pretreat-suction"/>
           </div>
           <div>
             <Label htmlFor="pretreat-feed" className="text-xs text-muted-foreground">Feed</Label>
             <Input type="number" step="any" {...f('feed_pressure_psi')}
-              placeholder="Feed pressure" className="placeholder:text-xs placeholder:text-muted-foreground/70" id="pretreat-feed"/>
+              className="placeholder:text-xs placeholder:text-muted-foreground/70" id="pretreat-feed"/>
           </div>
         </div>
         <div className="flex flex-col justify-end">
@@ -49,7 +49,7 @@ export function PressureRow({
         <div className="flex flex-col justify-end">
           <Label htmlFor="pretreat-reject" className="text-xs text-muted-foreground">Reject</Label>
           <Input type="number" step="any" {...f('reject_pressure_psi')}
-            placeholder="Reject pressure" className="placeholder:text-xs placeholder:text-muted-foreground/70" id="pretreat-reject"/>
+            className="placeholder:text-xs placeholder:text-muted-foreground/70" id="pretreat-reject"/>
         </div>
       </div>
       {roReasonNeeded && (

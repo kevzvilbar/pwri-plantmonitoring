@@ -105,8 +105,8 @@ export function WaterMeterSection({
         <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground/70 px-0.5">Water Meter</p>
         <p className="text-2xs text-muted-foreground/60 italic">
           {(!showFeedMeter || !showPermeateMeter || !showRejectMeter)
-            ? 'Unmetered streams auto-inferred from water balance'
-            : 'All configured meter readings are required (or supply reason if meter broken)'}
+            ? 'Unmetered flows use water balance.'
+            : 'Enter readings or give a reason for missing values.'}
         </p>
       </div>
       <div className="flex items-center gap-2 mb-1">

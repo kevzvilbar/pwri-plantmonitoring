@@ -1,9 +1,7 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { LayoutGrid, Recycle } from 'lucide-react';
-import { ROTrainIcon, ChemicalsIcon } from '@/components/icons/water-icons';
 import { AppLoading } from '@/components/AppLoading';
 import { useAppStore } from '@/store/appStore';
 import { usePlants } from '@/hooks/usePlants';
@@ -14,6 +12,8 @@ import { deriveTrainStatus, ROTrainHero } from './index';
 import { loadThresholds } from '@/features/compliance';
 import { calc } from '@/lib/calculations';
 
+import './rounds.css';
+import { RoundLedger } from './RoundLedger';
 import { Overview } from './Overview';
 
 const PretreatmentAndROLog = lazy(() =>
@@ -33,19 +33,14 @@ const TabFallback = () => (
 // Mirrors the ?tab= pattern already used by operations/index.tsx, so alerts
 // (Dashboard.tsx) and notifications can deep-link straight to a tab instead
 // of always landing on Overview.
-const RO_TRAIN_TABS = ['overview', 'pretreat-ro', 'cip', 'chemical-dosing'] as const;
+const RO_TRAIN_TABS = ['pretreat-ro', 'shift', 'overview', 'cip', 'chemical-dosing'] as const;
 
 export default function ROTrains() {
   // A tab picked by hand should not keep the ?train= deep link of an earlier
   // alert click: confusing once the operator has moved on to another train.
-  const [tab, handleTabChange] = useUrlTab('tab', RO_TRAIN_TABS, 'overview', { clearOnChange: ['train'] });
   const [searchParams] = useSearchParams();
-
-  useEffect(() => {
-    if (searchParams.get('action') === 'round' && !searchParams.get('tab') && tab !== 'pretreat-ro') {
-      handleTabChange('pretreat-ro');
-    }
-  }, [searchParams, tab, handleTabChange]);
+  const [tab, handleTabChange] = useUrlTab('tab', RO_TRAIN_TABS,
+    searchParams.get('log') === '1' ? 'overview' : 'pretreat-ro', { clearOnChange: ['train', 'log', 'action'] });
 
   const { selectedPlantId } = useAppStore();
   const { data: plants } = usePlants();
@@ -147,7 +142,23 @@ export default function ROTrains() {
     : null;
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="ro-workspace mx-auto max-w-6xl space-y-4">
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-xl font-semibold tracking-tight">RO monitoring</h1>
+        {currentPlant && <p className="text-sm text-muted-foreground">{currentPlant.name}</p>}
+      </header>
+      <Tabs value={tab} onValueChange={handleTabChange} className="space-y-3">
+        <TabsList className="round-tabs">
+          <TabsTrigger value="pretreat-ro">Hourly</TabsTrigger>
+          <TabsTrigger value="shift">Shift log</TabsTrigger>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="cip">CIP</TabsTrigger>
+          <TabsTrigger value="chemical-dosing">Dosing</TabsTrigger>
+        </TabsList>
+        <TabsContent value="shift">
+          <RoundLedger plantId={selectedPlantId ?? ''} trains={trains ?? []} />
+        </TabsContent>
+        <TabsContent value="overview" className="space-y-4">
       <ROTrainHero
         plantName={currentPlant?.name}
         totalTrains={trains?.length ?? 0}
@@ -163,41 +174,8 @@ export default function ROTrains() {
         permTdsLimit={thresholds?.permeate_tds_max}
         recoveryMin={thresholds?.recovery_pct_min}
       />
-      <Tabs value={tab} onValueChange={handleTabChange} className="space-y-3">
-        <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full h-auto sm:h-10 p-1 rounded-xl bg-muted/50 border border-border/50 gap-1">
-          <TabsTrigger
-            value="overview"
-            className="h-8 rounded-lg px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs text-muted-foreground transition-all gap-1.5"
-          >
-            <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span>Overview</span>
-          </TabsTrigger>
-
-          <TabsTrigger
-            value="pretreat-ro"
-            className="h-8 rounded-lg px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs text-muted-foreground transition-all gap-1.5"
-          >
-            <ROTrainIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span>Pre-Treatment & RO</span>
-          </TabsTrigger>
-
-          <TabsTrigger
-            value="cip"
-            className="h-8 rounded-lg px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs text-muted-foreground transition-all gap-1.5"
-          >
-            <Recycle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span>CIP</span>
-          </TabsTrigger>
-
-          <TabsTrigger
-            value="chemical-dosing"
-            className="h-8 rounded-lg px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs text-muted-foreground transition-all gap-1.5"
-          >
-            <ChemicalsIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span>Chemical Dosing</span>
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="overview" className="mt-2"><Overview /></TabsContent>
+          <Overview />
+        </TabsContent>
         <TabsContent value="pretreat-ro" className="mt-2">
           <Suspense fallback={<TabFallback />}>
             <PretreatmentAndROLog />

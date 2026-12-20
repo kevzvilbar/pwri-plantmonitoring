@@ -4,6 +4,10 @@ import { usePretreatmentData } from '../hooks/usePretreatmentData';
 import { usePretreatmentCalculations } from '../hooks/usePretreatmentCalculations';
 
 export interface RoVesselContainerProps {
+  qualityTime?: string;
+  powerRecorded?: boolean;
+  powerMinutes?: number | null;
+  pretreatment?: React.ReactNode;
   train: any;
   meterCfg: any;
   siblingTrains: any[];
@@ -24,6 +28,7 @@ export interface RoVesselContainerProps {
 }
 
 export function RoVesselContainer({
+  qualityTime, powerRecorded, powerMinutes, pretreatment,
   train,
   meterCfg,
   siblingTrains,
@@ -51,6 +56,10 @@ export function RoVesselContainer({
 
   return (
     <RoVesselSection
+      qualityTime={qualityTime}
+      powerRecorded={powerRecorded}
+      powerMinutes={powerMinutes}
+      pretreatment={pretreatment}
       train={train}
       showFeedMeter={showFeedMeter}
       showPermeateMeter={showPermeateMeter}

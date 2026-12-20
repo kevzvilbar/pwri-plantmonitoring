@@ -7,8 +7,8 @@ import { useLocators } from '@/hooks/useLocators';
 import { useWells } from '@/features/wells/hooks/useWells';
 import { Button } from '@/components/ui/button';
 import {
-  MapPin, Droplet, Zap, Upload, Download, ClipboardCheck,
-  Waves, Layers, Clock, FlaskConical, Activity,
+  Upload, Download, ClipboardCheck,
+  Layers, Activity,
 } from 'lucide-react';
 
 import { LocatorReadingForm } from '../components/locators/LocatorSection';
@@ -79,11 +79,11 @@ export default function Operations() {
   });
 
   const TAB_CONFIG = [
-    { key: 'locator',  label: 'Locators', count: locatorCount, icon: MapPin },
-    { key: 'well',     label: 'Wells',    count: wellCount,    icon: Droplet },
-    { key: 'product',  label: 'Product',  count: productMeterCount, icon: FlaskConical },
-    { key: 'blending', label: 'Blending', count: null,         icon: Waves },
-    { key: 'power',    label: 'Power',    count: null,         icon: Zap },
+    { key: 'locator',  label: 'Locators', count: locatorCount },
+    { key: 'well',     label: 'Wells',    count: wellCount },
+    { key: 'product',  label: 'Product',  count: productMeterCount },
+    { key: 'blending', label: 'Blending', count: null },
+    { key: 'power',    label: 'Power',    count: null },
   ] as const;
 
   // P5-11: this bar is hand-rolled buttons, not Radix <Tabs>, so it needs the
@@ -103,18 +103,16 @@ export default function Operations() {
       <div className="flex items-center justify-between gap-2 pt-1 pb-1">
         <div className="min-w-0">
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-1.5">
-            <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary shrink-0" />
             <span>Daily Readings</span>
           </h1>
           <p className="hidden sm:block text-xs text-muted-foreground mt-0.5 truncate">
-            Daily telemetry logs, flow rates, and active bypass management
+            Water and power meters · Daily totals
           </p>
         </div>
 
         {/* Shift Badge & Desktop Import/Export */}
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-muted/80 border border-border/60 text-2xs font-semibold">
-            <Clock className="h-3 w-3 text-primary shrink-0" />
             <span className="truncate">{shiftInfo.name}</span>
             <span className="hidden xs:inline text-muted-foreground text-3xs font-mono">({shiftInfo.timeRange})</span>
           </div>
@@ -203,16 +201,10 @@ export default function Operations() {
       <div
         {...tabs.tablistProps}
         aria-label="Reading type"
-        className="hidden sm:flex gap-1.5 p-1.5 bg-muted/60 border border-border/70 rounded-2xl w-full shadow-inner"
+        className="hidden sm:flex border-b w-full"
       >
-        {TAB_CONFIG.map(({ key, label, count, icon: Icon }) => {
+        {TAB_CONFIG.map(({ key, label, count }) => {
           const active = tab === key;
-          const tabColor =
-            key === 'locator'  ? 'hsl(var(--kpi-locator, 175 84% 32%))'
-            : key === 'well'     ? 'hsl(var(--info, 199 95% 60%))'
-            : key === 'product'  ? 'hsl(var(--primary, 175 84% 32%))'
-            : key === 'blending' ? 'hsl(var(--kpi-ro, 271 81% 56%))'
-            : 'hsl(var(--chart-6, 217 91% 60%))';
 
           return (
             <button
@@ -220,15 +212,13 @@ export default function Operations() {
               {...tabs.tabProps(key)}
               type="button"
               onClick={() => handleTabChange(key)}
-              style={active ? ({ '--tab-glow': tabColor } as React.CSSProperties) : undefined}
               className={cn(
-                'relative flex-1 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 text-xs sm:text-sm font-semibold rounded-xl transition-all duration-200 select-none',
+                'relative flex-1 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 sm:px-4 text-xs sm:text-sm font-medium select-none',
                 active
-                  ? 'bg-card text-foreground shadow-xs border border-border/80 after:absolute after:inset-x-3 after:-bottom-[2px] after:h-[2.5px] after:rounded-full after:bg-[--tab-glow] after:shadow-[0_0_8px_var(--tab-glow)]'
+                  ? 'text-primary border-b-2 border-primary'
                   : 'text-muted-foreground hover:text-foreground hover:bg-card/50',
               )}
             >
-              <Icon className={cn('h-3.5 w-3.5 shrink-0 transition-colors', active ? 'text-foreground' : 'text-muted-foreground/70')} />
               <span className="leading-none">{label}</span>
               {count != null && count > 0 && (
                 <span className={cn(

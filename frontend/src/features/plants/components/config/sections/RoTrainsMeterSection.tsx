@@ -24,6 +24,28 @@ interface RoTrainsMeterSectionProps {
 export function RoTrainsMeterSection({ cfg, update, canEdit, plantId }: RoTrainsMeterSectionProps) {
   return (
     <>
+      <fieldset disabled={!canEdit} className="space-y-3 rounded-lg border p-4 text-sm">
+        <legend className="px-1 font-semibold">RO monitoring schedule</legend>
+        <label className="flex flex-wrap items-center justify-between gap-2">
+          pH, product temperature and turbidity
+          <select className="rounded-md border bg-background p-2" value={cfg.ro_quality_frequency ?? 'shift'}
+            onChange={e => update({ ro_quality_frequency: e.target.value === 'hourly' ? 'hourly' : 'shift' })}>
+            <option value="shift">Once per shift</option>
+            <option value="hourly">Hourly</option>
+          </select>
+        </label>
+        {cfg.ro_has_per_train_electricity && (
+          <label className="flex flex-wrap items-center justify-between gap-2">
+            Train power meter
+            <select className="rounded-md border bg-background p-2" value={cfg.ro_power_frequency ?? 'daily'}
+              onChange={e => update({ ro_power_frequency: e.target.value === 'hourly' ? 'hourly' : 'daily' })}>
+              <option value="daily">Daily</option>
+              <option value="hourly">Hourly</option>
+            </select>
+          </label>
+        )}
+        <p className="text-xs text-muted-foreground">Flow, water totalizers, pressure and TDS remain hourly.</p>
+      </fieldset>
       {/* ══ Per-train meter presence ══ */}
       {plantId && (
         <TrainMeterPresenceSection plantId={plantId} canEdit={canEdit} />

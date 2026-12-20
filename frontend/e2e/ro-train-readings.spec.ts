@@ -20,42 +20,33 @@ test.describe('RO Train Hourly Readings Workflow', () => {
     await autoDismissShiftHandover(page);
   });
 
-  test('navigates to RO Trains and shows the Pre-Treatment tab', async ({ page }) => {
+  test('navigates to RO Trains and opens the Hourly tab', async ({ page }) => {
     await page.goto('/ro-trains');
 
     // Page title present
-    await expect(page.getByRole('heading', { name: 'RO Trains & Pre-Treatment', exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'RO monitoring', exact: true })).toBeVisible({ timeout: 15_000 });
 
-    // Pre-treatment tab is visible (main hourly log)
-    const tab = page.locator('button:has-text("Pre-Treatment"), [role="tab"]:has-text("Pre-Treatment")');
-    await expect(tab).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('tab', { name: 'Hourly', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Shift log' })).toBeVisible();
   });
 
   test('selects a plant and train, then sees the hourly reading form', async ({ page }) => {
     await page.goto('/ro-trains?tab=pretreat-ro');
-    await page.waitForTimeout(2_000);
-
-    // Plant selector should appear
-    const plantSel = page.locator('select, [data-radix-select-trigger]').first();
-    const hasSel = (await plantSel.count()) > 0;
-
-    if (!hasSel) {
-      test.skip(true, 'No plant selector found — skip.');
-      return;
+    for (const selector of ['#pretreat-plant', '#pretreat-train']) {
+      await page.locator(selector).click();
+      await page.getByRole('option').first().click();
     }
-
-    // The form area should render (AFM / MMF section heading)
-    const formSection = page.locator('text=AFM, text=MMF, text=Booster').first();
-    await page.waitForTimeout(3_000);
-
-    // At minimum the page should not crash (no error boundary text)
-    await expect(page.locator('text=Application Error')).toHaveCount(0);
-    await expect(page.locator('text=Something went wrong')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Online', exact: true })).toBeVisible();
+    if (await page.getByRole('button', { name: 'Online', exact: true }).getAttribute('aria-pressed') === 'true') {
+      await expect(page.locator('#ro-hourly')).toBeVisible();
+      await expect(page.locator('#pretreatment-checks')).toBeVisible();
+      await expect(page.locator('#shift-check')).toBeVisible();
+    }
   });
 
   test('displays existing RO train log entries (log modal opens)', async ({ page }) => {
     await page.goto('/ro-trains');
-    await expect(page.getByRole('heading', { name: 'RO Trains & Pre-Treatment', exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'RO monitoring', exact: true })).toBeVisible({ timeout: 15_000 });
 
     // The Overview tab shows a table of trains
     const overviewTab = page.locator('button:has-text("Overview"), [role="tab"]:has-text("Overview")').first();

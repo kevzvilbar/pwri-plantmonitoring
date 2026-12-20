@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { CanLink } from '@/components/CanLink';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Droplet, FlaskConical, Zap, Activity, LayoutGrid } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -288,6 +289,14 @@ export default function Dashboard() {
           onViewAlerts={() => navigate('/alerts')}
         />
       </div>
+
+      <nav aria-label="Operator shortcuts" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-primary">
+        <CanLink module="ro_trains">
+          <Link className="py-2 hover:underline" to="/ro-trains?tab=pretreat-ro">Hourly RO readings</Link>
+          <Link className="py-2 hover:underline" to="/ro-trains?tab=shift">Shift log</Link>
+        </CanLink>
+        <CanLink module="operations"><Link className="py-2 hover:underline" to="/operations">Daily readings</Link></CanLink>
+      </nav>
 
       {/* Desktop telemetry hero */}
       <div className="hidden md:block">

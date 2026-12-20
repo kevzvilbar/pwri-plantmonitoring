@@ -8,8 +8,7 @@ import { useNow } from '@/hooks/useNow';
 import { describeFreshness } from '@/shared/freshness';
 import { format } from 'date-fns';
 import {
-  History, ShieldAlert, Building2,
-  Droplets, Gauge, Zap,
+  History, ShieldAlert,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -84,30 +83,21 @@ export function PlantPulseHero({
   const { counts: fleetCounts } = useFleetStatus(heroPlantIds);
 
   return (
-    <div className="rounded-xl sm:rounded-2xl p-0.5 bg-gradient-to-b from-primary/25 via-primary/10 to-transparent border border-primary/30 shadow-lg shadow-black/20">
-      <div
-        style={{ background: 'var(--gradient-stat)' }}
-        className="hero-arrival rounded-[10px] sm:rounded-[14px] text-white px-3.5 py-2.5 sm:px-4 sm:py-3 relative overflow-hidden shadow-inner border border-white/10"
-      >
-        {/* Decorative ambient blurred glow orbs */}
-        <div className="pointer-events-none absolute -top-20 -left-20 w-48 h-48 bg-primary/20 rounded-full blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-20 -right-20 w-48 h-48 bg-accent/15 rounded-full blur-3xl" aria-hidden />
-
-        {/* ── Top Bar: Title, Facility Badge, Incident Flag, Downtime & View Toggle ── */}
+    <div className="rounded-lg bg-slate-900 text-white">
+      <div className="px-5 py-4">
         <div className="relative z-10 flex flex-row items-center justify-between gap-2 pb-2 border-b border-white/10 flex-wrap sm:flex-nowrap">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xs sm:text-sm font-bold tracking-tight text-white flex items-center gap-1.5">
-              <span>PWRI Operations Telemetry</span>
+            <h1 className="text-lg font-semibold tracking-tight text-white flex items-center gap-1.5">
+              <span>Plant overview</span>
             </h1>
-            <span className="px-2 py-0.5 rounded-full text-3xs font-semibold bg-black/40 text-white/90 border border-primary/40 flex items-center gap-1 font-mono shadow-xs">
-              <Building2 className="h-2.5 w-2.5 text-primary-foreground" />
+            <span className="text-sm text-slate-300">
               {selectedPlantName}
             </span>
             {openIncidentCount > 0 && (
               <button
                 type="button"
                 onClick={onViewIncidents}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-950/80 text-rose-300 border border-rose-500/40 text-3xs font-semibold hover:bg-rose-900/80 transition-colors shadow-xs"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-950/80 text-rose-300 border border-rose-500/40 text-xs font-semibold hover:bg-rose-900/80 transition-colors shadow-xs"
                 title={`${openIncidentCount} open incident${openIncidentCount > 1 ? 's' : ''} — click to view`}
               >
                 <ShieldAlert className="h-2.5 w-2.5 text-rose-400" aria-hidden />
@@ -121,7 +111,7 @@ export function PlantPulseHero({
               size="sm"
               variant="outline"
               onClick={onOpenDowntime}
-              className="h-6.5 text-3xs px-2.5 gap-1 font-medium bg-white/10 hover:bg-white/20 border-white/20 text-white shadow-xs rounded-md"
+              className="h-6.5 text-xs px-2.5 gap-1 font-medium bg-white/10 hover:bg-white/20 border-white/20 text-white shadow-xs rounded-md"
             >
               <History className="h-3 w-3 text-white/80" />
               <span>Downtime Log</span>
@@ -135,24 +125,23 @@ export function PlantPulseHero({
           {/* Left: Headline Metric & Status */}
           <div className="md:col-span-4 space-y-0.5">
             <div className="flex items-baseline gap-1.5">
-              <span className="readout-num text-2xl sm:text-3xl font-bold leading-none text-white tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)]">
+              <span className="readout-num text-2xl sm:text-3xl font-bold leading-none text-white tracking-tight">
                 {fmtNum(production)}
               </span>
               <span className="text-xs sm:text-sm font-sans font-normal text-white/70">m³</span>
             </div>
             
             <div className="flex items-center gap-1.5 pt-0.5">
-              <span className="text-3xs uppercase tracking-wider font-semibold text-white/80">
+              <span className="text-xs uppercase tracking-wider font-semibold text-white/80">
                 Today's Production
               </span>
               {dProduction !== null && <TrendBadge delta={dProduction} />}
             </div>
 
-                        <div className="text-3xs text-slate-300/90 flex items-center gap-1 pt-0.5 font-mono tabular-nums">
+                        <div className="text-xs text-slate-300/90 flex items-center gap-1 pt-0.5 font-mono tabular-nums">
               {/* Lamp pulses only when data is truly fresh */}
               <Lamp
                 tone={freshness.tone === 'fresh' ? 'live' : freshness.tone === 'aging' ? 'warn' : 'muted'}
-                pulse={freshness.tone === 'fresh'}
                 size={5}
               />
               <span className={
@@ -173,8 +162,7 @@ export function PlantPulseHero({
             {/* Raw Inflow */}
             <div className="flex-1 px-2 first:pl-0">
               <div className="flex items-center gap-1 mb-0.5">
-                <Droplets className="h-3 w-3 text-sky-400 shrink-0" />
-                <span className="text-3xs font-mono font-semibold uppercase tracking-wider text-white/75">
+                <span className="text-xs font-mono font-semibold uppercase tracking-wider text-white/75">
                   Raw Inflow
                 </span>
               </div>
@@ -182,15 +170,14 @@ export function PlantPulseHero({
                 <span className="font-mono text-sm sm:text-base font-bold text-white tracking-tight">
                   {rawWaterVol != null ? fmtNum(rawWaterVol) : '—'}
                 </span>
-                <span className="text-3xs font-mono text-white/60">m³</span>
+                <span className="text-xs font-mono text-white/60">m³</span>
               </div>
             </div>
 
             {/* RO Recovery */}
             <div className="flex-1 px-2">
               <div className="flex items-center gap-1 mb-0.5">
-                <Gauge className="h-3 w-3 text-emerald-400 shrink-0" />
-                <span className="text-3xs font-mono font-semibold uppercase tracking-wider text-white/75">
+                <span className="text-xs font-mono font-semibold uppercase tracking-wider text-white/75">
                   Recovery
                 </span>
               </div>
@@ -204,8 +191,7 @@ export function PlantPulseHero({
             {/* Specific Energy */}
             <div className="flex-1 px-2 last:pr-0">
               <div className="flex items-center gap-1 mb-0.5">
-                <Zap className="h-3 w-3 text-amber-400 shrink-0" />
-                <span className="text-3xs font-mono font-semibold uppercase tracking-wider text-white/75">
+                <span className="text-xs font-mono font-semibold uppercase tracking-wider text-white/75">
                   Spec. Energy
                 </span>
               </div>
@@ -213,14 +199,14 @@ export function PlantPulseHero({
                 <span className="font-mono text-sm sm:text-base font-bold text-white tracking-tight">
                   {specificPower != null ? specificPower.toFixed(2) : '—'}
                 </span>
-                <span className="text-3xs font-mono text-white/60">kWh/m³</span>
+                <span className="text-xs font-mono text-white/60">kWh/m³</span>
               </div>
             </div>
           </div>
 
           {/* Right: Fleet Health Status Lamps */}
-          <div className="md:col-span-3 flex md:flex-col justify-start md:justify-center md:items-end gap-1 text-3xs font-mono">
-            <div className="flex items-center gap-1.5 bg-black/40 border border-white/15 rounded-lg px-2.5 py-1.5 backdrop-blur-md shadow-inner">
+          <div className="md:col-span-3 flex md:flex-col justify-start md:justify-center md:items-end gap-1 text-xs font-mono">
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5">
               <span className="flex items-center gap-1">
                 <Lamp tone="good" size={5} />
                 <span className="font-semibold text-white">{fleetCounts.online}</span>

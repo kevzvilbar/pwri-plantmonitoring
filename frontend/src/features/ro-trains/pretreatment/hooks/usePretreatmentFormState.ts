@@ -44,12 +44,6 @@ export interface PretreatmentFormState {
   setConfirmBackOnline: (v: boolean) => void;
   roValues: Record<string, string>;
   setRoValues: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  afmSectionStarted: boolean;
-  setAfmSectionStarted: (v: boolean) => void;
-  boosterHppSectionStarted: boolean;
-  setBoosterHppSectionStarted: (v: boolean) => void;
-  cartridgeSectionStarted: boolean;
-  setCartridgeSectionStarted: (v: boolean) => void;
   afmReasonNeeded: boolean;
   setAfmReasonNeeded: (v: boolean) => void;
   afmUnitReasons: Record<number, { reason: string; custom: string }>;
@@ -120,9 +114,6 @@ export function usePretreatmentFormState(_trainId: string, _train: any): Pretrea
   const [exemptionDetail, setExemptionDetail] = useState('');
   const [confirmBackOnline, setConfirmBackOnline] = useState(false);
   const [roValues, setRoValues] = useState<Record<string, string>>(EMPTY_RO_VALUES);
-  const [afmSectionStarted, setAfmSectionStarted] = useState(false);
-  const [boosterHppSectionStarted, setBoosterHppSectionStarted] = useState(false);
-  const [cartridgeSectionStarted, setCartridgeSectionStarted] = useState(false);
   const [afmReasonNeeded, setAfmReasonNeeded] = useState(false);
   const [afmUnitReasons, setAfmUnitReasons] = useState<Record<number, { reason: string; custom: string }>>({});
   const [boosterReasonNeeded, setBoosterReasonNeeded] = useState(false);
@@ -175,9 +166,6 @@ export function usePretreatmentFormState(_trainId: string, _train: any): Pretrea
     exemptionDetail, setExemptionDetail,
     confirmBackOnline, setConfirmBackOnline,
     roValues, setRoValues,
-    afmSectionStarted, setAfmSectionStarted,
-    boosterHppSectionStarted, setBoosterHppSectionStarted,
-    cartridgeSectionStarted, setCartridgeSectionStarted,
     afmReasonNeeded, setAfmReasonNeeded,
     afmUnitReasons, setAfmUnitReasons,
     boosterReasonNeeded, setBoosterReasonNeeded,

@@ -1,10 +1,9 @@
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { BOOSTER_REASON_OPTIONS, HPP_REASON_OPTIONS, getUnitReasonText } from '../types';
+import { BOOSTER_REASON_OPTIONS, HPP_REASON_OPTIONS } from '../types';
 import { PerUnitReasonRow } from './PerUnitReasonRow';
 
 export interface BoosterPumpSectionProps {
@@ -20,10 +19,7 @@ export interface BoosterPumpSectionProps {
   setHppTarget: (v: string) => void;
   bagsChanged: string;
   setBagsChanged: (v: string) => void;
-  boosterHppSectionStarted: boolean;
-  setBoosterHppSectionStarted: (v: boolean) => void;
   boosterReasonNeeded: boolean;
-  setBoosterReasonNeeded: (v: boolean) => void;
   boosterUnitReasons: Record<number, { reason: string; custom: string }>;
   setBoosterUnitReasons: (v: Record<number, { reason: string; custom: string }> | ((prev: Record<number, { reason: string; custom: string }>) => Record<number, { reason: string; custom: string }>)) => void;
   hppUnitReason: { reason: string; custom: string };
@@ -43,10 +39,7 @@ export function BoosterPumpSection({
   setHppTarget,
   bagsChanged,
   setBagsChanged,
-  boosterHppSectionStarted,
-  setBoosterHppSectionStarted,
   boosterReasonNeeded,
-  setBoosterReasonNeeded,
   boosterUnitReasons,
   setBoosterUnitReasons,
   hppUnitReason,
@@ -261,65 +254,6 @@ export function BoosterPumpSection({
               )}
             </Card>
 
-            {!boosterHppSectionStarted && (
-              <Card className="p-3">
-                <Button
-                  type="button"
-                  size="sm"
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
-                  onClick={() => {
-                    const unreasonedPumps: number[] = [];
-                    let hasIncomplete = false;
-
-                    Array.from({ length: train.num_booster_pumps }, (_, i) => i + 1).forEach((u) => {
-                      const b = boosters[u];
-                      const psiMode = b?.psiMode !== false;
-                      const hasTarget = psiMode ? !!b?.target : !!b?.hz;
-                      const hasAmp = !!b?.amp;
-                      if (!(hasTarget && hasAmp)) {
-                        hasIncomplete = true;
-                        if (!getUnitReasonText(boosterUnitReasons[u])) {
-                          unreasonedPumps.push(u);
-                        }
-                      }
-                    });
-
-                    const isHppConfigured = train?.hpp_target_pressure_psi != null;
-                    const isHppFilled = isHppConfigured || !!hppTarget;
-                    let unreasonedHpp = false;
-                    if (!isHppFilled) {
-                      hasIncomplete = true;
-                      if (!getUnitReasonText(hppUnitReason)) {
-                        unreasonedHpp = true;
-                      }
-                    }
-
-                    if (hasIncomplete) {
-                      setBoosterReasonNeeded(true);
-                      if (unreasonedPumps.length > 0 || unreasonedHpp) {
-                        const parts: string[] = [];
-                        if (unreasonedPumps.length > 0) {
-                          parts.push(`Booster Pump ${unreasonedPumps.join(', ')}`);
-                        }
-                        if (unreasonedHpp) {
-                          parts.push('High-Pressure Pump');
-                        }
-                        toast.error(
-                          `Missing reading for ${parts.join(' and ')}: please specify a reason for each incomplete unit.`,
-                        );
-                        return;
-                      }
-                    }
-                    setBoosterHppSectionStarted(true);
-                  }}
-                >
-                  Proceed to Cartridge Housing / Bag Filter →
-                </Button>
-                <p className="text-2xs text-muted-foreground text-center mt-1">
-                  Fill in every Booster Pump & HPP field above, or provide a reason for incomplete units to proceed.
-                </p>
-              </Card>
-            )}
           </>
         );
       })()}

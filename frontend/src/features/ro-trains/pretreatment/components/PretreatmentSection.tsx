@@ -1,11 +1,10 @@
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ComputedInput } from '@/components/ComputedInput';
 import { cn } from '@/lib/utils';
-import { HOUSING_REASON_OPTIONS, getUnitReasonText } from '../types';
+import { HOUSING_REASON_OPTIONS } from '../types';
 import { PerUnitReasonRow } from './PerUnitReasonRow';
 
 export interface PretreatmentSectionProps {
@@ -20,10 +19,7 @@ export interface PretreatmentSectionProps {
   changedElementLabel: string;
   bagsChanged: string;
   setBagsChanged: (v: string) => void;
-  cartridgeSectionStarted: boolean;
-  setCartridgeSectionStarted: (v: boolean) => void;
   housingReasonNeeded: boolean;
-  setHousingReasonNeeded: (v: boolean) => void;
   cartridgeUnitReasons: Record<number, { reason: string; custom: string }>;
   setCartridgeUnitReasons: (v: Record<number, { reason: string; custom: string }> | ((prev: Record<number, { reason: string; custom: string }>) => Record<number, { reason: string; custom: string }>)) => void;
   housingUnitReasons: Record<number, { reason: string; custom: string }>;
@@ -42,10 +38,7 @@ export function PretreatmentSection({
   changedElementLabel,
   bagsChanged,
   setBagsChanged,
-  cartridgeSectionStarted,
-  setCartridgeSectionStarted,
   housingReasonNeeded,
-  setHousingReasonNeeded,
   cartridgeUnitReasons,
   setCartridgeUnitReasons,
   housingUnitReasons,
@@ -136,10 +129,6 @@ export function PretreatmentSection({
               </div>
             );
           })}
-          <div className="pt-1">
-            <Label htmlFor="pretreat-field" className="text-xs text-muted-foreground">{changedElementLabel}</Label>
-            <Input type="number" min="0" value={bagsChanged} onChange={(e) => setBagsChanged(e.target.value)} id="pretreat-field"/>
-          </div>
         </Card>
       )}
 
@@ -208,76 +197,17 @@ export function PretreatmentSection({
               </div>
             );
           })}
-          {!(numCartridgeFilters > 0) && (
-            <div className="pt-2">
-              <Label htmlFor="pretreat-field-2" className="text-xs text-muted-foreground">{changedElementLabel}</Label>
-              <Input type="number" min="0" value={bagsChanged} onChange={(e) => setBagsChanged(e.target.value)} id="pretreat-field-2"/>
-            </div>
-          )}
         </Card>
       )}
 
-      {!cartridgeSectionStarted && (
-        <Card className="p-3">
-          <Button
-            type="button"
-            size="sm"
-            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
-            onClick={() => {
-              const totalHousings = (numCartridgeFilters ?? 0) + (numFilterHousings ?? 0);
-              if (totalHousings > 0) {
-                const unreasonedCartridges: number[] = [];
-                const unreasonedFilters: number[] = [];
-                let hasIncomplete = false;
-
-                Array.from({ length: numCartridgeFilters ?? 0 }, (_, i) => i + 1).forEach((u) => {
-                  const isComplete = !!(cartridgeHousings[u]?.inP && cartridgeHousings[u]?.outP);
-                  if (!isComplete) {
-                    hasIncomplete = true;
-                    if (!getUnitReasonText(cartridgeUnitReasons[u])) {
-                      unreasonedCartridges.push(u);
-                    }
-                  }
-                });
-
-                Array.from({ length: numFilterHousings ?? 0 }, (_, i) => i + 1).forEach((u) => {
-                  const isComplete = !!(housings[u]?.inP && housings[u]?.outP);
-                  if (!isComplete) {
-                    hasIncomplete = true;
-                    if (!getUnitReasonText(housingUnitReasons[u])) {
-                      unreasonedFilters.push(u);
-                    }
-                  }
-                });
-
-                if (hasIncomplete) {
-                  setHousingReasonNeeded(true);
-                  if (unreasonedCartridges.length > 0 || unreasonedFilters.length > 0) {
-                    const parts: string[] = [];
-                    if (unreasonedCartridges.length > 0) {
-                      parts.push(`Housing ${unreasonedCartridges.join(', ')}`);
-                    }
-                    if (unreasonedFilters.length > 0) {
-                      parts.push(`Filter Housing ${unreasonedFilters.join(', ')}`);
-                    }
-                    toast.error(
-                      `Missing reading for ${parts.join(' and ')}: please specify a reason for each incomplete unit.`,
-                    );
-                    return;
-                  }
-                }
-              }
-              setCartridgeSectionStarted(true);
-            }}
-          >
-            Proceed to RO Vessels →
-          </Button>
-          <p className="text-2xs text-muted-foreground text-center mt-1">
-            {(numCartridgeFilters ?? 0) + (numFilterHousings ?? 0) === 0
-              ? 'No housings configured — click to proceed to RO Vessels.'
-              : 'Fill in In & Out pressure for every housing above, or provide a reason for incomplete units.'}
-          </p>
-        </Card>
+      {(numCartridgeFilters > 0 || numFilterHousings > 0) && (
+        <details className="round-check">
+          <summary>Filter replacement <span>{Number(bagsChanged) > 0 ? bagsChanged + ' changed' : 'If performed'}</span></summary>
+          <div>
+            <Label htmlFor="pretreat-field" className="text-xs text-muted-foreground">{changedElementLabel}</Label>
+            <Input type="number" min="0" value={bagsChanged} onChange={(e) => setBagsChanged(e.target.value)} id="pretreat-field"/>
+          </div>
+        </details>
       )}
     </>
   );

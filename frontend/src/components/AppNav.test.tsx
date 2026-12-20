@@ -46,7 +46,7 @@ describe('AppSidebar', () => {
   it('renders the shared groups in order, with no "Other" and no Profile', () => {
     mockRoles = ['Manager'];
     renderSidebar();
-    const labels = ['Monitor', 'Daily Logs', 'Assets', 'Review & Corrections', 'Reports & Data', 'Team & Admin'];
+    const labels = ['Monitor', 'Operations', 'Assets', 'Review & Corrections', 'Reports & Data', 'Team & Admin'];
     const positions = labels.map((l) => screen.getByText(l));
     // DOM order == expected order
     positions.slice(1).forEach((el, i) => {
@@ -60,7 +60,7 @@ describe('AppSidebar', () => {
   it('shows an Operator only what the matrix allows', () => {
     renderSidebar();
     const names = screen.getAllByRole('link').map((l) => l.textContent?.trim()).filter(Boolean);
-    expect(names).toEqual(expect.arrayContaining(['Dashboard', 'Alerts', 'Daily Readings', 'RO Trains', 'Plants', 'Employees']));
+    expect(names).toEqual(expect.arrayContaining(['Dashboard', 'Alerts', 'Daily Readings', 'Hourly RO Monitoring', 'Plants', 'Employees']));
     for (const hidden of ['Data Corrections', 'Costs & Tariffs', 'Admin Console', 'Data Exports']) {
       expect(names).not.toContain(hidden);
     }
@@ -99,11 +99,11 @@ describe('AppSidebar', () => {
 });
 
 describe('BottomNav', () => {
-  it('puts Readings · RO Trains · Dashboard · Alerts · More in the bar, in that order', () => {
+  it('puts Daily · Hourly · Dashboard · Alerts · More in the bar, in that order', () => {
     renderBottomNav();
     const nav = screen.getByRole('navigation');
     const items = Array.from(nav.querySelectorAll('button, a')).map((el) => el.textContent?.trim());
-    expect(items).toEqual(['Readings', 'RO Trains', 'Dashboard', 'Alerts', 'More']);
+    expect(items).toEqual(['Daily', 'Hourly', 'Dashboard', 'Alerts', 'More']);
   });
 
   it('keeps Plants out of the bar and lists it in More, with the shared group names', async () => {
@@ -117,7 +117,7 @@ describe('BottomNav', () => {
     expect(within(sheet).getByRole('link', { name: 'Network Topology' })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: 'Costs & Tariffs' })).toBeInTheDocument();
     // bar items are not repeated in the sheet; nothing is called Other; Profile is not a nav item
-    expect(within(sheet).queryByRole('link', { name: /Alerts|Dashboard|RO Trains/ })).toBeNull();
+    expect(within(sheet).queryByRole('link', { name: /Alerts|Dashboard|Hourly RO Monitoring/ })).toBeNull();
     expect(within(sheet).queryByText('Other')).toBeNull();
     expect(within(sheet).queryByRole('link', { name: 'Profile' })).toBeNull();
   });
@@ -140,12 +140,12 @@ describe('BottomNav', () => {
 
   it('keeps the full name for assistive tech on the shortened Readings label', () => {
     renderBottomNav();
-    expect(screen.getByRole('button', { name: 'Daily Readings' })).toHaveTextContent('Readings');
+    expect(screen.getByRole('button', { name: 'Daily Readings' })).toHaveTextContent('Daily');
   });
 
   it('marks Readings active on bare /operations (was inactive before: ?tab= list mismatch)', () => {
     renderBottomNav('/operations');
     expect(screen.getByRole('button', { name: 'Daily Readings' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'RO Trains' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('button', { name: 'Hourly RO Monitoring' })).not.toHaveAttribute('aria-current');
   });
 });

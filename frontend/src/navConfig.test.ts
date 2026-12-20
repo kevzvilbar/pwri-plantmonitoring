@@ -9,7 +9,7 @@ const canFor = (role: Role): Can => (moduleKey, action = 'view') => hasPermissio
 const shape = (role: Role) =>
   buildNavConfig(canFor(role)).map((g) => [g.label, g.items.map((i) => i.label)] as const);
 
-const DAILY_LOGS = ['Daily Readings', 'RO Trains', 'PM Schedule', 'Incidents'];
+const DAILY_LOGS = ['Daily Readings', 'Hourly RO Monitoring', 'PM Schedule', 'Incidents'];
 // My Corrections is visible to every role (anyone can raise a correction request, so anyone can
 // follow one up) and sits beside Data Corrections, the queue it feeds. Operators get a one-item group.
 const OPERATOR_CORRECTIONS = ['My Corrections'];
@@ -18,14 +18,14 @@ const REVIEW = ['Data Corrections', 'My Corrections', 'Data Analysis & Review', 
 const EXPECTED: Record<Role, ReadonlyArray<readonly [string, string[]]>> = {
   Operator: [
     ['Monitor', ['Dashboard', 'Alerts']],
-    ['Daily Logs', DAILY_LOGS],
+    ['Operations', DAILY_LOGS],
     ['Assets', ['Plants', 'Hydraulics']],
     ['Review & Corrections', OPERATOR_CORRECTIONS],
     ['Team & Admin', ['Employees']],
   ],
   Technician: [
     ['Monitor', ['Dashboard', 'Alerts', 'Compliance']],
-    ['Daily Logs', DAILY_LOGS],
+    ['Operations', DAILY_LOGS],
     ['Assets', ['Plants', 'Hydraulics', 'Network Topology']],
     ['Review & Corrections', OPERATOR_CORRECTIONS],
     ['Reports & Data', ['Costs & Tariffs']],
@@ -33,7 +33,7 @@ const EXPECTED: Record<Role, ReadonlyArray<readonly [string, string[]]>> = {
   ],
   Manager: [
     ['Monitor', ['Dashboard', 'Alerts', 'Compliance']],
-    ['Daily Logs', DAILY_LOGS],
+    ['Operations', DAILY_LOGS],
     ['Assets', ['Plants', 'Hydraulics', 'Network Topology']],
     ['Review & Corrections', REVIEW],
     ['Reports & Data', ['Costs & Tariffs', 'Data Exports', 'Smart Import']],
@@ -41,7 +41,7 @@ const EXPECTED: Record<Role, ReadonlyArray<readonly [string, string[]]>> = {
   ],
   'Data Analyst': [
     ['Monitor', ['Dashboard', 'Alerts', 'Compliance']],
-    ['Daily Logs', DAILY_LOGS],
+    ['Operations', DAILY_LOGS],
     ['Assets', ['Plants', 'Hydraulics', 'Network Topology']],
     ['Review & Corrections', REVIEW],
     ['Reports & Data', ['Costs & Tariffs', 'Data Exports', 'Smart Import']],
@@ -49,7 +49,7 @@ const EXPECTED: Record<Role, ReadonlyArray<readonly [string, string[]]>> = {
   ],
   Admin: [
     ['Monitor', ['Dashboard', 'Alerts', 'Compliance']],
-    ['Daily Logs', DAILY_LOGS],
+    ['Operations', DAILY_LOGS],
     ['Assets', ['Plants', 'Hydraulics', 'Network Topology']],
     ['Review & Corrections', REVIEW],
     ['Reports & Data', ['Costs & Tariffs', 'Data Exports', 'Smart Import']],
@@ -136,9 +136,9 @@ describe('mobile bottom-bar slots (D4)', () => {
       .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0))
       .map((i) => i.mobileLabel ?? i.label);
 
-  it('is Readings · RO Trains · Dashboard · Alerts for every role, Plants left to More', () => {
+  it('is Daily · Hourly · Dashboard · Alerts for every role, Plants left to More', () => {
     for (const role of ROLES) {
-      expect(slots(role), role).toEqual(['Readings', 'RO Trains', 'Dashboard', 'Alerts']);
+      expect(slots(role), role).toEqual(['Daily', 'Hourly', 'Dashboard', 'Alerts']);
     }
   });
 

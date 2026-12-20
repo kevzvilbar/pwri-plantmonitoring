@@ -1,6 +1,5 @@
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
-import { RawWaterIcon, PermeateIcon, RejectIcon } from '@/components/icons/water-icons';
 import { evaluateROMeterSpike } from '@/lib/roReadingGuards';
 import { cn } from '@/lib/utils';
 import { WaterMeterSection } from './WaterMeterSection';
@@ -14,6 +13,10 @@ import { RemarksSection } from './RemarksSection';
 import { RO_FIELD_LABELS } from '../../types';
 
 export interface RoVesselSectionProps {
+  qualityTime?: string;
+  powerRecorded?: boolean;
+  powerMinutes?: number | null;
+  pretreatment?: React.ReactNode;
   train: any;
   showFeedMeter: boolean;
   showPermeateMeter: boolean;
@@ -67,6 +70,8 @@ export interface RoVesselSectionProps {
   remarks: string;
   setRemarks: (v: string) => void;
   meterCfg: {
+    ro_quality_frequency?: 'hourly' | 'shift';
+    ro_power_frequency?: 'hourly' | 'daily';
     ro_production_source?: string;
     permeate_is_production?: boolean;
   };
@@ -87,6 +92,7 @@ export interface RoVesselSectionProps {
 }
 
 export function RoVesselSection({
+  qualityTime, powerRecorded, powerMinutes, pretreatment,
   train,
   showFeedMeter,
   showPermeateMeter,
@@ -193,11 +199,11 @@ export function RoVesselSection({
     if (!roValues.feed_tds) incompleteKeys.push('feed_tds');
     if (!roValues.permeate_tds) incompleteKeys.push('permeate_tds');
     if (!roValues.reject_tds) incompleteKeys.push('reject_tds');
-    if (!roValues.feed_ph) incompleteKeys.push('feed_ph');
-    if (!roValues.permeate_ph) incompleteKeys.push('permeate_ph');
-    if (!roValues.reject_ph) incompleteKeys.push('reject_ph');
-    if (!roValues.turbidity_ntu) incompleteKeys.push('turbidity_ntu');
-    if (!roValues.temperature_c) incompleteKeys.push('temperature_c');
+    if (!qualityTime && !roValues.feed_ph) incompleteKeys.push('feed_ph');
+    if (!qualityTime && !roValues.permeate_ph) incompleteKeys.push('permeate_ph');
+    if (!qualityTime && !roValues.reject_ph) incompleteKeys.push('reject_ph');
+    if (!qualityTime && !roValues.turbidity_ntu) incompleteKeys.push('turbidity_ntu');
+    if (!qualityTime && !roValues.temperature_c) incompleteKeys.push('temperature_c');
 
     incompleteKeys.forEach((k) => {
       next[k] = { ...cur };
@@ -208,25 +214,22 @@ export function RoVesselSection({
 
   return (
     <>
-      <Card className="p-3 space-y-3">
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">RO Vessel</h4>
+      <Card id="ro-hourly" className="p-4 space-y-4">
+        <h4 className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">Hourly RO readings</h4>
 
         <div className={cn('grid gap-2', meterGridClass)}>
           {showFeedMeter && (
-            <div className="flex items-center gap-1.5 rounded-md bg-info-soft border border-info px-2 py-1.5">
-              <RawWaterIcon className="h-3.5 w-3.5 text-info shrink-0" aria-hidden />
-              <span className="text-xs font-semibold text-info">Feed / Raw</span>
+            <div className="border-b pb-2">
+              <span className="text-xs font-semibold text-foreground">Feed / Raw</span>
             </div>
           )}
           {showPermeateMeter && (
-            <div className="flex items-center gap-1.5 rounded-md bg-accent-soft border border-accent px-2 py-1.5">
-              <PermeateIcon className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden />
-              <span className="text-xs font-semibold text-accent">{productionLabel}</span>
+            <div className="border-b pb-2">
+              <span className="text-xs font-semibold text-foreground">{productionLabel}</span>
             </div>
           )}
           {showRejectMeter && (
-            <div className="flex items-center gap-1.5 rounded-md bg-muted border border-border px-2 py-1.5">
-              <RejectIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden />
+            <div className="border-b pb-2">
               <span className="text-xs font-semibold text-muted-foreground">Reject / Concentrate</span>
             </div>
           )}
@@ -323,6 +326,10 @@ export function RoVesselSection({
           onCustomReasonChange={updateRoCustomReason}
           onApplyAll={onApplyAllRoReasons}
         />
+      </Card>
+      {pretreatment}
+      <details id="shift-check" className="round-check" open={!qualityTime}>
+        <summary>{meterCfg.ro_quality_frequency === 'hourly' ? 'Hourly quality' : 'Shift quality'} <span>{qualityTime ? 'Recorded at ' + qualityTime : meterCfg.ro_quality_frequency === 'hourly' ? 'Due this hour' : 'Due this shift'}</span></summary>
         <PHRow
           f={f}
           phWarn={phWarn}
@@ -340,26 +347,25 @@ export function RoVesselSection({
           onCustomReasonChange={updateRoCustomReason}
           onApplyAll={onApplyAllRoReasons}
         />
-      </Card>
+      </details>
 
       {showPowerMeter && (
-        <PowerMeterSection
-          autoDurationMin={autoDurationMin}
-          isSharedPowerMeter={isSharedPowerMeter}
-          sharedPowerGroup={sharedPowerGroup}
-          siblingTrains={siblingTrains}
-          f={f}
-          prevPowerMeter={prevPowerMeter}
-          pwrDelta={pwrDelta}
-          pwrKw={pwrKw}
-          secEnergy={secEnergy}
-        />
+        <details id="daily-power" className="round-check" open={!powerRecorded}>
+          <summary>{meterCfg.ro_power_frequency === 'hourly' ? 'Hourly power' : 'Daily power'} <span>{powerRecorded ? 'Recorded today' : 'Awaiting reading'}</span></summary>
+          <PowerMeterSection
+            autoDurationMin={powerMinutes ?? null}
+            isSharedPowerMeter={isSharedPowerMeter}
+            sharedPowerGroup={sharedPowerGroup}
+            siblingTrains={siblingTrains}
+            f={f}
+            prevPowerMeter={prevPowerMeter}
+            pwrDelta={pwrDelta}
+            pwrKw={pwrKw}
+            secEnergy={secEnergy}
+          />
+        </details>
       )}
-      {!showPowerMeter && (
-        <div className="rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-          ⚡ Per-train power meter not configured for this plant — energy consumption is tracked plant-wide in the <strong className="font-medium">Power tab</strong>.
-        </div>
-      )}
+
 
       <RemarksSection remarks={remarks} setRemarks={setRemarks} />
     </>

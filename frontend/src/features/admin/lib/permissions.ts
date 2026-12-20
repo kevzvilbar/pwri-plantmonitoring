@@ -58,7 +58,7 @@ export const MODULE_LABELS: Record<ModuleKey, string> = {
   plants: 'Plants',
   hydraulics: 'Hydraulics',
   operations: 'Daily Readings',  // Renamed from 'Operations' — page holds Wells, Locators, Product, Blending, Power
-  ro_trains: 'RO Trains',
+  ro_trains: 'Hourly RO Monitoring',
   network_topology: 'Network Topology',
   pm_schedule: 'PM Schedule',
   incidents: 'Incidents',

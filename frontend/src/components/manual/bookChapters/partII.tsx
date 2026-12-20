@@ -307,36 +307,26 @@ export const partII : BookPart =   {
       {
         id: 'ro-trains',
         number: 8,
-        title: 'RO Trains & Pre-Treatment',
-        dek: 'Performance logging, CIP cycles, chemical dosing, and inventory',
+        title: 'Hourly RO Monitoring',
+        dek: 'Hourly rounds, shift samples, daily meters and train activities',
         body: (
           <>
             <Lead>
-              The RO Trains module covers everything to do with Reverse Osmosis train performance: the daily
-              pre-treatment/RO reading, backwash and CIP records, chemical dosing, and chemical stock, across
-              four tabs, Overview, Pre-Treatment &amp; RO, CIP, and Chemical Dosing.
+              Select a plant and train in Hourly. Enter the RO and pretreatment readings in any order,
+              then save the round. Use Shift log to see which trains still need a reading and Overview
+              to review earlier entries.
             </Lead>
-            <ManualFigure
-              title="Pre-Treatment & RO shift log"
-              caption="Use the tab bar to move between Overview, Pre-Treatment & RO, CIP, and Chemical Dosing. Calculated deltas and quality percentages appear alongside the values they explain."
-            >
-              <div className="min-w-[520px] rounded-lg border bg-background p-3 font-sans text-xs">
-                <div className="mb-3 flex gap-1 border-b pb-2"><span className="border-b-2 border-primary px-2 py-1 font-semibold text-primary">Pre-Treatment & RO</span><span className="px-2 py-1 text-muted-foreground">CIP</span><span className="px-2 py-1 text-muted-foreground">Chemical Dosing</span></div>
-                <div className="grid grid-cols-3 gap-2"><div className="rounded-md border p-3"><div className="text-muted-foreground">Feed flow</div><div className="mt-1 text-lg font-semibold text-foreground">48.2 <span className="text-xs font-normal">mÂ³/h</span></div></div><div className="rounded-md border p-3"><div className="text-muted-foreground">Salt rejection</div><div className="mt-1 text-lg font-semibold text-primary">98.4%</div></div><div className="rounded-md border border-warn/40 bg-warn-soft p-3"><div className="text-muted-foreground">Î”P check</div><div className="mt-1 font-semibold text-foreground">Review</div></div></div>
-              </div>
-            </ManualFigure>
-            <H3>The Pre-Treatment & RO reading</H3>
+            <H3>What to record</H3>
             <P>
-              This is the primary shift log for train performance, organized into sections you fill in as
-              relevant to your plant&rsquo;s SOP rather than every field every time: backwash activity (per
-              train or per unit, with an auto-computed pressure differential); the high-pressure pump and
-              cartridge filter; feed, permeate, and reject meters, with flowrates auto-computed from the meter
-              delta; suction/feed/reject pressures with an automatic Î”P; and water quality, feed, permeate,
-              and reject TDS and pH, with salt rejection and salt-passage percentages calculated for you, plus
-              turbidity, temperature, and chlorine residual. A field showing a warning highlight (an
-              out-of-range ΔP or a drifting permeate pH) isn&rsquo;t blocked from saving, it&rsquo;s a visual
-              flag to double-check before you submit, and it typically also feeds a Compliance threshold
-              (Chapter 21).
+              Record the configured water meters, flow, pressures and TDS each hour. Enter backwash
+              details and filter replacements when performed. Use the CIP and Dosing tabs for those activities.
+            </P>
+            <P>
+              The first complete pH, product temperature and turbidity sample covers the shift.
+              The night shift starts at 23:00 and continues to 07:00 the next day. Enter a train power
+              reading daily if the meter is configured. These checks save with the round and collapse
+              once recorded. Reopen them to add a new measurement. Managers can set either check to
+              hourly in plant meter configuration. Follow the plant’s approved monitoring procedure.
             </P>
             <H3>Worked Calculation: RO Recovery & Membrane Performance</H3>
             <Ref

@@ -67,10 +67,10 @@ const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
-    label: 'Daily Logs',
+    label: 'Operations',
     items: [
-      { id: 'operations', modules: ['operations'], label: MODULE_LABELS.operations, mobileLabel: 'Readings', route: '/operations', icon: Droplet, priority: 1 },
-      { id: 'ro-trains', modules: ['ro_trains'], label: MODULE_LABELS.ro_trains, route: '/ro-trains', icon: ROTrainIcon, priority: 2 },
+      { id: 'operations', modules: ['operations'], label: MODULE_LABELS.operations, mobileLabel: 'Daily', route: '/operations', icon: Droplet, priority: 1 },
+      { id: 'ro-trains', modules: ['ro_trains'], label: MODULE_LABELS.ro_trains, mobileLabel: 'Hourly', route: '/ro-trains', icon: ROTrainIcon, priority: 2 },
       { id: 'pm-schedule', modules: ['pm_schedule'], label: MODULE_LABELS.pm_schedule, route: '/maintenance', icon: Wrench },
       { id: 'incidents', modules: ['incidents'], label: MODULE_LABELS.incidents, route: '/incidents', icon: AlertTriangle },
     ],

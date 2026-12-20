@@ -1,3 +1,4 @@
+import { missingPretreatment, isShiftField } from '../roundSchedule';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -17,6 +18,8 @@ export interface PretreatmentActionsOptions {
   trainId: string;
   train: any;
   dt: string;
+  onSaved?: () => void;
+  qualityDue?: boolean;
   isSynchronized: boolean;
   showFeedMeter: boolean;
   showPermeateMeter: boolean;
@@ -42,7 +45,7 @@ export function usePretreatmentActions(rawOpts: PretreatmentActionsOptions) {
     numBoosterPumps: rawOpts.train?.num_booster_pumps ?? 0,
     numCartridgeFilters: rawOpts.train?.num_cartridge_filters ?? 0,
     numFilterHousings: rawOpts.train?.num_filter_housings ?? 0,
-    pwrCurr: rawOpts.data.prevPowerMeter,
+    pwrCurr: rawOpts.form.roValues.power_meter_curr,
   };
 
   const saveRoReadingMutation = useMutation({
@@ -184,6 +187,16 @@ export function usePretreatmentActions(rawOpts: PretreatmentActionsOptions) {
       if (opts.trainOnline) {
 
         // ────────────────────────────────────────────────────────────────────
+        const missing = missingPretreatment(opts.train, rawOpts.form, opts.isSynchronized);
+        if (missing.length) {
+          opts.setAfmReasonNeeded(true);
+          opts.setBoosterReasonNeeded(true);
+          opts.setHousingReasonNeeded(true);
+          toast.error('Enter a reading or reason for ' + missing.join(', '));
+          document.getElementById('pretreatment-checks')?.scrollIntoView({ block: 'start' });
+          return;
+        }
+
         // Unified stream-measurement check
         //
         // A stream counts as "measured" when:
@@ -312,7 +325,8 @@ export function usePretreatmentActions(rawOpts: PretreatmentActionsOptions) {
           { key: 'temperature_c', label: 'Product Temperature', value: opts.roValues.temperature_c },
           { key: 'turbidity_ntu', label: 'Product Turbidity', value: opts.roValues.turbidity_ntu },
         ];
-        const missingDirect = directRequired.filter((f) => f.value === '' || f.value == null);
+        const due = directRequired.filter(({ key }) => opts.qualityDue !== false || !isShiftField(key));
+        const missingDirect = due.filter((f) => f.value === '' || f.value == null);
 
         const allMissingItems = [
           ...missingWaterMeters,
@@ -461,7 +475,7 @@ export function usePretreatmentActions(rawOpts: PretreatmentActionsOptions) {
           reject_meter_prev:  opts.prevRejMeter ?? null,
           reject_meter_delta: opts.rejVol,
         } : {}),
-        power_meter_reading_kwh: opts.pwrCurr && !isNaN(opts.pwrCurr) ? opts.pwrCurr : null,
+        power_meter_reading_kwh: opts.trainOnline && opts.pwrCurr && Number.isFinite(+opts.pwrCurr) ? +opts.pwrCurr : null,
         power_delta_kwh: opts.pwrDelta,
         power_avg_kw: opts.pwrKw,
         specific_energy_kwh_m3: opts.secEnergy,
@@ -738,15 +752,15 @@ export function usePretreatmentActions(rawOpts: PretreatmentActionsOptions) {
       const fmDelta = (savedRow as any)?.feed_meter_delta;
       const deltaStr = pmDelta != null ? ` · permeate +${Number(pmDelta).toLocaleString('en-PH',{maximumFractionDigits:1})} m³` : '';
       toast.success(`${opts.train.name}: saved${deltaStr}`);
+      rawOpts.onSaved?.();
       opts.setAfmmf({}); opts.setBoosters({}); opts.setHousings({}); opts.setCartridgeHousings({});
       opts.setSyncBwOn(false); opts.setSyncBwStart(''); opts.setSyncBwEnd('');
       opts.setSyncMeterStart(''); opts.setSyncMeterEnd('');
-      opts.setHppTarget(''); opts.setBagsChanged('0'); opts.setRemarks('');
+      opts.setHppTarget(String(opts.train?.hpp_target_pressure_psi ?? '')); opts.setBagsChanged('0'); opts.setRemarks('');
       opts.setAfmReasonNeeded(false); opts.setAfmUnitReasons({});
       opts.setBoosterReasonNeeded(false); opts.setBoosterUnitReasons({}); opts.setHppUnitReason({ reason: '', custom: '' });
       opts.setHousingReasonNeeded(false); opts.setCartridgeUnitReasons({}); opts.setHousingUnitReasons({});
-      opts.setRoReasonNeeded(false); opts.setRoIncompleteReason('');
-      opts.setAfmSectionStarted(false); opts.setBoosterHppSectionStarted(false); opts.setCartridgeSectionStarted(false);
+      opts.setRoReasonNeeded(false); opts.setRoIncompleteReason(''); opts.setRoEntryReasons({});
       if (opts.offlineEnd || wasOffline) {
         opts.setTrainOnline(true); opts.setOfflineStart(''); opts.setOfflineEnd('');
         opts.setOfflineReason(''); opts.setOfflineReasonOther('');

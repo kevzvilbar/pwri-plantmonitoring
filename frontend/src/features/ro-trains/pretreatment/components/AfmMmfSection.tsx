@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DateTimePicker } from '@/components/ui/date-picker';
 import { ComputedInput } from '@/components/ComputedInput';
 import { cn } from '@/lib/utils';
-import { AfmRow, AFM_REASON_OPTIONS, getUnitReasonText } from '../types';
+import { AfmRow, AFM_REASON_OPTIONS } from '../types';
 import { PerUnitReasonRow } from './PerUnitReasonRow';
 
 export interface AfmMmfSectionProps {
@@ -27,10 +26,7 @@ export interface AfmMmfSectionProps {
   syncMeterEnd: string;
   setSyncMeterEnd: (v: string) => void;
   prevMeterEndByUnit: Record<number, number | null>;
-  afmSectionStarted: boolean;
-  setAfmSectionStarted: (v: boolean) => void;
   afmReasonNeeded: boolean;
-  setAfmReasonNeeded: (v: boolean) => void;
   afmUnitReasons: Record<number, { reason: string; custom: string }>;
   setAfmUnitReasons: (v: Record<number, { reason: string; custom: string }> | ((prev: Record<number, { reason: string; custom: string }>) => Record<number, { reason: string; custom: string }>)) => void;
 }
@@ -51,10 +47,7 @@ export function AfmMmfSection({
   syncMeterEnd,
   setSyncMeterEnd,
   prevMeterEndByUnit,
-  afmSectionStarted,
-  setAfmSectionStarted,
   afmReasonNeeded,
-  setAfmReasonNeeded,
   afmUnitReasons,
   setAfmUnitReasons,
 }: AfmMmfSectionProps) {
@@ -249,56 +242,6 @@ export function AfmMmfSection({
               );
             })}
           </div>
-          {!afmSectionStarted && (
-            <div className="pt-1 border-t border-border/40">
-              <Button
-                type="button"
-                size="sm"
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
-                onClick={() => {
-                  if (train.num_afm > 0) {
-                    const incompleteUnits: number[] = [];
-                    const unreasonedUnits: number[] = [];
-
-                    Array.from({ length: train.num_afm }, (_, i) => i + 1).forEach((u) => {
-                      const row = afmmf[u];
-                      const bwOn = isSynchronized ? syncBwOn : row?.bw;
-                      const msVal = isSynchronized ? (row?.meterStart || syncMeterStart) : row?.meterStart;
-                      const meVal = isSynchronized ? (row?.meterEnd || syncMeterEnd) : row?.meterEnd;
-                      const isComplete = bwOn ? !!(msVal && meVal) : !!(row?.pressureIn && row?.pressureOut);
-                      if (!isComplete) {
-                        incompleteUnits.push(u);
-                        const reasonTxt = getUnitReasonText(afmUnitReasons[u]);
-                        if (!reasonTxt) {
-                          unreasonedUnits.push(u);
-                        }
-                      }
-                    });
-
-                    if (incompleteUnits.length > 0) {
-                      setAfmReasonNeeded(true);
-                      if (unreasonedUnits.length > 0) {
-                        toast.error(
-                          `AFM/MMF unit(s) ${unreasonedUnits.join(', ')} missing reading: please specify a reason for each incomplete unit.`,
-                        );
-                        return;
-                      }
-                      toast.error(
-                        `AFM/MMF unit(s) ${incompleteUnits.join(', ')} incomplete.`,
-                      );
-                      return;
-                    }
-                  }
-                  setAfmSectionStarted(true);
-                }}
-              >
-                Proceed to Booster Pump and HPP →
-              </Button>
-              <p className="text-2xs text-muted-foreground text-center mt-1">
-                Fill in every AFM/MMF field above, or provide a reason for incomplete units to proceed.
-              </p>
-            </div>
-          )}
         </Card>
       )}
     </>

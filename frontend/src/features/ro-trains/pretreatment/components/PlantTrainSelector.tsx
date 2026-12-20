@@ -1,4 +1,3 @@
-import { Building2, Gauge, Clock } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DateTimePicker } from '@/components/ui/date-picker';
@@ -31,7 +30,7 @@ export function PlantTrainSelector({
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <div className="space-y-1.5">
         <Label htmlFor="pretreat-plant" className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
-          <Building2 className="h-3.5 w-3.5 text-primary" /> Plant
+          Plant
         </Label>
         <Select
           value={plantId}
@@ -48,7 +47,7 @@ export function PlantTrainSelector({
 
       <div className="space-y-1.5">
         <Label htmlFor="pretreat-train" className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
-          <Gauge className="h-3.5 w-3.5 text-primary" /> Train
+          Train
         </Label>
         <Select value={trainId} onValueChange={onTrainChange} disabled={!plantId}>
           <SelectTrigger className="h-9 font-medium" id="pretreat-train">
@@ -65,15 +64,15 @@ export function PlantTrainSelector({
       <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
         <div className="flex items-center justify-between">
           <Label htmlFor="pretreat-reading-date-amp-time" className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
-            <Clock className="h-3.5 w-3.5 text-primary" /> Reading Timestamp
+            Reading time
           </Label>
           {isManager ? (
             <span className="text-3xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-              Manager Edit
+              Editable
             </span>
           ) : (
             <span className="text-3xs font-medium text-muted-foreground">
-              Current Hour
+              Current hour
             </span>
           )}
         </div>

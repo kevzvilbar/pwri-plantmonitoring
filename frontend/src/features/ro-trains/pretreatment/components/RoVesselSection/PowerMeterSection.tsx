@@ -30,9 +30,9 @@ export function PowerMeterSection({
   return (
     <Card className="p-3 space-y-2">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">Power Meter (per train)</h4>
+        <h4 className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">Train meter</h4>
         <div className="flex items-center gap-1.5 text-2xs text-muted-foreground/70">
-          <span>Duration:</span>
+          <span>Interval</span>
           <span className="font-mono font-medium">{autoDurationMin != null ? `${autoDurationMin} min` : '—'}</span>
         </div>
       </div>
@@ -40,7 +40,7 @@ export function PowerMeterSection({
       {isSharedPowerMeter && (
         <div className="rounded-md bg-warn-soft border border-warn px-2.5 py-2 text-xs text-warn space-y-0.5">
           <div className="flex items-center gap-1.5 font-semibold">
-            <span>⚡ Shared power meter</span>
+            <span>Shared power meter</span>
             <span className="font-mono text-2xs bg-warn-soft px-1.5 py-0.5 rounded">
               group: {sharedPowerGroup}
             </span>
@@ -62,7 +62,7 @@ export function PowerMeterSection({
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label htmlFor="pretreat-prev-reading-kwh" className="text-xs text-muted-foreground">
-            Prev reading (kWh){prevPowerMeter != null ? ' — auto' : ' — enter manually (first reading)'}
+            Prev reading (kWh){prevPowerMeter != null ? ' — auto' : ' — first reading'}
           </Label>
           <ComputedInput value={prevPowerMeter != null ? String(prevPowerMeter) : ''} className="text-foreground font-medium" id="pretreat-prev-reading-kwh"/>
         </div>

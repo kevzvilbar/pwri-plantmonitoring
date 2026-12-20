@@ -7,6 +7,11 @@ import { computeROMeterAverageRates } from '@/lib/roReadingGuards';
 export interface PretreatmentData {
   trains?: any[];
   train: any;
+  previousRO?: {
+    reading_datetime: string;
+    feed_tds: number | null; permeate_tds: number | null; reject_tds: number | null;
+    feed_pressure_psi: number | null; reject_pressure_psi: number | null; suction_pressure_psi: number | null;
+  } | null;
   prevFeedMeter: number | null;
   prevPermMeter: number | null;
   prevRejMeter: number | null;
@@ -35,7 +40,7 @@ export function usePretreatmentData(
   roValues: Record<string, string>,
   isSynchronized: boolean,
 ) {
-  const { config: meterCfg } = usePlantMeterConfig(plantId);
+  const { config: meterCfg, isLoading: configLoading } = usePlantMeterConfig(plantId);
 
   // Trains for the selected plant
   const { data: trains } = useQuery({
@@ -69,7 +74,7 @@ export function usePretreatmentData(
     queryFn: async () => {
       const { data, error } = await supabase
         .from('ro_train_readings')
-        .select('feed_meter_delta, permeate_meter_delta, reject_meter_delta, feed_meter, permeate_meter, reject_meter, power_meter_reading_kwh, reading_datetime')
+        .select('feed_meter_delta, permeate_meter_delta, reject_meter_delta, feed_meter, permeate_meter, reject_meter, power_meter_reading_kwh, reading_datetime, feed_tds, permeate_tds, reject_tds, feed_pressure_psi, reject_pressure_psi, suction_pressure_psi')
         .eq('train_id', trainId)
         .order('reading_datetime', { ascending: false })
         .limit(1)
@@ -145,7 +150,7 @@ export function usePretreatmentData(
   // True while we still don't know the train's real last-reading time. The caller should
   // avoid locking in an Online/Offline default from isEffectivelyOffline until this settles,
   // since prevReadings/prevPretreatReadings resolve independently of the `trains` query.
-  const isStatusLoading = !!trainId && (isPrevReadingsLoading || isPrevPretreatLoading || isUptimeReportLoading);
+  const isStatusLoading = !!trainId && (configLoading || isPrevReadingsLoading || isPrevPretreatLoading || isUptimeReportLoading);
   // Average flow rates (10-day rolling)
   // Key is deliberately NOT ['ro-spark', trainId]: Overview.tsx caches a different
   // shape under ['ro-spark', trainIds.join(',')], which is the very same key for a
@@ -236,6 +241,7 @@ export function usePretreatmentData(
   return {
     trains,
     train,
+    previousRO: prevReadings,
     prevFeedMeter,
     prevPermMeter,
     prevRejMeter,

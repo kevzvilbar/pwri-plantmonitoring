@@ -1,3 +1,4 @@
+import { powerInterval } from '../roundSchedule';
 import { useMemo } from 'react';
 import { calc, ALERTS } from '@/lib/calculations';
 import { evaluateROMeterSpike } from '@/lib/roReadingGuards';
@@ -69,6 +70,7 @@ export function usePretreatmentCalculations(
   feedIsEM: boolean,
   permIsEM: boolean,
   rejIsEM: boolean,
+  { minutes, priorVolume, online }: { minutes: number | null; priorVolume: number | null; online: boolean },
 ): PretreatmentCalculations {
   return useMemo(() => {
     const num = (s: string) => s ? +s : NaN;
@@ -186,13 +188,10 @@ export function usePretreatmentCalculations(
     const recWarn = recovery != null && (recovery < 65 || recovery > 75);
     const dpAlert = dp != null && dp >= ALERTS.dp_max;
 
-    // Power meter
-    const pwrCurr = num(roValues.power_meter_curr);
-    const pwrDelta = !isNaN(pwrCurr) && prevPowerMeter != null
-      ? +(pwrCurr - prevPowerMeter).toFixed(3) : null;
-    const pwrKw = pwrDelta !== null && mDurHr ? +(pwrDelta / mDurHr).toFixed(2) : null;
-    const secEnergy = pwrDelta !== null && permVol !== null && permVol > 0
-      ? +(pwrDelta / permVol).toFixed(3) : null;
+    const volume = priorVolume != null && permVol != null ? priorVolume + permVol : null;
+    const { pwrDelta, pwrKw, secEnergy } = powerInterval(
+      prevPowerMeter, online ? roValues.power_meter_curr : '', minutes, volume,
+    );
 
     return {
       dp, feedDelta, permDelta, rejDelta,
@@ -210,5 +209,5 @@ export function usePretreatmentCalculations(
       anyNeedsRemark, anomalyRemarksMissing, anyMeterSpike,
       feedVol, permVol, rejVol, mDurHr,
     };
-  }, [roValues, prevFeedMeter, prevPermMeter, prevRejMeter, prevPowerMeter, autoDurationMin, avgFeedFlowRate, avgPermFlowRate, avgRejFlowRate, anomalyRemarkFeed, anomalyRemarkPerm, anomalyRemarkRej, showRejectMeter, feedIsEM, permIsEM, rejIsEM]);
+  }, [minutes, priorVolume, online, roValues, prevFeedMeter, prevPermMeter, prevRejMeter, prevPowerMeter, autoDurationMin, avgFeedFlowRate, avgPermFlowRate, avgRejFlowRate, anomalyRemarkFeed, anomalyRemarkPerm, anomalyRemarkRej, showRejectMeter, feedIsEM, permIsEM, rejIsEM]);
 }

@@ -1,3 +1,4 @@
+import { useRoundSchedule } from './hooks/useRoundSchedule';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -7,7 +8,7 @@ import { useAppStore } from '@/store/appStore';
 import { usePlants } from '@/hooks/usePlants';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { format } from 'date-fns';
+import { format, isSameHour } from 'date-fns';
 import { ExportButton } from '@/components/ExportButton';
 import { Upload, Loader2 } from 'lucide-react';
 import { ImportROReadingsDialog } from '@/features/ro-trains';
@@ -28,12 +29,7 @@ import { trainEmFlags } from '@/lib/trainEmMeter';
 import { trainMeterFlags } from '@/lib/trainMeterPresence';
 
 export function PretreatmentAndROLog() {
-  const qc = useQueryClient();
-  const { activeOperator, isManager } = useAuth();
-  const [showImport, setShowImport] = useState(false);
-  const { selectedPlantId, setSelectedPlantId, addAlerts } = useAppStore();
-  const { data: plants } = usePlants();
-
+  const { selectedPlantId } = useAppStore();
   // Persist plant + train selection across tab switches / browser-focus changes
   const [plantId, setPlantIdState] = useState<string>(() => {
     try { return selectedPlantId || sessionStorage.getItem('pretreat:plantId') || ''; } catch { return ''; }
@@ -51,9 +47,25 @@ export function PretreatmentAndROLog() {
   };
 
   const [dt, setDt] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
+  const [manualTime, setManualTime] = useState(false);
+  const draftStarted = useRef(false);
+  useEffect(() => {
+    if (manualTime) return;
+    const refreshHour = () => {
+      if (draftStarted.current) return;
+      const now = new Date();
+      setDt(value => isSameHour(new Date(value), now) ? value : format(now, "yyyy-MM-dd'T'HH:mm"));
+    };
+    const timer = window.setInterval(refreshHour, 15000);
+    window.addEventListener('focus', refreshHour);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshHour);
+    };
+  }, [manualTime]);
 
   // ── Sync with global plant selector (TopBar) ───────────────────────────────
-  const lastSyncedPlantRef = useRef<string | null>(null);
+  const lastSyncedPlantRef = useRef<string | null>(selectedPlantId);
   useEffect(() => {
     if (selectedPlantId === lastSyncedPlantRef.current) return;
     lastSyncedPlantRef.current = selectedPlantId;
@@ -67,7 +79,11 @@ export function PretreatmentAndROLog() {
     const deepPlant = searchParams.get('plant');
     const deepTrain = searchParams.get('train');
     if (!deepPlant && !deepTrain) return;
-    if (deepPlant) setPlantId(deepPlant);
+    if (deepPlant) {
+      lastSyncedPlantRef.current = deepPlant;
+      setPlantId(deepPlant);
+      useAppStore.getState().setSelectedPlantId(deepPlant);
+    }
     if (deepTrain) setTrainId(deepTrain);
     const sp = new URLSearchParams(searchParams);
     sp.delete('plant'); sp.delete('train');
@@ -76,6 +92,29 @@ export function PretreatmentAndROLog() {
   }, [searchParams]);
 
   // ── Form state & data hooks ───────────────────────────────────────────────
+  useEffect(() => { draftStarted.current = false; }, [trainId, plantId]);
+
+  return <TrainRound draftStarted={draftStarted} key={plantId + '/' + trainId}
+    plantId={plantId} trainId={trainId} dt={dt} setDt={value => { setManualTime(true); setDt(value); }} setTrainId={setTrainId}
+    changePlant={(id) => {
+      lastSyncedPlantRef.current = id;
+      setPlantId(id);
+      setTrainId('');
+      useAppStore.getState().setSelectedPlantId(id);
+    }} />;
+}
+
+function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, changePlant }: {
+  draftStarted: React.MutableRefObject<boolean>;
+  plantId: string; trainId: string; dt: string;
+  setDt: (value: string) => void; setTrainId: (value: string) => void; changePlant: (value: string) => void;
+}) {
+  const qc = useQueryClient();
+  const { activeOperator, isManager } = useAuth();
+  const [showImport, setShowImport] = useState(false);
+  const { addAlerts } = useAppStore();
+  const { data: plants } = usePlants();
+
   const form = usePretreatmentFormState(trainId, null);
   const plant = useMemo(() => plants?.find((p) => p.id === plantId), [plants, plantId]);
   const isSynchronized = (plant as any)?.backwash_mode === 'synchronized';
@@ -88,6 +127,8 @@ export function PretreatmentAndROLog() {
   const showPermeateMeter = meterFlags.permeate;
   const showRejectMeter = meterFlags.reject;
   const showPowerMeter = meterCfg.ro_has_per_train_electricity ?? true;
+  const hourlyQuality = meterCfg.ro_quality_frequency === 'hourly';
+  const hourlyPower = meterCfg.ro_power_frequency === 'hourly';
   const productionLabel = meterCfg.ro_production_source === 'permeate' ? 'Permeate / Production' : 'Permeate / Product';
 
   // Per-stream EM-vs-manual flags from the train's configuration
@@ -190,12 +231,14 @@ export function PretreatmentAndROLog() {
   ]);
 
   // ── Calculations hook ─────────────────────────────────────────────────────
+  const { shift, quality, energy } = useRoundSchedule(trainId, dt, showPowerMeter);
+  const period = energy.data;
   const calc = usePretreatmentCalculations(
     form.roValues,
     data.prevFeedMeter,
     data.prevPermMeter,
     data.prevRejMeter,
-    data.prevPowerMeter,
+    period?.previous ?? null,
     data.autoDurationMin,
     data.avgFeedFlowRate,
     data.avgPermFlowRate,
@@ -207,6 +250,7 @@ export function PretreatmentAndROLog() {
     emFlags.feedIsEM,
     emFlags.permIsEM,
     emFlags.rejIsEM,
+    { minutes: period?.minutes ?? null, priorVolume: period?.volume ?? null, online: form.trainOnline },
   );
 
   const wasOffline = Boolean(train && (train.status === 'Offline' || data.isEffectivelyOffline));
@@ -243,9 +287,18 @@ export function PretreatmentAndROLog() {
     form.setOfflineEnd('');
   };
 
+  const schedulePending = quality.isLoading || (showPowerMeter && energy.isLoading);
+  const missingBaseline = !!form.roValues.power_meter_curr && energy.isError;
+  const previous = data.previousRO;
   const f = (k: string) => ({
+    inputMode: 'decimal' as const,
+    ...(previous && k in previous && previous[k as keyof typeof previous] != null
+      ? { placeholder: 'Prev ' + previous[k as keyof typeof previous] } : {}),
     value: form.roValues[k] ?? '',
-    onChange: (e: any) => form.setRoValues((prev) => ({ ...prev, [k]: e.target.value })),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value;
+      form.setRoValues((prev) => ({ ...prev, [k]: value }));
+    },
   });
 
   // ── Save action hook ──────────────────────────────────────────────────────
@@ -253,6 +306,8 @@ export function PretreatmentAndROLog() {
     submit,
     isSaving: hookIsSaving,
   } = usePretreatmentActions({
+    onSaved: () => { draftStarted.current = false; },
+    qualityDue: hourlyQuality || !quality.data,
     plantId,
     trainId,
     train,
@@ -272,9 +327,9 @@ export function PretreatmentAndROLog() {
   });
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-end justify-between gap-2">
-        <p className="text-sm text-muted-foreground">AFM/MMF, Boosters, Filter Housings & RO Vessel</p>
+    <div className="round-sheet space-y-4" onChangeCapture={() => { draftStarted.current = true; }}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{shift.label} · {shift.timeRange}</p>
         <div className="flex items-center gap-2">
           <Button
             size="sm"
@@ -282,7 +337,7 @@ export function PretreatmentAndROLog() {
             className="gap-1.5 h-8 text-xs"
             onClick={() => setShowImport(true)}
           >
-            <Upload className="h-3.5 w-3.5" /> Import RO CSV
+            <Upload className="h-3.5 w-3.5" /> Import CSV
           </Button>
           <ExportButton table="ro_pretreatment_readings" filters={plantId ? { plant_id: plantId } : undefined} />
         </div>
@@ -311,12 +366,7 @@ export function PretreatmentAndROLog() {
           trains={data.trains ?? []}
           dt={dt}
           isManager={isManager}
-          onPlantChange={(v) => {
-            lastSyncedPlantRef.current = v;
-            setPlantId(v);
-            setTrainId('');
-            setSelectedPlantId(v);
-          }}
+          onPlantChange={changePlant}
           onTrainChange={setTrainId}
           onDtChange={setDt}
         />
@@ -388,14 +438,6 @@ export function PretreatmentAndROLog() {
           />
         )}
 
-        {plant && (
-          <div className="flex items-center justify-between text-2xs text-muted-foreground pt-1 border-t border-border/30">
-            <span>Plant Backwash Architecture:</span>
-            <span className="font-semibold text-foreground px-2 py-0.5 rounded bg-muted/40 border border-border/40">
-              {isSynchronized ? 'Synchronized (Whole Train at Once)' : 'Independent (Per Unit)'}
-            </span>
-          </div>
-        )}
       </Card>
 
       {train && (
@@ -411,24 +453,48 @@ export function PretreatmentAndROLog() {
             />
           )}
 
-          {!isOfflineBlocked && (
+          {!data.isStatusLoading && !isOfflineBlocked && (
             <>
-              <PretreatmentStagesContainer
-                train={train}
-                isSynchronized={isSynchronized}
-                form={form}
-                data={data}
-                boosterConfig={boosterConfig}
-                cartridgeHousingLabel={cartridgeHousingLabel}
-                changedElementLabel={changedElementLabel}
-              />
-              {form.cartridgeSectionStarted && (
+              {previous && (
+                <p className="text-xs text-muted-foreground">
+                  Latest RO entry · {format(new Date(previous.reading_datetime), 'd MMM, HH:mm')}
+                  {isSameHour(new Date(previous.reading_datetime), new Date(dt)) && ' · Check the log before adding another reading.'}
+                </p>
+              )}
+              <nav aria-label="Reading sections" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-primary">
+                <a href="#ro-hourly">RO readings</a>
+                <a href="#pretreatment-checks">Pretreatment</a>
+                <a href="#shift-check">{hourlyQuality ? 'Water quality' : 'Shift quality'}</a>
+                {showPowerMeter && <a href="#daily-power">{hourlyPower ? 'Power' : 'Daily power'}</a>}
+              </nav>
+              {(quality.isError || energy.isError) && <p role="alert" className="text-sm text-destructive">
+                Schedule unavailable. Check shift readings and the power baseline before saving.
+                <button type="button" className="ml-2 underline" onClick={() => {
+                  void quality.refetch();
+                  if (showPowerMeter) void energy.refetch();
+                }}>Retry</button>
+              </p>}
                 <RoVesselContainer
                   train={train}
                   meterCfg={meterCfg}
                   siblingTrains={siblingTrains ?? []}
                   form={form}
-                  data={data}
+                  data={{ ...data, prevPowerMeter: period?.previous ?? null }}
+                  qualityTime={!hourlyQuality && quality.data ? format(new Date(quality.data.reading_datetime), 'HH:mm') : undefined}
+                  powerRecorded={!hourlyPower && !!period?.recorded}
+                  powerMinutes={period ? Math.round(period.minutes) : null}
+                  pretreatment={<section id="pretreatment-checks" className="space-y-3">
+                    <h3 className="font-semibold">Pretreatment</h3>
+                    <PretreatmentStagesContainer
+                      train={train}
+                      isSynchronized={isSynchronized}
+                      form={form}
+                      data={data}
+                      boosterConfig={boosterConfig}
+                      cartridgeHousingLabel={cartridgeHousingLabel}
+                      changedElementLabel={changedElementLabel}
+                    />
+                  </section>}
                   calc={calc}
                   showFeedMeter={showFeedMeter}
                   showPermeateMeter={showPermeateMeter}
@@ -442,12 +508,12 @@ export function PretreatmentAndROLog() {
                   productionLabel={productionLabel}
                   onFieldChange={f}
                 />
-              )}
+
             </>
           )}
 
-          {train && (!form.trainOnline || (isDowntimeResolved && form.cartridgeSectionStarted)) && (
-            <Button onClick={submit} disabled={hookIsSaving || (!isExemption && calc.anomalyRemarksMissing)} className="w-full h-12 text-base font-semibold gap-2">
+          {train && !data.isStatusLoading && (!form.trainOnline || isDowntimeResolved) && (
+            <Button onClick={submit} disabled={hookIsSaving || (form.trainOnline && (schedulePending || missingBaseline)) || (!isExemption && calc.anomalyRemarksMissing)} className="sticky bottom-20 md:bottom-3 z-10 w-full h-12 text-base font-semibold gap-2">
               {hookIsSaving && <Loader2 className="h-4 w-4 animate-spin" />}
               {hookIsSaving
                 ? 'Saving…'
@@ -457,14 +523,14 @@ export function PretreatmentAndROLog() {
                 ? 'Save Offline Record'
                 : wasOffline
                 ? 'Save Reading & Mark Train Online'
-                : 'Save Pre-Treatment & RO Reading'}
+                : 'Save hourly reading'}
             </Button>
           )}
         </>
       )}
 
       {!train && plantId && (
-        <Card className="p-4 text-center text-xs text-muted-foreground">Select a train to log pre-treatment and RO data</Card>
+        <Card className="p-4 text-center text-xs text-muted-foreground">Select a train to begin the hourly round.</Card>
       )}
     </div>
   );

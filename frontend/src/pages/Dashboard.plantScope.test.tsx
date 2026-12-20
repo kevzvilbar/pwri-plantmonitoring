@@ -23,7 +23,8 @@ vi.mock('@tanstack/react-query', () => ({
   useQuery: () => ({ data: undefined }),
   useQueryClient: () => ({}),
 }));
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('@/hooks/usePermission', () => ({ useCan: () => () => true }));
+vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn(), Link: 'a' }));
 vi.mock('@/pages/Compliance', () => ({ loadThresholds: () => ({}), DEFAULT_THRESHOLDS: {} }));
 
 const production = vi.fn();
