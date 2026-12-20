@@ -80,6 +80,17 @@ Build: `cd frontend && npm ci && npm run build`.
   so one codebase serves both `/` (Vercel) and `/pwri-plantmonitoring/`
   (Pages).
 
+### Test deployment
+
+The separate Vercel project `pwri-plantmonitoring-test` tracks the `test` branch.
+Use `frontend` as its Root Directory and Vite as the Framework Preset. The
+archived FastAPI service under `docs/archive` is not a deployment target.
+Set the two required Supabase browser variables in the test project's
+Production environment, which serves its stable test domain.
+
+**The test domain uses the live PWRI database.** Use read-only smoke checks
+unless a real change to plant data is intended.
+
 ## 5. Optional integrations
 
 ### 5a. Train-offline email alerts (Resend)
