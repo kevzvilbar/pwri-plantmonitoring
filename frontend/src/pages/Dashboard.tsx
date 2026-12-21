@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { CanLink } from '@/components/CanLink';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileSpreadsheet } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { usePlantStore } from '@/store/plantStore';
 import { useChartStore } from '@/store/chartStore';
@@ -331,6 +330,12 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-3 animate-fade-in">
+      <ExceptionStrip
+        plantIds={plantIds}
+        openIncidentCount={openIncidentCount}
+        onNavigateProblem={handleNavigateProblem}
+      />
+
       {/* Mobile-first 2-second glanceable hero card */}
       <div className="md:hidden">
         <MobilePlantStatusCard
@@ -347,7 +352,7 @@ export default function Dashboard() {
           unacknowledgedAlertsCount={alertBadgeCount}
           trainsCount={qualityStats.qualityTrainIds?.length ?? 0}
           onlineTrainsCount={qualityStats.roByTrain?.length ?? 0}
-          onOpenLogReading={() => navigate('/operations?action=log')}
+          onOpenLogReading={() => navigate('/activities')}
           onViewIncidents={() => navigate('/incidents')}
           onViewAlerts={() => navigate('/alerts')}
         />
@@ -371,32 +376,17 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* Exception-first alarm strip: shows active critical/warning alerts or calm nominal status */}
-      <ExceptionStrip
-        plantIds={plantIds}
-        openIncidentCount={openIncidentCount}
-        onNavigateProblem={handleNavigateProblem}
-      />
-
-      <nav aria-label="Operator shortcuts" className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium">
-        <CanLink module="ro_trains">
-          <Link className="inline-flex min-h-10 items-center rounded-md bg-primary text-primary-foreground px-4 hover:bg-primary/90" to="/ro-trains?tab=pretreat-ro">Hourly RO readings</Link>
-          <Link className="inline-flex min-h-10 items-center rounded-md border border-border bg-card px-3 hover:bg-muted" to="/ro-trains?tab=shift">Shift log</Link>
-        </CanLink>
-        <CanLink module="operations">
-          <Link className="inline-flex min-h-10 items-center rounded-md border border-border bg-card px-3 hover:bg-muted" to="/operations">Daily readings</Link>
-        </CanLink>
-        <CanLink module="data_exports">
-          <button
-            type="button"
-            onClick={() => setExportROOpen(true)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-foreground hover:bg-muted cursor-pointer"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-            <span>Extract RO Logs</span>
-          </button>
-        </CanLink>
-      </nav>
+      {(can('operations') || can('ro_trains') || can('data_exports')) && (
+        <nav aria-label="Plant records" className="flex flex-wrap items-center gap-x-5 text-sm font-medium text-primary">
+          {(can('operations') || can('ro_trains')) && <>
+            <Link className="py-3 hover:underline" to="/activities">Log activity</Link>
+            <Link className="py-3 hover:underline" to="/history">History</Link>
+          </>}
+          <CanLink module="data_exports">
+            <button type="button" onClick={() => setExportROOpen(true)} className="ml-auto py-3 hover:underline">Extract RO Logs</button>
+          </CanLink>
+        </nav>
+      )}
 
       <div className={cn(selectedPlantId && 'hidden md:block')}>
         <PlantHealthStrip
@@ -427,6 +417,9 @@ export default function Dashboard() {
 
       {(activeDomain === 'all' || activeDomain === 'flow') && (
         <div className="space-y-3">
+          <CanLink module="ro_trains">
+            <TrainReadings stats={qualityStats} />
+          </CanLink>
           <OverviewCluster
             consumption={prodStats.consumption}
             dConsumption={prodStats.dConsumption}
@@ -442,9 +435,6 @@ export default function Dashboard() {
             plantIds={plantIds}
             onMetricClick={handleMetricClick}
           />
-          <CanLink module="ro_trains">
-            <TrainReadings stats={qualityStats} />
-          </CanLink>
         </div>
       )}
 

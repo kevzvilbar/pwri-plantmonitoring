@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { format, isSameHour } from 'date-fns';
-import { ArrowRight } from 'lucide-react';
 import { useNow } from '@/hooks/useNow';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
 import { cn } from '@/lib/utils';
@@ -18,7 +17,12 @@ function FlowHistory({ rows, now }: { rows: Reading[]; now: Date }) {
   if (values.length < 2) return <span className="text-muted-foreground">—</span>;
   const max = Math.max(1, ...values.map((point) => point.y));
   return (
-    <svg viewBox="0 0 120 30" className="h-8 w-32 text-primary" role="img" aria-label="Permeate flow over the last 24 hours">
+    <svg
+      viewBox="0 0 120 30"
+      className="h-8 w-32 text-primary"
+      role="img"
+      aria-label="Permeate flow over the last 24 hours"
+    >
       {values.map(({ x, y }, i) => {
         const prev = values[i - 1];
         return (
@@ -55,19 +59,39 @@ export function TrainReadings({ stats }: { stats: Stats }) {
     grouped.set(row.train_id, rows);
   }
 
+  const trains = ids
+    .flatMap((id) => {
+      const train = stats.qualityTrainMeta2.get(id);
+      if (!train) return [];
+      const rows = grouped.get(id) ?? [];
+      const last = rows[0];
+      const offline = Boolean(last && isOfflineRORecord(last));
+      const stopped = train.status === 'Offline' || train.status === 'Maintenance';
+      const current = Boolean(last && !offline && isSameHour(new Date(last.reading_datetime), now));
+      const isDue = !stats.readingsLoading && !stats.readingsError && !current && !stopped;
+      return [{ id, train, rows, last, current, offline, stopped, isDue }];
+    })
+    .sort((a, b) => Number(b.isDue) - Number(a.isDue));
+  const due = trains.filter((t) => t.isDue).length;
+
   return (
     <section aria-label="Recent RO readings" className="rounded-lg border border-border bg-card">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold tracking-tight text-foreground">RO train readings</h2>
-          <p className="text-xs text-muted-foreground">Latest hourly telemetry across assigned trains</p>
+          <p className="text-xs text-muted-foreground">
+            {stats.readingsError
+              ? 'Readings unavailable'
+              : stats.readingsLoading
+                ? 'Checking readings…'
+                : due + ' due this hour · ' + trains.length + (trains.length === 1 ? ' train' : ' trains')}
+          </p>
         </div>
         <Link
-          className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-primary hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-primary hover:underline"
           to="/ro-trains?tab=overview"
         >
           <span>View all trains</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </header>
       <div className="max-h-96 overflow-auto">
@@ -83,35 +107,29 @@ export function TrainReadings({ stats }: { stats: Stats }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {ids.map((id) => {
-              const train = stats.qualityTrainMeta2.get(id);
-              const rows = grouped.get(id) ?? [];
-              const last = rows[0];
-              if (!train) return null;
-
-              const offline = Boolean(last && isOfflineRORecord(last));
-              const current = Boolean(last && isSameHour(new Date(last.reading_datetime), now));
-              const isDue = !stats.readingsLoading && !stats.readingsError && (!last || (!current && !offline));
+            {trains.map(({ id, train, rows, last, offline, current, stopped, isDue }) => {
               const name = train.train_name || `RO ${train.train_number}`;
-              const hourlyLink = `/ro-trains?tab=pretreat-ro&plant=${encodeURIComponent(train.plant_id)}&train=${encodeURIComponent(id)}`;
+              const hourlyLink = `/activities?task=ro&plant=${encodeURIComponent(train.plant_id)}&train=${encodeURIComponent(id)}`;
 
-              const statusLabel = !last
-                ? stats.readingsError
-                  ? 'Unavailable'
-                  : stats.readingsLoading
-                    ? 'Loading…'
-                    : 'No entry in 24 h'
-                : offline
-                  ? 'Offline record'
-                  : current
-                    ? 'This hour'
-                    : 'Due this hour';
+              const statusLabel = stopped
+                ? train.status
+                : !last
+                  ? stats.readingsError
+                    ? 'Unavailable'
+                    : stats.readingsLoading
+                      ? 'Loading…'
+                      : 'No entry in 24 h'
+                  : offline
+                    ? 'Offline record'
+                    : current
+                      ? 'This hour'
+                      : 'Due this hour';
 
               return (
                 <tr key={id} className="hover:bg-muted/40 transition-colors">
-                  <td className="px-4 py-3 font-medium">
+                  <td className="px-3 py-2 font-medium">
                     <Link
-                      className="text-primary hover:underline"
+                      className="inline-flex min-h-11 items-center text-primary hover:underline"
                       to={`/ro-trains?tab=overview&log=1&plant=${encodeURIComponent(train.plant_id)}&train=${encodeURIComponent(id)}`}
                     >
                       {name}
@@ -119,6 +137,12 @@ export function TrainReadings({ stats }: { stats: Stats }) {
                     <span className="block text-xs font-normal text-muted-foreground">
                       {stats.plantCodeById.get(train.plant_id)}
                     </span>
+                    {last && !offline && (
+                      <div className="mt-1 font-normal tabular-nums sm:hidden">
+                        <div>{last.permeate_flow?.toFixed(2) ?? '—'} m³/h</div>
+                        <div>{last.recovery_pct?.toFixed(1) ?? '—'}% recovery</div>
+                      </div>
+                    )}
                   </td>
                   <td className="hidden px-3 lg:table-cell">
                     <FlowHistory rows={rows} now={now} />
@@ -140,7 +164,7 @@ export function TrainReadings({ stats }: { stats: Stats }) {
                       <span
                         className={cn(
                           'font-medium',
-                          offline
+                          stopped || offline
                             ? 'text-danger-text'
                             : current
                               ? 'text-ok-text'
@@ -154,10 +178,9 @@ export function TrainReadings({ stats }: { stats: Stats }) {
                       {isDue && (
                         <Link
                           to={hourlyLink}
-                          className="inline-flex min-h-7 items-center gap-0.5 font-semibold text-primary hover:underline"
+                          className="inline-flex min-h-11 items-center gap-0.5 font-semibold text-primary hover:underline"
                         >
-                          <span>Log</span>
-                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                          <span>Log reading</span>
                         </Link>
                       )}
                     </div>

@@ -16,7 +16,7 @@ import { useMyShiftSummary } from '../hooks/useMyShiftSummary';
 import '@/features/ro-trains/rounds.css';
 
 const Hourly = lazy(() => import('@/features/ro-trains/pretreatment/PretreatmentAndROLog').then(m => ({ default: m.PretreatmentAndROLog })));
-const Ledger = lazy(() => import('@/features/ro-trains/RoundLedger').then(m => ({ default: m.RoundLedger })));
+const HistoryPage = lazy(() => import('./HistoryPage'));
 const Quality = lazy(() => import('@/features/ro-trains/activities/dialogs/ShiftQualityDialog').then(m => ({ default: m.ShiftQualityDialog })));
 const TrainPower = lazy(() => import('@/features/ro-trains/activities/dialogs/TrainPowerDialog').then(m => ({ default: m.TrainPowerDialog })));
 const Backwash = lazy(() => import('@/features/ro-trains/activities/dialogs/BackwashLogDialog').then(m => ({ default: m.BackwashLogDialog })));
@@ -66,10 +66,11 @@ export default function ActivitiesPage({ history = false }: { history?: boolean 
       {!active.plants.length && <p>Plant list unavailable. Check your connection and try again.</p>}
     </section>;
   }
-  return <PlantActivities key={active.plantId} active={active} history={history} />;
+  if (history) return <Suspense fallback={<Loading />}><HistoryPage key={active.plantId} active={active} /></Suspense>;
+  return <PlantActivities key={active.plantId} active={active} />;
 }
 
-function PlantActivities({ active, history }: { active: ActivePlant; history: boolean }) {
+function PlantActivities({ active }: { active: ActivePlant }) {
   const { plant, plantId } = active;
   const can = useCan();
   const { user, activeOperator } = useAuth();
@@ -78,13 +79,13 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const requestedTask = history ? '' : params.get('task') ?? '';
+  const requestedTask = params.get('task') ?? '';
   const origin = params.get('origin');
   const destination = origin === 'shift' ? '/shift' : origin === 'history' ? '/history' : '/activities';
   // Only pop history for a known in-app entry. Direct links need a safe fallback.
   const close = () => location.state?.activitySource === destination
     ? navigate(-1) : navigate(destination, { replace: true });
-  const entryState = { activitySource: history ? '/history' : '/activities' };
+  const entryState = { activitySource: '/activities' };
   const summary = useMyShiftSummary([plantId], plantId);
   const { config, isLoading: configLoading } = usePlantMeterConfig(plantId);
   const trainQuery = useROTrains(ro ? [plantId] : []);
@@ -99,7 +100,7 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
   const plantName = plant?.name ?? 'Selected plant';
   const activityUrl = (name: string, train?: string) => {
     const query = new URLSearchParams({ task: name });
-    if (history || origin === 'history') query.set('origin', 'history');
+    if (origin === 'history') query.set('origin', 'history');
     else if (origin === 'shift') query.set('origin', 'shift');
     if (train) query.set('train', train);
     return '/activities?' + query;
@@ -151,31 +152,18 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
     <div className="activity-home mx-auto max-w-4xl space-y-5 pb-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1>{history ? 'History' : trainPicker ? 'Select an RO train' : meterPicker ? 'Meter reading' : 'Activities'}</h1>
+          <h1>{trainPicker ? 'Select an RO train' : meterPicker ? 'Meter reading' : 'Activities'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{plantName}</p>
         </div>
         {trainPicker || meterPicker ? (
           <Button variant="ghost" onClick={close}>Back</Button>
         ) : (
-          <Link className="py-3 text-sm font-medium text-primary hover:underline" to={history ? '/activities' : '/history'}>
-            {history ? 'Activities' : 'History'}
+          <Link className="py-3 text-sm font-medium text-primary hover:underline" to="/history">
+            History
           </Link>
         )}
       </header>
-      {history ? (
-        <>
-          {ro && <Suspense fallback={<Loading />}>
-            <Ledger activityEntry plantId={plantId} trains={trains} showPowerMeter={power} onLogActivity={kind => navigate(activityUrl(kind))} />
-          </Suspense>}
-          {daily && <section className="space-y-2">
-            <h2 className="font-semibold">Daily readings today</h2>
-            <div className="rounded-lg border bg-card">
-              {summary.dailySteps.map(step => row(step.key, meters[step.key].label, step.detail))}
-              {!summary.dailySteps.length && <p className="p-4 text-sm">{summary.isLoading ? 'Loading…' : summary.isError ? 'Unavailable' : 'No checks scheduled'}</p>}
-            </div>
-          </section>}
-        </>
-      ) : trainPicker ? (
+      {trainPicker ? (
         <div className="rounded-lg border bg-card">
           {trains.map(train => {
             const item = summary.trains.find(t => t.id === train.id);
@@ -214,7 +202,7 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
           </section>}
         </div>
       )}
-      {!history && !trainPicker && !meterPicker && ro && <Link className="inline-block py-2 text-sm font-medium text-primary hover:underline" to="/ro-trains?tab=overview">Train overview</Link>}
+      {!trainPicker && !meterPicker && ro && <Link className="inline-block py-2 text-sm font-medium text-primary hover:underline" to="/ro-trains?tab=overview">Train overview</Link>}
       <Suspense key={[user?.id, activeOperator?.id, task].join(':')} fallback={<Loading />}>{form()}</Suspense>
     </div>
   );

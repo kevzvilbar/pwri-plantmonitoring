@@ -1,15 +1,4 @@
 import { useState, useEffect } from 'react';
-import {
-  Droplet,
-  FlaskConical,
-  Zap,
-  ShieldCheck,
-  Activity,
-  ClipboardList,
-  LayoutGrid,
-  ListCollapse,
-  ExternalLink,
-} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { DashboardViewMode, RangeKey } from '@/components/dashboard/types';
@@ -21,30 +10,27 @@ export interface DashboardSection {
   id: string;
   label: string;
   shortLabel: string;
-  icon: typeof Droplet;
-  accent: string;
 }
 
 const DASHBOARD_SECTIONS: DashboardSection[] = [
-  { id: 'action-center', label: 'Action Center', shortLabel: 'Action', icon: ClipboardList, accent: 'text-warn-text' },
-  { id: 'overview-cluster', label: 'Overview', shortLabel: 'Overview', icon: Droplet, accent: 'text-primary' },
-  { id: 'quality-cluster', label: 'Quality', shortLabel: 'Quality', icon: FlaskConical, accent: 'text-accent' },
-  { id: 'cost-cluster', label: 'Production Cost', shortLabel: 'Cost', icon: Zap, accent: 'text-chart-6' },
-  { id: 'health-cluster', label: 'Health & Coverage', shortLabel: 'Health', icon: Activity, accent: 'text-info' },
-  { id: 'audits-cluster', label: 'Data Trust', shortLabel: 'Trust', icon: ShieldCheck, accent: 'text-highlight' },
+  { id: 'action-center', label: 'Action Center', shortLabel: 'Action' },
+  { id: 'overview-cluster', label: 'Overview', shortLabel: 'Overview' },
+  { id: 'quality-cluster', label: 'Quality', shortLabel: 'Quality' },
+  { id: 'cost-cluster', label: 'Production Cost', shortLabel: 'Cost' },
+  { id: 'health-cluster', label: 'Health & Coverage', shortLabel: 'Health' },
+  { id: 'audits-cluster', label: 'Data Trust', shortLabel: 'Trust' },
 ];
 
 const PULSE_DOMAIN_TABS: ReadonlyArray<{
   id: PulseDomainTab;
   label: string;
   shortLabel: string;
-  icon: typeof Droplet;
 }> = [
-  { id: 'flow', label: 'Flow', shortLabel: 'Flow', icon: Droplet },
-  { id: 'quality', label: 'Quality', shortLabel: 'Quality', icon: FlaskConical },
-  { id: 'cost', label: 'Cost', shortLabel: 'Cost', icon: Zap },
-  { id: 'health', label: 'Health & Trust', shortLabel: 'Health', icon: Activity },
-  { id: 'all', label: 'All', shortLabel: 'All', icon: LayoutGrid },
+  { id: 'flow', label: 'Overview', shortLabel: 'Overview' },
+  { id: 'quality', label: 'Quality', shortLabel: 'Quality' },
+  { id: 'cost', label: 'Cost', shortLabel: 'Cost' },
+  { id: 'health', label: 'Health & Trust', shortLabel: 'Health' },
+  { id: 'all', label: 'All', shortLabel: 'All' },
 ];
 
 export interface DashboardSectionNavProps {
@@ -140,7 +126,6 @@ export function DashboardSectionNav({
             className="flex items-center gap-1 overflow-x-auto no-scrollbar scroll-smooth min-w-0 flex-1"
           >
             {PULSE_DOMAIN_TABS.map((tab) => {
-              const Icon = tab.icon;
               const isActive = activeDomain === tab.id;
               return (
                 <button
@@ -151,13 +136,12 @@ export function DashboardSectionNav({
                   data-testid={`pulse-domain-tab-${tab.id}`}
                   onClick={() => onDomainChange(tab.id)}
                   className={cn(
-                    'flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer select-none',
+                    'flex min-h-11 min-w-11 shrink-0 items-center justify-center border-b-2 px-1.5 sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer select-none',
                     isActive
-                      ? 'bg-primary text-primary-foreground font-semibold'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                      ? 'border-primary text-primary font-semibold'
+                      : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">{tab.label}</span>
                   <span className="sm:hidden">{tab.shortLabel}</span>
                 </button>
@@ -177,7 +161,7 @@ export function DashboardSectionNav({
                       'flex items-center gap-1.5 h-9 px-3 rounded-md text-sm font-medium transition-colors cursor-pointer select-none',
                       isActive
                         ? 'bg-primary/10 text-primary font-semibold'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
                   >
                     <span className="hidden sm:inline">{sec.label}</span>
@@ -195,34 +179,31 @@ export function DashboardSectionNav({
               type="single"
               value={viewMode}
               onValueChange={(v) => v && onViewModeChange(v as DashboardViewMode)}
-              className="h-8 bg-muted border border-border rounded-full p-0.5 gap-0.5"
+              className="h-11 bg-muted border border-border rounded-md p-0.5 gap-0.5"
               data-testid="floating-dashboard-view-mode"
             >
               <ToggleGroupItem
                 value="inline"
-                className="h-7 px-2.5 rounded-full text-xs gap-1 text-muted-foreground hover:text-foreground data-[state=on]:bg-highlight data-[state=on]:text-highlight-foreground data-[state=on]:font-semibold transition-all cursor-pointer"
+                className="h-9 px-2.5 rounded text-xs gap-1 text-muted-foreground hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-primary data-[state=on]:font-semibold transition-all cursor-pointer"
                 title="Inline — all trend graphs visible directly on the dashboard"
                 aria-label="Inline view"
               >
-                <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 <span className="hidden md:inline font-medium">Inline</span>
               </ToggleGroupItem>
               <ToggleGroupItem
                 value="sections"
-                className="h-7 px-2.5 rounded-full text-xs gap-1 text-muted-foreground hover:text-foreground data-[state=on]:bg-highlight data-[state=on]:text-highlight-foreground data-[state=on]:font-semibold transition-all cursor-pointer"
+                className="h-9 px-2.5 rounded text-xs gap-1 text-muted-foreground hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-primary data-[state=on]:font-semibold transition-all cursor-pointer"
                 title="Sections — click any KPI card to fold/unfold its trend chart inline"
                 aria-label="Sections view"
               >
-                <ListCollapse className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 <span className="hidden md:inline font-medium">Sections</span>
               </ToggleGroupItem>
               <ToggleGroupItem
                 value="popup"
-                className="h-7 px-2.5 rounded-full text-xs gap-1 text-muted-foreground hover:text-foreground data-[state=on]:bg-highlight data-[state=on]:text-highlight-foreground data-[state=on]:font-semibold transition-all cursor-pointer"
+                className="h-9 px-2.5 rounded text-xs gap-1 text-muted-foreground hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-primary data-[state=on]:font-semibold transition-all cursor-pointer"
                 title="Dialog — click a KPI card to open its trend chart in a dialog"
                 aria-label="Dialog view"
               >
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 <span className="hidden md:inline font-medium">Dialog</span>
               </ToggleGroupItem>
             </ToggleGroup>

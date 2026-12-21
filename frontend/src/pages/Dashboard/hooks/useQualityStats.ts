@@ -12,7 +12,8 @@ export interface UseQualityStatsParams {
 }
 
 const EMPTY_TRAIN_IDS: string[] = [];
-const EMPTY_TRAIN_META_MAP = new Map<string, { plant_id: string; train_number: number | null; train_name: string | null; well_id: string | null; unit_type: string | null }>();
+type TrainMeta = { plant_id: string; train_number: number | null; train_name: string | null; well_id: string | null; unit_type: string | null; status?: string | null };
+const EMPTY_TRAIN_META_MAP = new Map<string, TrainMeta>();
 
 export function useQualityStats({
   plantIds,
@@ -23,14 +24,15 @@ export function useQualityStats({
   const { data: _qualityTrainMeta } = useQuery({
     queryKey: ['dash-quality-train-meta', plantIds],
     queryFn: async () => {
-      if (!plantIds.length) return { ids: [] as string[], metaMap: {} as Record<string, { plant_id: string; train_number: number | null; train_name: string | null; well_id: string | null; unit_type: string | null }> };
+      if (!plantIds.length) return { ids: [] as string[], metaMap: {} as Record<string, TrainMeta> };
       // Phase 1 (FREE-PLAN-BUDGET-PLAN): read the canonical ['ro_trains', ids] cache
       // entry instead of issuing a dedicated column-subset request.
       const rows = await ensureROTrains(qc, plantIds);
-      const metaMap: Record<string, { plant_id: string; train_number: number | null; train_name: string | null; well_id: string | null; unit_type: string | null }> = {};
+      const metaMap: Record<string, TrainMeta> = {};
       rows.forEach((t) => {
         metaMap[t.id] = {
           plant_id:     t.plant_id,
+          status:       t.status,
           train_number: t.train_number ?? null,
           train_name:   t.name ?? null,
           well_id:      t.well_id ?? null,
@@ -47,7 +49,7 @@ export function useQualityStats({
     const raw = _qualityTrainMeta?.metaMap;
     if (!raw) return EMPTY_TRAIN_META_MAP;
     if (raw instanceof Map) return raw;
-    const map = new Map<string, { plant_id: string; train_number: number | null; train_name: string | null; well_id: string | null; unit_type: string | null }>();
+    const map = new Map<string, TrainMeta>();
     if (typeof raw === 'object') {
       Object.entries(raw).forEach(([k, v]) => map.set(k, v));
     }
