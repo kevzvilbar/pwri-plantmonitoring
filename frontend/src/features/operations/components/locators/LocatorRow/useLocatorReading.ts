@@ -1,3 +1,4 @@
+import { useReadingSaved } from '@/components/OdometerRollerInput/MeterRound';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -40,12 +41,16 @@ export function useLocatorReading({
   locator, plantId, previous, previousDt, latestReading, todayReadings,
   avgVol, userId, onSaved, isManagerOrAdmin, maxReadingsPerDay = 3,
 }: UseLocatorReadingOptions) {
+  const afterReading = useReadingSaved();
   const isMobile = useIsMobile();
   const qc = useQueryClient();
   const { user, profile, activeOperator } = useAuth();
   const actorLabel = user?.email ?? 'Unknown user';
 
-  const [reading, setReading] = useState('');
+  const { draft: draftReading, setDraft: setDraftReading, clearDraft: clearDraftReading } = useDraft(
+    ['locator', userId, plantId, locator.id, format(new Date(), 'yyyy-MM-dd')].join(':'),
+    { value: '' }, { debounceMs: 0 });
+  const [reading, setReading] = useState(draftReading.value);
   const lastPrefilledLoc = useRef<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBefore, setEditBefore] = useState<Record<string, unknown> | null>(null);
@@ -75,13 +80,6 @@ export function useLocatorReading({
       return data;
     },
   });
-
-  const { draft: draftReading, setDraft: setDraftReading, clearDraft: clearDraftReading } =
-    useDraft(`loc-reading-${locator.id}`, { value: '' });
-
-  useEffect(() => {
-    if (reading === '' && draftReading.value) setReading(draftReading.value);
-  }, [reading, draftReading.value]);
 
   const locInputMode: 'raw' | 'direct' = locator.default_input_mode === 'direct' ? 'direct' : 'raw';
 
@@ -340,7 +338,8 @@ export function useLocatorReading({
     setAnomalyRemark('');
     setJustSaved(true);
     setTimeout(() => setJustSaved(false), 500);
-    setReading(''); clearDraftReading(); setEditingId(null); onSaved();
+    setReading(''); if (!editingId) clearDraftReading(); setEditingId(null); onSaved();
+    if (!editingId) afterReading?.(locator.id, customDt);
     setEditBefore(null); setEditReason(''); setEditCustomReason('');
   };
 

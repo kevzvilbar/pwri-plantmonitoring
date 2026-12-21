@@ -47,6 +47,14 @@ it('keeps forms closed until an activity and a meter type are selected', async (
   expect(screen.getByText('RO monitoring')).toBeVisible();
 });
 
+it('returns from the meter chooser without opening a form', () => {
+  open();
+  fireEvent.click(screen.getByText('Meter reading'));
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByText('Routine checks')).toBeVisible();
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
 it('opens the selected train and returns to the shift after the save callback', async () => {
   open('/activities?task=ro&origin=shift');
   fireEvent.click(screen.getByText('RO-01'));

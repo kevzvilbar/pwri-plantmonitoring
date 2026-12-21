@@ -1,3 +1,5 @@
+import { format } from 'date-fns';
+import { useNow } from '@/hooks/useNow';
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -33,7 +35,8 @@ export default function MyShiftPage() {
   );
   const plantIds = useMemo(() => visiblePlants.map((p) => p.id), [visiblePlants]);
 
-  const shiftInfo = getCurrentShift();
+  const now = useNow();
+  const shiftInfo = getCurrentShift(now);
   const currentOp = activeOperator ?? profile;
   const isOverride = Boolean(activeOperatorId && activeOperatorId !== user?.id);
   const plantTitle =
@@ -93,7 +96,11 @@ export default function MyShiftPage() {
   const plantQuery = summary.scopedDailyPlantId ? '&plant=' + encodeURIComponent(summary.scopedDailyPlantId) : '';
   const hourly = '/activities?task=ro&origin=shift' + plantQuery;
   const daily = '/activities?task=meters&origin=shift' + plantQuery;
-  const logNowRoute = next?.route ?? hourly;
+  const logNowRoute = next?.route ?? '/activities';
+  const samples = summary.trains.filter(t => t.qualityRecorded !== undefined);
+  const currentHour = format(now, 'HH:00') + ' – ' + format(now, 'HH:59');
+  const dueLabel = next?.kind === 'hourly' ? currentHour : next?.kind === 'quality' ? 'This shift'
+    : next?.kind === 'daily' ? 'Today' : 'Follow-up';
   const alerts = (
     <button type="button" onClick={handleOpenTopAlert}
       className={cn('flex w-full items-center justify-between gap-4 px-4 py-3 text-left text-sm hover:bg-muted',
@@ -111,11 +118,11 @@ export default function MyShiftPage() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 pb-6" data-testid="my-shift-page">
+    <div className="shift-home mx-auto max-w-4xl space-y-5 pb-6" data-testid="my-shift-page">
       <header className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 className="break-words font-semibold">{plantTitle}</h1>
-          <p className="text-sm tabular-nums text-muted-foreground">{shiftInfo.name} · {shiftInfo.timeRange}</p>
+          <p className="text-sm tabular-nums text-muted-foreground">{format(now, 'EEE, d MMM')} · {shiftInfo.name} · {shiftInfo.timeRange}</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 border-y text-sm">
           <div className="py-2">
@@ -150,43 +157,47 @@ export default function MyShiftPage() {
         </section>
       ) : (
         <section aria-label="Shift progress" className="overflow-hidden rounded-lg border bg-card">
-          <div className="flex flex-col gap-4 border-b bg-primary/[.045] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="shift-next">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">{next ? 'Next task' : 'Readings'}</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight">
+              <p className="mb-2 text-sm font-medium tabular-nums">
+                {next ? 'Next task · ' + dueLabel : 'Readings'}
+              </p>
+              <h2 className="text-2xl font-semibold tracking-tight">
                 {next?.label ?? (summary.progress.total ? 'Current checks complete' : 'No checks scheduled')}
               </h2>
             </div>
             <Button asChild className="min-h-12 px-6 text-base">
               <Link to={logNowRoute} data-testid="my-shift-log-now">
-                {!next ? 'Open hourly log' : next.kind === 'gap' ? 'Review gap' : next.kind === 'daily' ? 'Open daily check' : 'Log reading'}
+                {!next ? 'All activities' : next.kind === 'gap' ? 'Review gap' : next.kind === 'daily' ? 'Open daily check'
+                  : next.kind === 'quality' ? 'Record sample' : 'Start reading'}
               </Link>
             </Button>
           </div>
-          <div className="grid divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            <div className="p-4 sm:p-5">
-              <CheckCount label="Hourly RO" to={hourly} done={summary.trains.length - dueTrains.length} total={summary.trains.length} />
+          <div className="divide-y px-4 sm:px-6">
+            <CheckCount label="Hourly RO" period="This hour" to={hourly} done={summary.trains.length - dueTrains.length} total={summary.trains.length}>
               {summary.trains.map(t => (
                 <Link key={t.id} className="shift-row" to={(t.loggedThisHour ? '/ro-trains?tab=overview&log=1' : '/activities?task=ro&origin=shift') +
                   '&plant=' + encodeURIComponent(t.plantId) + '&train=' + encodeURIComponent(t.id)}>
                   <span>{t.label}{visiblePlants.length > 1 && <small className="block text-muted-foreground">{visiblePlants.find(p => p.id === t.plantId)?.name}</small>}</span>
-                  <span className={t.loggedThisHour ? 'text-muted-foreground' : 'font-semibold text-primary'}>{t.loggedThisHour ? 'Recorded' : 'Due'}</span>
+                  <span>{t.loggedThisHour ? 'Recorded' : 'Due'}</span>
                 </Link>
               ))}
-              {!summary.trains.length && <p className="py-3 text-sm text-muted-foreground">No running trains</p>}
-            </div>
-            <div className="p-4 sm:p-5">
-              <CheckCount label="Daily checks" to={daily} done={dailyDone} total={summary.dailySteps.length} />
+            </CheckCount>
+            {samples.length > 0 && <CheckCount label="Water quality" period="This shift"
+              to={'/activities?task=shift_quality&origin=shift' + plantQuery} done={samples.filter(t => t.qualityRecorded).length} total={samples.length}>
+              {samples.map(t => <Link key={t.id} className="shift-row" to={t.qualityRecorded ? '/history'
+                : '/activities?task=shift_quality&origin=shift&train=' + encodeURIComponent(t.id) + plantQuery}>
+                <span>{t.label}</span><span>{t.qualityRecorded ? 'Recorded' : 'Due'}</span>
+              </Link>)}
+            </CheckCount>}
+            <CheckCount label="Daily checks" period="Today" to={daily} done={dailyDone} total={summary.dailySteps.length}>
               {summary.dailySteps.map(step => (
                 <Link key={step.key} className="shift-row" to={'/activities?origin=shift&task=' + step.key + plantQuery}>
-                  <span>{step.label}</span>
-                  <span className={step.done ? 'text-muted-foreground' : 'font-semibold text-primary'}>{step.detail}</span>
+                  <span>{step.label}</span><span>{step.detail}</span>
                 </Link>
               ))}
-              {!summary.dailySteps.length && <p className="py-3 text-sm text-muted-foreground">
-                {summary.scopedDailyPlantId ? 'No daily checks' : 'Select a plant to see daily checks.'}
-              </p>}
-            </div>
+            </CheckCount>
+            {!summary.scopedDailyPlantId && <p className="py-3 text-sm text-muted-foreground">Select a plant for shift and daily checks.</p>}
           </div>
           <nav aria-label="Other logbook activities" className="flex flex-wrap gap-x-6 border-t px-4 text-sm font-medium text-primary sm:px-5">
             <Link className="py-3 hover:underline" to="/activities">All activities</Link>
@@ -220,16 +231,22 @@ export default function MyShiftPage() {
   );
 }
 
-function CheckCount({ label, to, done, total }: { label: string; to: string; done: number; total: number }) {
+function CheckCount({ label, period, to, done, total, children }: {
+  label: string; period: string; to: string; done: number; total: number; children: React.ReactNode;
+}) {
   return (
-    <Link to={to} className="group block pb-3">
-      <div className="flex min-h-11 items-baseline justify-between gap-2">
-        <h3 className="font-semibold group-hover:underline">{label}</h3>
-        <span className="text-xl font-semibold tabular-nums tracking-tight">{total ? done + ' / ' + total : '—'}</span>
-      </div>
-      {total > 0 && <div className="h-1 overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-primary" style={{ width: (100 * done / total) + '%' }} />
-      </div>}
-    </Link>
+    <details className="shift-progress">
+      <summary>
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="font-medium">{label} <small className="ml-1 text-muted-foreground">{period}</small></span>
+          <span className="font-semibold tabular-nums">{total ? done + ' / ' + total : '—'}</span>
+        </span>
+        {total > 0 && <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted">
+          <span className="block h-full rounded-full bg-primary" style={{ width: (100 * done / total) + '%' }} />
+        </span>}
+      </summary>
+      {children}
+      <Link className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline" to={to}>Open {label.toLowerCase()}</Link>
+    </details>
   );
 }

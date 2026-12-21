@@ -173,7 +173,7 @@ export function LocatorReadingForm({ highlightId }: { highlightId?: string | nul
     [locators]
   );
 
-  const { data: recentReadings } = useQuery({
+  const { data: recentReadings, isLoading: checkingToday } = useQuery({
     queryKey: ['op-loc-recent', plantId],
     queryFn: async () => {
       const locatorIds = _locatorIds ?? [];
@@ -325,6 +325,8 @@ export function LocatorReadingForm({ highlightId }: { highlightId?: string | nul
           </div>
           {locators?.length ? (
             <MobileCarousel
+              loading={checkingToday}
+              meter={l => ({ id: l.id, name: l.name, recorded: !!todayByLocator[l.id]?.length, derived: !!l.is_derived })}
               isMobile={isMobile}
               items={locators ?? []}
               renderItem={(l: any) => (

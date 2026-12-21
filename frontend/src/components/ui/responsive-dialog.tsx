@@ -55,6 +55,7 @@ export function ResponsiveDialog({
   className,
   dismissible = true,
   bodyScroll = true,
+  headerAction,
   variant = 'default',
 }: {
   open: boolean;
@@ -70,6 +71,7 @@ export function ResponsiveDialog({
   /** Set false when children manage their own internal scroll region(s). */
   bodyScroll?: boolean;
   /** Mobile presentation: 'default' bottom sheet or 'fullscreen-mobile' step sheet. */
+  headerAction?: React.ReactNode;
   variant?: 'default' | 'fullscreen-mobile';
 }) {
   const isMobile = useIsMobile();
@@ -91,8 +93,13 @@ export function ResponsiveDialog({
           )}
         >
           <DrawerHeader className="text-left shrink-0">
-            <DrawerTitle>{title}</DrawerTitle>
-            {description && <DrawerDescription>{description}</DrawerDescription>}
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <DrawerTitle>{title}</DrawerTitle>
+                {description && <DrawerDescription>{description}</DrawerDescription>}
+              </div>
+              {headerAction}
+            </div>
           </DrawerHeader>
 
           <div className={cn('px-4 flex-1 min-h-0', bodyScroll ? 'overflow-y-auto' : 'overflow-hidden flex flex-col')}>

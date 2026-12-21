@@ -1,3 +1,4 @@
+import { useReadingSaved } from '@/components/OdometerRollerInput/MeterRound';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useDraft } from '@/hooks/useDraft';
@@ -48,7 +49,11 @@ export function useWellRowActions({
   todayReadings, userId, isBlending, onSaved, isManagerOrAdmin, canAutoApprove,
   isInSharedPowerGroup, sharedPower, gapReason, onGapReasonSaved, activeOperator,
 }: UseWellRowActionsOptions) {
-  const [reading, setReading] = useState('');
+  const afterReading = useReadingSaved();
+  const { draft: draftWell, setDraft: setDraftWell, clearDraft: clearDraftWell } = useDraft(
+    ['well', userId, plantId, well.id, format(new Date(), 'yyyy-MM-dd')].join(':'),
+    { value: '' }, { debounceMs: 0 });
+  const [reading, setReading] = useState(draftWell.value);
   const lastPrefilledMeter = useRef<string | null>(null);
   const [powerReading, setPowerReading] = useState('');
   const [tdsReading, setTdsReading] = useState('');
@@ -252,13 +257,6 @@ export function useWellRowActions({
       if (error) throw error;
     },
   });
-
-  const { draft: draftWell, setDraft: setDraftWell, clearDraft: clearDraftWell } =
-    useDraft(`well-reading-${well.id}`, { value: '' });
-
-  useEffect(() => {
-    if (reading === '' && draftWell.value) setReading(draftWell.value);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (editingId || previousMeter == null) return;
@@ -522,7 +520,7 @@ export function useWellRowActions({
       const vol  = savedRow?.daily_volume;
       toast.success(fmtSaveToast(well.name, editingId ? 'updated' : 'saved', curr, prev, vol), { duration: 5000 });
     }
-    setReading(''); clearDraftWell(); setPowerReading(''); setTdsReading(''); setNtuReading(''); setPressureReading('');
+    setReading(''); if (!editingId) clearDraftWell(); setPowerReading(''); setTdsReading(''); setNtuReading(''); setPressureReading('');
     setIsRollover(false); setRolloverMax(defaultRolloverMax);
     setMeterReplacePending(null); setShowReplaceMeter(false);
     if (editingId) {
@@ -530,7 +528,8 @@ export function useWellRowActions({
       setCustomDt(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
     }
     setEditingId(null); onSaved();
-  }, [saving, reading, atLimit, editingId, editReason, editCustomReason, previousMeter, cur, hoursElapsedWell, meterReplacePending, anomalyRemarkRequired, anomalyRemark, userId, plantId, well, customDt, isRollover, rolloverMax, dailyVol, powerReading, tdsReading, ntuReading, pressureReading, showDedicatedPower, canAutoApprove, activeOperator, onSaved, defaultRolloverMax, avgVol, clearDraftWell, deviationWell.avgRate, deviationWell.deviationPct, deviationWell.direction, deviationWell.rate, deviationWell.tier, editBefore, saveWellMutation]);
+    if (!editingId) afterReading?.(well.id, customDt);
+  }, [saving, reading, atLimit, editingId, editReason, editCustomReason, previousMeter, cur, hoursElapsedWell, meterReplacePending, anomalyRemarkRequired, anomalyRemark, userId, plantId, well, customDt, isRollover, rolloverMax, dailyVol, powerReading, tdsReading, ntuReading, pressureReading, showDedicatedPower, canAutoApprove, activeOperator, onSaved, defaultRolloverMax, avgVol, clearDraftWell, deviationWell.avgRate, deviationWell.deviationPct, deviationWell.direction, deviationWell.rate, deviationWell.tier, editBefore, saveWellMutation, afterReading]);
 
   const savePower = useCallback(async () => {
     if (!powerReading) { toast.error(`${well.name}: enter a power reading`); return; }
@@ -692,7 +691,10 @@ export function useWellRowActions({
   }, []);
 
   return {
-    reading, setReading, powerReading, setPowerReading,
+    reading, setReading: (value: string) => {
+      setReading(value);
+      if (!editingId) setDraftWell({ value });
+    }, powerReading, setPowerReading,
     tdsReading, setTdsReading, ntuReading, setNtuReading,
     pressureReading, setPressureReading,
     editingId, setEditingId, editBefore, setEditBefore,

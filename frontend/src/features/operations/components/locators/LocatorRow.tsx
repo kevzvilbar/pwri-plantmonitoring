@@ -218,7 +218,7 @@ function LocatorRow({
         <div className="space-y-2.5">
           <OdometerRollerInput
             value={reading}
-            onChange={(v) => { setReading(v); setDraftReading({ value: v }); }}
+            onChange={(v) => { setReading(v); if (!editingId) setDraftReading({ value: v }); }}
             alertState={odometerAlert}
             disabled={saving || atLimit}
             testId={`loc-odometer-${locator.id}`}
@@ -297,7 +297,7 @@ function LocatorRow({
             <Droplet className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-kpi-locator pointer-events-none" />
             <Input
               type="number" step="any" inputMode="decimal"
-              value={reading} onChange={(e) => { setReading(e.target.value); setDraftReading({ value: e.target.value }); setShowAnomalyBanner(false); }}
+              value={reading} onChange={(e) => { setReading(e.target.value); if (!editingId) setDraftReading({ value: e.target.value }); setShowAnomalyBanner(false); }}
               placeholder={locInputMode === 'direct' ? 'Daily volume (m³)' : 'Meter reading'}
               className="pl-9 h-11 rounded-xl bg-kpi-locator/5 border-kpi-locator/30 focus-visible:ring-kpi-locator/30 font-mono-num font-medium"
             />

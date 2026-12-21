@@ -84,14 +84,11 @@ export function MobileBottomNav() {
     ];
   }, [workMode]);
 
-  const allNavItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const hasMoreBadge = useMemo(() => {
-    if (updateAvailable) return true;
-    return allNavItems.some((i) => {
-      const isVisibleTab = tabs.some((t) => t.id === i.id);
-      return !isVisibleTab && i.badge != null;
-    });
-  }, [allNavItems, tabs, updateAvailable]);
+  const moreGroups = groups.map(group => ({
+    ...group,
+    items: group.items.filter(item => !tabs.some(tab => tab.id === item.id)),
+  })).filter(group => group.items.length > 0);
+  const hasMoreBadge = updateAvailable || moreGroups.some(group => group.items.some(item => item.badge));
 
   const handleVersionAction = async () => {
     if (updateAvailable) {
@@ -150,7 +147,7 @@ export function MobileBottomNav() {
             />
           )}
         </span>
-        <span className="text-xs leading-none truncate max-w-[64px]">
+        <span className="text-xs leading-none">
           {tab.label}
         </span>
       </button>
@@ -217,9 +214,9 @@ export function MobileBottomNav() {
               </div>
             </div>
 
-            {/* Scrollable 4-Pillar Navigation Groups */}
+            {/* Primary destinations are already on the bottom bar. */}
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
-              {groups.map((group) => (
+              {moreGroups.map((group) => (
                 <div key={group.label} className="space-y-1">
                   <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2.5 py-1">
                     {group.label}

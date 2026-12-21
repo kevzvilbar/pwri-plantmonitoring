@@ -3,6 +3,8 @@ import { useMutationState, useQuery, useQueryClient } from '@tanstack/react-quer
 import { supabase } from '@/integrations/supabase/client';
 import { ensureLocators, ensureROTrains, ensureWells } from '@/lib/referenceData';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
+import { usePlantMeterConfig } from '@/features/plants/shared';
+import { hasQuality, shiftWindow } from '@/features/ro-trains/pretreatment/roundSchedule';
 import { useNow } from '@/hooks/useNow';
 import { getShiftCycleKey } from '@/lib/shifts';
 import { useTrainHourlyGaps, type TrainHourlyGap } from '@/hooks/useTrainHourlyGaps';
@@ -13,6 +15,7 @@ export interface ShiftTrainDueItem {
   plantId: string;
   label: string;
   loggedThisHour: boolean;
+  qualityRecorded?: boolean;
 }
 
 export interface ShiftDailyStepItem {
@@ -24,7 +27,7 @@ export interface ShiftDailyStepItem {
 }
 
 export interface NextDueTarget {
-  kind: 'hourly' | 'gap' | 'daily';
+  kind: 'hourly' | 'gap' | 'quality' | 'daily';
   label: string;
   detail: string;
   route: string;
@@ -49,8 +52,9 @@ export interface ShiftProgressResult {
  * Priority for `nextDue`:
  *   1. First running RO train not yet logged in the current clock hour
  *   2. First unexplained hourly gap
- *   3. First incomplete Daily Walk-List section
- *   4. null ("All caught up for this shift")
+ *   3. First outstanding water quality sample
+ *   4. First incomplete daily section
+ *   5. null ("All caught up for this shift")
  */
 export function computeShiftProgress({
   trains,
@@ -60,8 +64,9 @@ export function computeShiftProgress({
 }: ComputeShiftProgressInput): ShiftProgressResult {
   const trainsLogged = trains.filter((t) => t.loggedThisHour).length;
   const dailyDone = dailySteps.filter((s) => s.done).length;
-  const completed = trainsLogged + dailyDone;
-  const total = trains.length + dailySteps.length;
+  const samples = trains.filter(t => t.qualityRecorded !== undefined);
+  const completed = trainsLogged + dailyDone + samples.filter(t => t.qualityRecorded).length;
+  const total = trains.length + dailySteps.length + samples.length;
   const pct = total > 0 ? Math.round((completed / total) * 100) : 100;
 
   const firstDueTrain = trains.find((t) => !t.loggedThisHour);
@@ -90,6 +95,20 @@ export function computeShiftProgress({
         label: `RO ${firstGap.train_number} · Missing hour`,
         detail: 'Unexplained hourly gap needs a reason',
         route: `/ro-trains?tab=overview&log=1&plant=${encodeURIComponent(firstGap.plant_id)}&train=${encodeURIComponent(firstGap.train_id)}`,
+      },
+    };
+  }
+
+  const dueSample = samples.find(t => !t.qualityRecorded);
+  if (dueSample) {
+    return {
+      completed, total, pct,
+      nextDue: {
+        kind: 'quality',
+        label: dueSample.label + ' · Water quality',
+        detail: 'Sample due this shift',
+        route: '/activities?task=shift_quality&origin=shift&plant=' + encodeURIComponent(dueSample.plantId) +
+          '&train=' + encodeURIComponent(dueSample.id),
       },
     };
   }
@@ -140,10 +159,15 @@ export function useMyShiftSummary(plantIds: string[], activePlantId: string | nu
   const cycleKey = getShiftCycleKey();
   const scopedDailyPlantId = activePlantId ?? (plantIds.length === 1 ? plantIds[0] : null);
   const plantIdsKey = plantIds.join(',');
+  const { config, isLoading: loadingConfig } = usePlantMeterConfig(scopedDailyPlantId);
+  // A combined plant view may span different schedules. Only count separate
+  // samples for a selected plant. Hourly quality stays in its RO reading.
+  const shiftQuality = !!scopedDailyPlantId && config.ro_quality_frequency !== 'hourly';
+  const start = shiftQuality ? shiftWindow(now).start.getTime() : hourStart;
 
   const query = useQuery<RawShiftSnapshot>({
-    queryKey: ['my-shift-summary', plantIdsKey, scopedDailyPlantId ?? 'all', cycleKey, hourStart],
-    enabled: plantIds.length > 0,
+    queryKey: ['my-shift-summary', plantIdsKey, scopedDailyPlantId ?? 'all', cycleKey, hourStart, shiftQuality],
+    enabled: plantIds.length > 0 && !loadingConfig,
     staleTime: 30_000,
     refetchOnWindowFocus: true,
     queryFn: async () => {
@@ -157,9 +181,9 @@ export function useMyShiftSummary(plantIds: string[], activePlantId: string | nu
         ensureROTrains(qc, plantIds),
         supabase
           .from('ro_train_readings')
-          .select('train_id, reading_datetime, incomplete_reason, feed_flow, permeate_flow')
+          .select('train_id, reading_datetime, incomplete_reason, feed_flow, permeate_flow, feed_ph, permeate_ph, reject_ph, temperature_c, turbidity_ntu')
           .in('plant_id', plantIds)
-          .gte('reading_datetime', new Date(hourStart).toISOString())
+          .gte('reading_datetime', new Date(start).toISOString())
           .lt('reading_datetime', new Date(hourStart + 3600000).toISOString()),
         supabase
           .from('checklist_templates')
@@ -175,6 +199,9 @@ export function useMyShiftSummary(plantIds: string[], activePlantId: string | nu
       if (currentHourRes.error) throw currentHourRes.error;
       const loggedTrainIds = recordedThisHour(currentHourRes.data, hourStart);
 
+      const sampled = new Set(currentHourRes.data
+        .filter(row => !isOfflineRORecord(row) && hasQuality(row)).map(row => row.train_id));
+
       const runningTrains = roTrains
         .filter((t) => t.status !== 'Offline' && t.status !== 'Maintenance')
         .sort((a, b) => (Number(a.train_number) || 0) - (Number(b.train_number) || 0));
@@ -184,6 +211,7 @@ export function useMyShiftSummary(plantIds: string[], activePlantId: string | nu
         plantId: t.plant_id,
         label: t.name || `RO ${t.train_number}`,
         loggedThisHour: loggedTrainIds.has(t.id),
+        qualityRecorded: shiftQuality ? sampled.has(t.id) : undefined,
       }));
 
       // Daily walk-list sections scoped to the active plant (or sole assigned plant).
@@ -330,7 +358,7 @@ export function useMyShiftSummary(plantIds: string[], activePlantId: string | nu
   }, [myCorrectionsQuery.data]);
 
   return {
-    isLoading: query.isLoading,
+    isLoading: loadingConfig || query.isLoading,
     isError: query.isError,
     refetch: query.refetch,
     trains,

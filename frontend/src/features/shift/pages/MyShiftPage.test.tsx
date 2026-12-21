@@ -185,3 +185,15 @@ it('counts each active train once within the local hour, excluding offline event
     { ...reading, train_id: 'e', feed_flow: null, permeate_flow: 5 },
   ], start)).toEqual(new Set(['a', 'e']));
 });
+
+it('schedules outstanding shift samples after hourly readings and before daily work', () => {
+  const result = computeShiftProgress({
+    trains: [{ id: 'a', plantId: 'p', label: 'Train A', loggedThisHour: true, qualityRecorded: false }],
+    dailySteps: [{ key: 'well', label: 'Wells', done: false, route: '/operations?tab=well', detail: '0/1' }],
+    hourlyGaps: [], activePlantId: 'p',
+  });
+  expect(result.nextDue?.kind).toBe('quality');
+  expect(result.nextDue?.route).toBe('/activities?task=shift_quality&origin=shift&plant=p&train=a');
+  expect(result.completed).toBe(1);
+  expect(result.total).toBe(3);
+});

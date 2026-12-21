@@ -1,5 +1,7 @@
+import { FocusedRound } from '@/components/OdometerRollerInput/MeterRound';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { lazy, Suspense, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useActivePlant, type ActivePlant } from '@/hooks/useActivePlant';
 import { useCan } from '@/hooks/usePermission';
 import { useROTrains } from '@/hooks/useROTrains';
@@ -75,15 +77,20 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
   const daily = can('operations');
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const requestedTask = history ? '' : params.get('task') ?? '';
   const origin = params.get('origin');
   const destination = origin === 'shift' ? '/shift' : origin === 'history' ? '/history' : '/activities';
-  const close = () => navigate(destination, { replace: true });
+  // Only pop history for a known in-app entry. Direct links need a safe fallback.
+  const close = () => location.state?.activitySource === destination
+    ? navigate(-1) : navigate(destination, { replace: true });
+  const entryState = { activitySource: history ? '/history' : '/activities' };
   const summary = useMyShiftSummary([plantId], plantId);
   const { config, isLoading: configLoading } = usePlantMeterConfig(plantId);
   const trainQuery = useROTrains(ro ? [plantId] : []);
   const trains = trainQuery.data ?? [];
   const selected = trains.find(t => t.id === params.get('train'));
+  const samples = summary.trains.filter(t => t.qualityRecorded !== undefined);
   const power = config.ro_has_per_train_electricity ?? true;
   // An hourly sample belongs to its own hour, never the previous shift's latest record.
   const hourlySection = requestedTask === 'shift_quality' && config.ro_quality_frequency === 'hourly' ? 'quality'
@@ -98,7 +105,7 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
     return '/activities?' + query;
   };
   const row = (name: string, label: string, detail?: string) => (
-    <Link key={name} className="shift-row px-4 hover:bg-muted" to={activityUrl(name)} replace={task === 'meters'}>
+    <Link key={name} className="shift-row px-4 hover:bg-muted" to={activityUrl(name)} state={meterPicker ? location.state : entryState} replace={meterPicker}>
       <span className="font-medium">{label}</span>
       {detail && <span className="text-muted-foreground">{detail}</span>}
     </Link>
@@ -117,12 +124,15 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
 
   function form() {
     if (!task || trainPicker || meterPicker) return null;
-    if (meter) return <Entry title={meter.label} plant={plantName} close={close}><meter.Form /></Entry>;
+    if (meter) return <Entry title={meter.label} plant={plantName} close={close}><FocusedRound.Provider value={true}><meter.Form /></FocusedRound.Provider></Entry>;
     if (!ro) return null;
     if (task === 'cip') return <Entry title="Clean in place" plant={plantName} close={close}><Cip initialPlantId={plantId} /></Entry>;
     if (task === 'dosing') return <Entry title="Chemical dosing" plant={plantName} close={close}><Dosing initialPlantId={plantId} /></Entry>;
     if (configLoading || trainQuery.isLoading) return <Loading />;
-    if (!trains.length) return <p role="status">No trains available for this plant.</p>;
+    if (!trains.length) return <div role="status" className="flex items-center justify-between gap-2 rounded-lg border bg-card p-4">
+      {trainQuery.isError ? 'Could not load trains.' : 'No trains configured for this plant.'}
+      <Button variant="outline" onClick={close}>Back</Button>
+    </div>;
     if (task === 'ro' && selected) {
       const section = hourlySection ?? params.get('section');
       return <Entry title="RO monitoring" plant={plantName} close={close} closeLabel="Close form">
@@ -138,16 +148,19 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 pb-5">
+    <div className="activity-home mx-auto max-w-4xl space-y-5 pb-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1>{history ? 'History' : trainPicker ? 'Select an RO train' : meterPicker ? 'Meter reading' : 'Activities'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{plantName}</p>
         </div>
-        <Link className="py-3 text-sm font-medium text-primary hover:underline"
-          to={trainPicker || meterPicker ? destination : history ? '/activities' : '/history'}>
-          {trainPicker || meterPicker ? 'Back' : history ? 'Activities' : 'History'}
-        </Link>
+        {trainPicker || meterPicker ? (
+          <Button variant="ghost" onClick={close}>Back</Button>
+        ) : (
+          <Link className="py-3 text-sm font-medium text-primary hover:underline" to={history ? '/activities' : '/history'}>
+            {history ? 'Activities' : 'History'}
+          </Link>
+        )}
       </header>
       {history ? (
         <>
@@ -166,7 +179,7 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
         <div className="rounded-lg border bg-card">
           {trains.map(train => {
             const item = summary.trains.find(t => t.id === train.id);
-            return <Link key={train.id} className="shift-row px-4 hover:bg-muted" to={activityUrl('ro', train.id) + (hourlySection ? '&section=' + hourlySection : '')} replace>
+            return <Link key={train.id} className="shift-row px-4 hover:bg-muted" to={activityUrl('ro', train.id) + (hourlySection ? '&section=' + hourlySection : '')} state={location.state} replace>
               <span>{getTrainLabel(train)}</span><span className="text-muted-foreground">
                 {item ? item.loggedThisHour ? 'Recorded this hour' : 'Due this hour' : train.status}
               </span>
@@ -185,7 +198,7 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
             <div className="rounded-lg border bg-card">
               {ro && row('ro', 'RO monitoring', count(summary.trains.filter(t => t.loggedThisHour).length, summary.trains.length, 'this hour'))}
               {daily && row('meters', 'Meter reading', count(summary.dailySteps.filter(s => s.done).length, summary.dailySteps.length, 'today'))}
-              {ro && !configLoading && row('shift_quality', 'Water quality', config.ro_quality_frequency === 'hourly' ? 'Hourly' : 'Per shift')}
+              {ro && !configLoading && row('shift_quality', 'Water quality', config.ro_quality_frequency === 'hourly' ? 'Hourly' : samples.length ? count(samples.filter(t => t.qualityRecorded).length, samples.length, 'this shift') : 'Per shift')}
               {ro && !configLoading && power && row('power_reading', 'Train power', config.ro_power_frequency === 'hourly' ? 'Hourly' : 'Daily')}
             </div>
           </section>
@@ -208,10 +221,12 @@ function PlantActivities({ active, history }: { active: ActivePlant; history: bo
 }
 
 function Entry({ title, plant, close, children, closeLabel = 'Done' }: { title: string; plant: string; close: () => void; children: React.ReactNode; closeLabel?: string }) {
+  const mobile = useIsMobile();
   return (
     <ResponsiveDialog open onOpenChange={open => { if (!open) close(); }} variant="fullscreen-mobile"
       title={title} description={plant} className="md:max-w-4xl"
-      footer={<Button variant="outline" className="min-h-11" onClick={close}>{closeLabel}</Button>}>
+      headerAction={<Button variant="ghost" className="min-h-11 shrink-0 text-primary" onClick={close}>{closeLabel}</Button>}
+      footer={!mobile && closeLabel === 'Done' ? <Button variant="outline" className="min-h-11" onClick={close}>Done</Button> : null}>
       <div className="activity-entry space-y-3 pb-4">{children}</div>
     </ResponsiveDialog>
   );

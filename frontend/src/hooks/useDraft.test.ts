@@ -14,6 +14,18 @@ describe('useDraft (per-operator isolation)', () => {
     vi.useRealTimers();
   });
 
+  it('keeps a meter edit when moving to another asset immediately and removes it after save', () => {
+    const open = () => renderHook(() => useDraft('well:u1:p1:w1:today', { value: '' }, { debounceMs: 0 }));
+    const first = open();
+    act(() => first.result.current.setDraft({ value: '102.4' }));
+    first.unmount();
+    const second = open();
+    expect(second.result.current.draft.value).toBe('102.4');
+    act(() => second.result.current.clearDraft());
+    second.unmount();
+    expect(open().result.current.draft.value).toBe('');
+  });
+
   it('isolates drafts per activeOperatorId so another operator never sees stale values', () => {
     const { result, rerender } = renderHook(() =>
       useDraft('well-reading-w1', { value: '' }, { debounceMs: 50 }),

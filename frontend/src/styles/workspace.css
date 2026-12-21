@@ -85,3 +85,72 @@
 .activity-list .shift-row > span:last-child:not(:first-child) { font-size: .875rem; }
 .activity-list .shift-row:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
 .activity-entry .round-sheet { padding-bottom: 0; }
+
+/* Operator surfaces use the active theme, including sunlight and night modes. */
+.shift-home, .activity-home { font-size: 1rem; line-height: 1.5; }
+.shift-home .shift-row, .activity-home .shift-row { font-size: 1rem; min-height: 52px; }
+.shift-home .shift-row > :last-child, .activity-home .shift-row > :last-child:not(:first-child) { font-size: .875rem; }
+.shift-next {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  background: hsl(var(--primary) / .055);
+  padding: 1.5rem;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.shift-next p { color: hsl(var(--primary)); }
+.shift-next h2 { overflow-wrap: anywhere; line-height: 1.25; }
+.shift-progress > summary {
+  padding-block: 1rem;
+  cursor: pointer;
+  list-style: none;
+  position: relative;
+  padding-right: 1.75rem;
+}
+.shift-progress > summary::-webkit-details-marker { display: none; }
+.shift-progress > summary::after {
+  content: '';
+  position: absolute;
+  right: .25rem;
+  top: calc(50% - .45rem);
+  width: .5rem;
+  height: .5rem;
+  border: solid hsl(var(--muted-foreground));
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.shift-progress[open] > summary::after { transform: rotate(225deg); top: calc(50% - .2rem); }
+.shift-progress small { font-size: .875rem; font-weight: 400; }
+.shift-progress .shift-row { padding-inline: .5rem; }
+.shift-progress .shift-row:hover { background: hsl(var(--muted)); }
+:is(.shift-home, .activity-home, .activity-entry) :is(a,button,summary):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+.activity-entry .instrument-housing { border-radius: .5rem; box-shadow: none; }
+.activity-entry input { scroll-margin-block: 5rem 9rem; font-variant-numeric: tabular-nums; }
+.activity-entry :is(input[type=number],input[inputmode=decimal]):not(:read-only) {
+  min-height: 48px;
+  font-size: 1.125rem;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.activity-entry :is(input[type=number],input[inputmode=decimal])::placeholder { font-size: .875rem; }
+@media (max-width: 767px) {
+  .shift-next { padding: 1.125rem; flex-direction: column; align-items: stretch; }
+  .shift-next a { width: 100%; }
+  .activity-entry :is(button, [role=combobox], summary), .workspace-bar button { min-height: 44px; }
+  .activity-entry :is(button, [role=combobox]), .workspace-bar button { min-width: 44px; }
+  .activity-entry label, .activity-entry .round-sheet label { font-size: .875rem; line-height: 1.35; }
+  .activity-entry :is(input,textarea,select) { font-size: 1rem; }
+  .activity-entry .round-sheet > .bg-card { padding: .875rem; }
+  .activity-entry .round-sheet .meter-column input[type=number]:not(:read-only) { font-size: 1.375rem; }
+  .activity-entry .round-sheet .meter-column input { text-align: right; }
+  .activity-entry .round-sheet .meter-column { scroll-margin-top: 1rem; }
+  .activity-entry .round-sheet .meter-column label { display: block; text-wrap: wrap; }
+  .activity-entry .round-sheet .meter-column input:read-only { font-size: 1rem; }
+  .activity-entry .round-sheet .meter-column .sr-only { white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.shift-home,.activity-home,.activity-entry) * { transition: none; animation: none; }
+}

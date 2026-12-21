@@ -161,6 +161,7 @@ export function ShiftQualityDialog({
       );
       hapticTick();
       await Promise.all([
+        qc.invalidateQueries({ queryKey: ['my-shift-summary'] }),
         qc.invalidateQueries({ queryKey: ['ro-shift-quality'] }),
         qc.invalidateQueries({ queryKey: ['ro-shift-quality-target'] }),
         qc.invalidateQueries({ queryKey: ['ro-shift-log'] }),

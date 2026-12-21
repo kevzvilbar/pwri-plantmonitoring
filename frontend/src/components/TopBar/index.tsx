@@ -192,7 +192,7 @@ export function TopBar({ onOpenSearch }: { onOpenSearch?: () => void } = {}) {
                 </Button>
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent align="end" className="w-[380px] sm:w-[440px] p-0 rounded-2xl shadow-xl border border-border/80 bg-popover/95 backdrop-blur-md overflow-hidden flex flex-col max-h-[82vh]">
+              <DropdownMenuContent align="end" className="w-[min(440px,calc(100vw-1rem))] p-0 rounded-lg shadow-md border border-border bg-popover overflow-hidden flex flex-col max-h-[82vh]">
                 <AlertPanel />
               </DropdownMenuContent>
             </DropdownMenu>

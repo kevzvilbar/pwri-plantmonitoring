@@ -101,7 +101,7 @@ export function WaterMeterSection({
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-1">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-0.5">Water Meter</p>
         <p className="text-xs text-muted-foreground">
           {(!showFeedMeter || !showPermeateMeter || !showRejectMeter)
@@ -128,7 +128,7 @@ export function WaterMeterSection({
           {!showFeedMeter && !showRejectMeter && 'Two streams unconfigured — check Plant Config (at least 2 meters required).'}
         </div>
       )}
-      <div className={cn('grid gap-2', meterGridClass)}>
+      <div className={cn('water-meters grid gap-2', meterGridClass)}>
         {showFeedMeter && (
           <MeterColumn
             label="Feed"

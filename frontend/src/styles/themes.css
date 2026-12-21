@@ -15,15 +15,15 @@
     --text-disabled:      rgba(0, 0, 0, 0.38);
     --media-filter:       none;
 
-    --background:         220 20% 97%;
-    --foreground:         210 30% 13%;
+    --background:         210 25% 97%;
+    --foreground:         204 38% 13%;
     --card:               0 0% 100%;
-    --card-foreground:    210 30% 13%;
+    --card-foreground:    204 38% 13%;
     --popover:            0 0% 100%;
     --popover-foreground: 215 45% 11%;
 
     /* ── Brand teal (buttons, rings, links) — calibrated for >=4.5:1 AA contrast ── */
-    --primary:            174 100% 22%;
+    --primary:            175 100% 21%;
     --primary-foreground: 0 0% 100%;
     --primary-soft:       175 60% 93%;
     --primary-glow:       175 70% 42%;
@@ -32,7 +32,7 @@
     --secondary:           210 30% 94%;
     --secondary-foreground:215 55% 18%;
     --muted:               210 25% 95%;
-    --muted-foreground:    213 14% 40%;
+    --muted-foreground:    205 17% 39%;
     --hover:               210 25% 92%;
     --hover-foreground:    215 45% 11%;
     --divider-strong:      215 20% 75%;

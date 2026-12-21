@@ -121,3 +121,29 @@
     min-height: 44px;
   }
 }
+
+.meter-stream { display: none; }
+@media (max-width: 767px) {
+  .activity-entry .meter-headings { display: none; }
+  .activity-entry .water-meters { grid-template-columns: minmax(0,1fr); gap: 1rem; }
+  .activity-entry .meter-column {
+    display: grid;
+    grid-row: auto;
+    grid-template-rows: auto;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: .625rem;
+    border-top: 1px solid hsl(var(--border));
+    padding-top: .875rem;
+  }
+  .activity-entry .meter-stream { display: block; font-weight: 600; grid-column: 1/-1; }
+  .activity-entry .meter-column > div { min-width: 0; }
+  .activity-entry .meter-column > div:nth-child(2),
+  .activity-entry .meter-column > div:nth-child(3) { grid-column: 1/-1; }
+  .activity-entry .meter-column > div:nth-child(2) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .activity-entry .meter-column > div:nth-child(2) input { width: 60%; border: 0; background: none; height: 1.5rem; min-height: 0; }
+  .activity-entry .meter-column > div:nth-child(n+4) input { padding: 0; height: 1.75rem; min-height: 0; border: 0; background: none; text-align: left; }
+}

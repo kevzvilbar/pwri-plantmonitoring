@@ -1,3 +1,5 @@
+import { useDraft } from '@/hooks/useDraft';
+import { useReadingSaved } from '@/components/OdometerRollerInput/MeterRound';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AssetLink } from '@/components/AssetLink';
@@ -59,13 +61,17 @@ function ProductMeterRow({
   rowRef?: (el: HTMLDivElement | null) => void;
   pulsing?: boolean;
 }) {
+  const afterReading = useReadingSaved();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   // Operators cannot open /data-corrections. A clickable chip would only end in
   // an "Access restricted" toast, so for them it is a plain label.
   const canReview = usePermission('data_corrections', 'view');
   const { user: authUser, profile: authProfile, activeOperator: authActiveOperator } = useAuth();
-  const [reading, setReading] = useState('');
+  const { draft, setDraft, clearDraft } = useDraft(
+    ['product', authUser?.id, plantId, meter.id, format(new Date(), 'yyyy-MM-dd')].join(':'),
+    { value: '' }, { debounceMs: 0 });
+  const [reading, setReading] = useState(draft.value);
   const lastPrefilledProduct = useRef<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -80,6 +86,11 @@ function ProductMeterRow({
   const [editReason, setEditReason] = useState('');
   const [editCustomReason, setEditCustomReason] = useState('');
   const [correctionTarget, setCorrectionTarget] = useState<CorrectionTarget | null>(null);
+
+  function changeMeter(value: string) {
+    setReading(value);
+    if (!editingId) setDraft({ value });
+  }
 
   const previous = latest?.current_reading ?? null;
   const cur = +reading || 0;
@@ -297,6 +308,7 @@ function ProductMeterRow({
       toast.success(`${meter.name}: reading saved${productionVolume != null ? ` · ${fmtNum(productionVolume, 2)} m³ produced` : ''}`);
     }
     setReading(''); setSaving(false); onSaved();
+    if (!editingId) { clearDraft(); afterReading?.(meter.id, customDt); }
     setMeterReplacePending(null); setShowReplaceMeter(false);
     if (editingId) {
       setEditBefore(null); setEditReason(''); setEditCustomReason('');
@@ -455,7 +467,7 @@ function ProductMeterRow({
         <div className="space-y-2.5">
           <OdometerRollerInput
             value={reading}
-            onChange={setReading}
+            onChange={changeMeter}
             alertState="neutral"
             disabled={saving}
             testId={`product-meter-input-${meter.id}`}
@@ -526,7 +538,7 @@ function ProductMeterRow({
             <Input
               type="number" step="any" inputMode="decimal"
               value={reading}
-              onChange={(e) => { setReading(e.target.value); setShowAnomalyBanner(false); }}
+              onChange={(e) => { changeMeter(e.target.value); setShowAnomalyBanner(false); }}
               placeholder="Product Reading"
               className="h-11 pl-9 w-full rounded-xl border-primary/30 focus-visible:ring-primary bg-primary-soft/30 font-mono-num font-medium"
               data-testid={`product-meter-input-${meter.id}`}

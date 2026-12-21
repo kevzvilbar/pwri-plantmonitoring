@@ -133,7 +133,7 @@ export function WellReadingForm({ highlightId }: { highlightId?: string | null }
     return () => clearTimeout(t);
   }, [highlightId, isMobile, wells]);
 
-  const { data: recentReadings } = useQuery({
+  const { data: recentReadings, isLoading: checkingToday } = useQuery({
     queryKey: ['op-well-recent', plantId],
     // meta.silent suppresses the global QueryCache error toast — the well section
     // degrades gracefully to empty state when the table / columns are missing.
@@ -343,6 +343,8 @@ export function WellReadingForm({ highlightId }: { highlightId?: string | null }
 
               return (
                 <MobileCarousel
+                  loading={checkingToday}
+                  meter={({ w }) => ({ id: w.id, name: w.name, recorded: !!todayByWell[w.id]?.length })}
                   isMobile={isMobile}
                   items={allWellItems}
                   renderItem={(item: typeof allWellItems[number]) => (

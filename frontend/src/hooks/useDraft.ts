@@ -72,14 +72,19 @@ export function useDraft<T extends Record<string, unknown>>(
     }
     if (timer.current) clearTimeout(timer.current);
     const keyToWrite = storageKey;
-    timer.current = setTimeout(() => {
+    const persist = () => {
       try {
         localStorage.setItem(keyToWrite, JSON.stringify(draft));
         setHasDraft(true);
       } catch {
         // Quota exceeded or private-browsing restriction — fail silently.
       }
-    }, debounceMs);
+    };
+    if (debounceMs === 0) {
+      persist();
+      return;
+    }
+    timer.current = setTimeout(persist, debounceMs);
 
     return () => {
       if (timer.current) clearTimeout(timer.current);

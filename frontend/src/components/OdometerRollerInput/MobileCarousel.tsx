@@ -1,17 +1,22 @@
+import { FocusedRound, MeterRound, type RoundMeter } from './MeterRound';
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export function MobileCarousel({
   items,
+  meter, loading,
   renderItem,
   headerLeft,
   isMobile,
 }: {
   items: any[];
+  meter?: (item: any) => RoundMeter;
+  loading?: boolean;
   renderItem: (item: any, index: number) => React.ReactNode;
   headerLeft?: React.ReactNode;
   isMobile: boolean;
 }) {
+  const focused = React.useContext(FocusedRound);
   const [current, setCurrent] = useState(0);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
@@ -36,6 +41,11 @@ export function MobileCarousel({
     touchStartY.current = null;
   };
 
+  if (focused && meter) {
+    if (loading) return <p role="status" className="p-4">Checking today’s readings…</p>;
+    return <MeterRound meters={items.map(meter)} render={index => renderItem(items[index], index)} />;
+  }
+
   if (!isMobile) {
     return <>{items.map((item, i) => renderItem(item, i))}</>;
   }
@@ -50,14 +60,14 @@ export function MobileCarousel({
         {headerLeft ?? (
           <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
             <span>Item</span>
-            <span className="text-3xs text-muted-foreground font-normal">({clampedIdx + 1} of {items.length})</span>
+            <span className="text-xs text-muted-foreground font-normal">({clampedIdx + 1} of {items.length})</span>
           </div>
         )}
         <div className="flex items-center gap-1.5 bg-muted/60 p-0.5 rounded-full border border-border/50">
           <button
             onClick={prev}
             disabled={clampedIdx === 0}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-foreground hover:bg-card disabled:opacity-30 disabled:cursor-default transition-colors shadow-2xs"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-xs font-bold text-foreground hover:bg-card disabled:opacity-30 disabled:cursor-default transition-colors shadow-2xs"
             aria-label="Previous"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
@@ -68,7 +78,7 @@ export function MobileCarousel({
           <button
             onClick={next}
             disabled={clampedIdx === items.length - 1}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-foreground hover:bg-card disabled:opacity-30 disabled:cursor-default transition-colors shadow-2xs"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-xs font-bold text-foreground hover:bg-card disabled:opacity-30 disabled:cursor-default transition-colors shadow-2xs"
             aria-label="Next"
           >
             <ChevronRight className="h-3.5 w-3.5" />

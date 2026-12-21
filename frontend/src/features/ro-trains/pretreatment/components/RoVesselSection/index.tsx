@@ -222,7 +222,7 @@ export function RoVesselSection({
       <Card id="ro-hourly" className="p-4 space-y-4">
         <h4 className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">Hourly RO readings</h4>
 
-        <div className={cn('grid gap-2', meterGridClass)}>
+        <div className={cn('meter-headings grid gap-2', meterGridClass)}>
           {showFeedMeter && (
             <div className="border-b pb-2">
               <span className="text-xs font-semibold text-foreground">Feed</span>
