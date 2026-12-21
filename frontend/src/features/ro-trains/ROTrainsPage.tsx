@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,6 @@ import './rounds.css';
 import { RoundLedger } from './RoundLedger';
 import { Overview } from './Overview';
 import { ExportROPlantLogsDialog } from './components/ExportROPlantLogsDialog';
-import { LogbookModeBar, type LogbookCadence } from '@/components/logbook/LogbookModeBar';
 import { QuickLogBar } from './activities/QuickLogBar';
 import { TrainActivityHistory } from './activities/TrainActivityHistory';
 import { useROActivityHistory } from './activities/useROActivityHistory';
@@ -66,13 +65,6 @@ export default function ROTrains() {
       aliases: { 'when-necessary': 'activities', hourly: 'pretreat-ro', ledger: 'shift' },
     },
   );
-
-  const logbookMode: LogbookCadence =
-    tab === 'activities' || tab === 'cip' || tab === 'chemical-dosing'
-      ? 'activities'
-      : tab === 'shift'
-        ? 'shift'
-        : 'hourly';
 
   const { selectedPlantId, setSelectedPlantId } = useAppStore();
   const deepPlant = searchParams.get('plant');
@@ -232,35 +224,35 @@ export default function ROTrains() {
     <div className="ro-workspace mx-auto max-w-6xl space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Logbook · RO Monitoring</h1>
-          <p className="text-xs text-muted-foreground">
-            Hourly rounds kept separate from on-demand maintenance &amp; shift checks
-          </p>
+          <h1 className="text-xl font-semibold tracking-tight">RO monitoring</h1>
+          {currentPlant && <p className="text-sm text-muted-foreground">{currentPlant.name}</p>}
         </div>
         <div className="flex items-center gap-2">
-          {currentPlant && <p className="text-sm text-muted-foreground">{currentPlant.name}</p>}
+          <CanLink module="operations">
+            <Button asChild variant="outline" className="min-h-11">
+              <Link to={plantId ? '/operations?plant=' + encodeURIComponent(plantId) : '/operations'}>Daily checks</Link>
+            </Button>
+          </CanLink>
           <CanLink module="data_exports">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-9 gap-1.5 text-xs"
+              className="min-h-11 text-sm"
               onClick={() => setExportDialogOpen(true)}
             >
-              <Download className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              <span>Export RO Logs</span>
+              <span>Export logs</span>
             </Button>
           </CanLink>
         </div>
       </header>
 
-      <LogbookModeBar activeMode={logbookMode} plantId={plantId} />
 
       <Tabs value={tab} onValueChange={handleTabChange} className="space-y-3">
         <TabsList className="round-tabs">
           <TabsTrigger value="pretreat-ro">Hourly</TabsTrigger>
-          <TabsTrigger value="activities">When Necessary</TabsTrigger>
-          <TabsTrigger value="shift">Shift Ledger</TabsTrigger>
+          <TabsTrigger value="activities">As needed</TabsTrigger>
+          <TabsTrigger value="shift">Shift log</TabsTrigger>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="cip">CIP</TabsTrigger>
           <TabsTrigger value="chemical-dosing">Dosing</TabsTrigger>

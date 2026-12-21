@@ -65,3 +65,18 @@
   .ro-workspace .metric-band > div:nth-child(n+4) { border-top: 1px solid hsl(var(--border)); }
   .ro-workspace .metric-band > div:nth-child(4) { border-left: 0; }
 }
+
+.shift-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 48px;
+  padding-block: .625rem;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.shift-row + .shift-row { border-top: 1px solid hsl(var(--border)); }
+.shift-row > :last-child { text-align: right; }
+.shift-row:hover > :first-child { color: hsl(var(--primary)); text-decoration: underline; }

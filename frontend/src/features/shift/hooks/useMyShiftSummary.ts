@@ -3,7 +3,7 @@ import { useMutationState, useQuery, useQueryClient } from '@tanstack/react-quer
 import { supabase } from '@/integrations/supabase/client';
 import { ensureLocators, ensureROTrains, ensureWells } from '@/lib/referenceData';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
-import { getHourBucket } from '@/lib/hourlyReadingGuard';
+import { useNow } from '@/hooks/useNow';
 import { getShiftCycleKey } from '@/lib/shifts';
 import { useTrainHourlyGaps, type TrainHourlyGap } from '@/hooks/useTrainHourlyGaps';
 import { useMyCorrections } from '@/features/readings/hooks/useMyCorrections';
@@ -121,35 +121,47 @@ interface RawShiftSnapshot {
   pmTotalCount: number;
 }
 
+type HourReading = NonNullable<Parameters<typeof isOfflineRORecord>[0]> & {
+  train_id: string;
+  reading_datetime: string;
+};
+
+export function recordedThisHour(rows: HourReading[], start: number) {
+  const end = start + 3600000;
+  return new Set(rows.filter(row => {
+    const time = Date.parse(row.reading_datetime);
+    return time >= start && time < end && !isOfflineRORecord(row);
+  }).map(row => row.train_id));
+}
+
 export function useMyShiftSummary(plantIds: string[], activePlantId: string | null) {
   const qc = useQueryClient();
+  const now = useNow();
+  const hourStart = new Date(now).setMinutes(0, 0, 0);
   const cycleKey = getShiftCycleKey();
   const scopedDailyPlantId = activePlantId ?? (plantIds.length === 1 ? plantIds[0] : null);
   const plantIdsKey = plantIds.join(',');
 
   const query = useQuery<RawShiftSnapshot>({
-    queryKey: ['my-shift-summary', plantIdsKey, scopedDailyPlantId ?? 'all', cycleKey],
+    queryKey: ['my-shift-summary', plantIdsKey, scopedDailyPlantId ?? 'all', cycleKey, hourStart],
     enabled: plantIds.length > 0,
     staleTime: 30_000,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const now = new Date();
-      const hourStart = new Date(now);
-      hourStart.setMinutes(0, 0, 0);
       const dayStart = new Date(now);
       dayStart.setHours(0, 0, 0, 0);
       const dayStartIso = dayStart.toISOString();
       const dayDateStr = `${dayStart.getFullYear()}-${String(dayStart.getMonth() + 1).padStart(2, '0')}-${String(dayStart.getDate()).padStart(2, '0')}`;
-      const currentBucket = getHourBucket(now.toISOString());
 
       // Shared catalog caches (zero redundant network requests when already warm).
       const [roTrains, currentHourRes, pmTemplatesRes, pmExecsRes] = await Promise.all([
         ensureROTrains(qc, plantIds),
         supabase
           .from('ro_train_readings')
-          .select('train_id, reading_datetime, incomplete_reason')
+          .select('train_id, reading_datetime, incomplete_reason, feed_flow, permeate_flow')
           .in('plant_id', plantIds)
-          .gte('reading_datetime', hourStart.toISOString()),
+          .gte('reading_datetime', new Date(hourStart).toISOString())
+          .lt('reading_datetime', new Date(hourStart + 3600000).toISOString()),
         supabase
           .from('checklist_templates')
           .select('id', { count: 'exact', head: true })
@@ -161,13 +173,8 @@ export function useMyShiftSummary(plantIds: string[], activePlantId: string | nu
           .gte('completed_at', dayStartIso),
       ]);
 
-      const loggedTrainIds = new Set<string>();
-      for (const row of currentHourRes.data ?? []) {
-        if (isOfflineRORecord(row)) continue;
-        if (getHourBucket(row.reading_datetime) === currentBucket) {
-          loggedTrainIds.add(row.train_id);
-        }
-      }
+      if (currentHourRes.error) throw currentHourRes.error;
+      const loggedTrainIds = recordedThisHour(currentHourRes.data, hourStart);
 
       const runningTrains = roTrains
         .filter((t) => t.status !== 'Offline' && t.status !== 'Maintenance')
@@ -228,6 +235,9 @@ export function useMyShiftSummary(plantIds: string[], activePlantId: string | nu
             .limit(1),
         ]);
 
+        for (const result of [locReadsRes, wellReadsRes, pmMetersRes, pmReadsRes, blendRes, powerRes]) {
+          if (result.error) throw result.error;
+        }
         if (locators.length > 0) {
           const doneCount = new Set((locReadsRes.data ?? []).map((r) => r.locator_id)).size;
           dailySteps.push({
@@ -291,7 +301,7 @@ export function useMyShiftSummary(plantIds: string[], activePlantId: string | nu
   const myCorrectionsQuery = useMyCorrections();
 
   const pendingOfflineMutations = useMutationState({
-    filters: { status: 'pending' },
+    filters: { status: 'pending', predicate: m => m.state.isPaused },
     select: (m) => m.state.submittedAt,
   });
 

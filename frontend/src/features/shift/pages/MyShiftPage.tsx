@@ -1,18 +1,5 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Bell,
-  CheckCircle2,
-  ChevronRight,
-  ClipboardCheck,
-  Clock,
-  RefreshCw,
-  SquarePen,
-  WifiOff,
-  Wrench,
-} from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useVisiblePlants } from '@/hooks/useVisiblePlants';
 import { usePlantStore } from '@/store/plantStore';
@@ -22,9 +9,6 @@ import { resolveProblemLink, extractPlantIdFromPath } from '@/features/notificat
 import { formatOperatorName } from '@/features/identity/operatorIdentity';
 import { useIdentityGuardStore } from '@/features/identity/identityGuardStore';
 import { getCurrentShift } from '@/lib/shifts';
-import { Lamp } from '@/components/ui/Lamp';
-import { ProgressRing } from '@/components/ui/ProgressRing';
-import { Readout } from '@/components/ui/Readout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NoPlantsAssigned } from '@/components/NoPlantsAssigned';
@@ -110,311 +94,147 @@ export default function MyShiftPage() {
     navigate(target);
   };
 
+  const next = summary.progress.nextDue;
+  const dailyDone = summary.dailySteps.filter(step => step.done).length;
+  const plantQuery = summary.scopedDailyPlantId ? '&plant=' + encodeURIComponent(summary.scopedDailyPlantId) : '';
+  const hourly = '/ro-trains?tab=pretreat-ro' + plantQuery;
+  const daily = summary.scopedDailyPlantId ? '/operations?plant=' + encodeURIComponent(summary.scopedDailyPlantId) : '/operations';
+  const alerts = (
+    <button type="button" onClick={handleOpenTopAlert}
+      className={cn('flex w-full items-center justify-between gap-4 px-4 py-3 text-left text-sm hover:bg-muted',
+        criticalAlerts > 0 && 'rounded-lg border border-destructive/40 bg-destructive/5')}>
+      <span className="min-w-0">
+        <span className="block font-semibold">
+          {scopedAlerts.length ? scopedAlerts.length + (scopedAlerts.length === 1 ? ' active alert' : ' active alerts') : 'No active alerts'}
+        </span>
+        {topAlert && <span className="block break-words">{topAlert.title}</span>}
+      </span>
+      <span className={cn('shrink-0 font-medium', criticalAlerts ? 'text-destructive' : 'text-primary')}>
+        {criticalAlerts ? criticalAlerts + ' critical' : 'View alerts'}
+      </span>
+    </button>
+  );
+
   return (
-    <div className="mx-auto max-w-3xl space-y-4 pb-6 animate-fade-in" data-testid="my-shift-page">
-      {/* Identity & Shift Header Strip */}
-      <header className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3.5 py-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Lamp tone={isOverride ? 'warn' : 'good'} size={8} />
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-semibold text-foreground leading-tight">
-              {formatOperatorName(currentOp)}
-            </h1>
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{shiftInfo.name}</span>
-              <span>·</span>
-              <span>{shiftInfo.timeRange}</span>
-            </p>
-          </div>
+    <div className="mx-auto max-w-4xl space-y-4 pb-6" data-testid="my-shift-page">
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="break-words font-semibold">{plantTitle}</h1>
+          <p className="text-sm tabular-nums text-muted-foreground">{shiftInfo.name} · {shiftInfo.timeRange}</p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={openSwitchSheet}
-          className="min-h-10 px-3 text-xs font-medium shrink-0"
-        >
-          Switch operator
-        </Button>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 border-y text-sm">
+          <div className="py-2">
+            <span className={isOverride ? 'text-warn-text' : 'text-muted-foreground'}>Recording as </span>
+            <strong className="font-semibold">{formatOperatorName(currentOp)}</strong>
+          </div>
+          <button type="button" onClick={openSwitchSheet} className="min-h-11 font-medium text-primary hover:underline">Switch operator</button>
+        </div>
       </header>
 
-      {/* Offline Queue Pill */}
       {summary.pendingOfflineCount > 0 && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-lg border border-warn/50 bg-warn-soft/25 px-3.5 py-2 text-xs font-medium text-foreground tabular-nums"
-        >
-          <WifiOff className="h-4 w-4 text-warn-text shrink-0" aria-hidden="true" />
-          <span>
-            {summary.pendingOfflineCount} reading{summary.pendingOfflineCount === 1 ? '' : 's'} saved on this phone — will sync when online
-          </span>
-        </div>
+        <p role="status" className="rounded-md border border-warn/40 bg-warn-soft/30 p-3 text-sm">
+          {summary.pendingOfflineCount} pending sync on this phone
+        </p>
       )}
+      {criticalAlerts > 0 && alerts}
 
-      {/* Primary Shift Progress Hero */}
       {summary.isLoading ? (
-        <section className="rounded-lg border border-border bg-card p-5 space-y-4">
-          <div className="flex items-center gap-4">
-            <Skeleton className="h-20 w-20 rounded-full shrink-0" />
-            <div className="space-y-2 flex-1">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-9 w-24" />
-              <Skeleton className="h-4 w-44" />
+        <div role="status" aria-label="Loading shift progress" className="space-y-4">
+          <Skeleton className="h-28 rounded-lg" />
+          <Skeleton className="h-48 rounded-lg" />
+        </div>
+      ) : summary.isError ? (
+        <section role="alert" className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4">
+          <div className="text-sm">Could not load shift progress.
+            <div className="flex gap-4 text-primary">
+              <Link className="py-3" to={hourly}>Hourly RO</Link>
+              <Link className="py-3" to={daily}>Daily checks</Link>
             </div>
           </div>
-          <Skeleton className="h-12 w-full rounded-md" />
-        </section>
-      ) : summary.isError ? (
-        <section className="rounded-lg border border-danger/40 bg-card p-5 flex items-center justify-between gap-3">
-          <div className="text-sm text-foreground">
-            Could not load shift progress. You can still open Hourly or Daily readings directly.
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void summary.refetch()}
-            className="min-h-10 gap-1.5 shrink-0"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Retry</span>
-          </Button>
+          <Button variant="outline" onClick={() => void summary.refetch()}>Retry</Button>
         </section>
       ) : (
-        <div className="rounded-2xl border border-border/80 bg-muted/25 p-1 shadow-card">
-          <section
-            aria-label="Shift progress"
-            className="relative overflow-hidden rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4 hero-arrival"
-          >
-            <div className="flex items-center gap-4">
-              <ProgressRing
-                value={summary.progress.pct}
-                tone={summary.progress.pct === 100 ? 'ok' : 'primary'}
-                ariaLabel={`${summary.progress.pct}% of shift tasks logged`}
-              />
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Logged this shift · {plantTitle}
-                </p>
-                <Readout
-                  value={`${summary.progress.completed} / ${summary.progress.total}`}
-                  size="hero"
-                  glow
-                  className="block font-bold text-foreground leading-none"
-                />
-                {summary.progress.nextDue ? (
-                  <p className="text-sm font-medium text-foreground truncate pt-1">
-                    Next due: <span className="text-primary">{summary.progress.nextDue.label}</span>
-                  </p>
-                ) : (
-                  <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ok-text pt-1">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>All caught up for this shift</span>
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <Link
-              to={logNowRoute}
-              data-testid="my-shift-log-now"
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <span>{summary.progress.nextDue ? 'Log now' : 'Open hourly log'}</span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </Link>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <Link
-                to="/ro-trains?tab=pretreat-ro"
-                className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
-              >
-                Hourly RO
-              </Link>
-              <Link
-                to="/operations"
-                className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
-              >
-                Daily Walk-List
-              </Link>
-              <Link
-                to="/ro-trains?tab=activities"
-                className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
-              >
-                When Necessary
-              </Link>
-              <Link
-                to="/ro-trains?tab=shift"
-                className="flex min-h-10 items-center justify-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground hover:bg-muted"
-              >
-                Shift Ledger
-              </Link>
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* Actionable Follow-up Rows */}
-      <section aria-label="Follow-up items" className="rounded-lg border border-border bg-card divide-y divide-border overflow-hidden">
-        <button
-          type="button"
-          onClick={handleOpenTopAlert}
-          className={cn(
-            'flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted cursor-pointer',
-            criticalAlerts > 0
-              ? 'edge-light-rose'
-              : scopedAlerts.length > 0
-                ? 'edge-light-amber'
-                : 'edge-light-emerald',
-          )}
-        >
-          <span className="flex items-center gap-3 min-w-0">
-            <Lamp
-              tone={criticalAlerts > 0 ? 'danger' : scopedAlerts.length > 0 ? 'warn' : 'good'}
-              size={8}
-            />
-            <Bell className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-foreground truncate">
-                {scopedAlerts.length > 0
-                  ? `${scopedAlerts.length} active alert${scopedAlerts.length === 1 ? '' : 's'}`
-                  : 'No active alerts'}
-              </span>
-              {topAlert && (
-                <span className="block text-xs text-muted-foreground truncate">
-                  {topAlert.title}
-                </span>
-              )}
-            </span>
-          </span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
-        </button>
-
-        {summary.hourlyGaps.length > 0 && (
-          <Link
-            to={`/ro-trains?tab=overview&log=1&plant=${encodeURIComponent(summary.hourlyGaps[0].plant_id)}&train=${encodeURIComponent(summary.hourlyGaps[0].train_id)}`}
-            className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted edge-light-amber"
-          >
-            <span className="flex items-center gap-3 min-w-0">
-              <Lamp tone="warn" size={8} />
-              <AlertTriangle className="h-4 w-4 text-warn-text shrink-0" aria-hidden="true" />
-              <span className="text-sm font-medium text-foreground tabular-nums">
-                {summary.hourlyGaps.length} unexplained hourly gap{summary.hourlyGaps.length === 1 ? '' : 's'}
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
-          </Link>
-        )}
-
-        <Link
-          to="/my-corrections"
-          className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted edge-light-slate"
-        >
-          <span className="flex items-center gap-3 min-w-0">
-            <SquarePen className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-foreground">
-                My Corrections
-              </span>
-              <span className="block text-xs text-muted-foreground tabular-nums">
-                {summary.correctionCounts.total === 0
-                  ? 'No requests submitted'
-                  : `${summary.correctionCounts.decided} decided · ${summary.correctionCounts.pending} pending`}
-              </span>
-            </span>
-          </span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
-        </Link>
-
-        <Link
-          to="/maintenance"
-          className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted edge-light-slate"
-        >
-          <span className="flex items-center gap-3 min-w-0">
-            <Wrench className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-foreground">
-                PM Checklists
-              </span>
-              <span className="block text-xs text-muted-foreground tabular-nums">
-                {summary.pmTotalCount === 0
-                  ? 'No templates assigned'
-                  : summary.pmDueCount === 0
-                    ? `All ${summary.pmTotalCount} completed today`
-                    : `${summary.pmDueCount} remaining today`}
-              </span>
-            </span>
-          </span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
-        </Link>
-      </section>
-
-      {/* Due RO Trains & Daily Walk-List Snapshot */}
-      {(dueTrains.length > 0 || summary.dailySteps.length > 0) && (
-        <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {dueTrains.length > 0 && (
-            <div className="rounded-lg border border-border bg-card p-3.5 space-y-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                RO trains due this hour ({dueTrains.length})
+        <section aria-label="Shift progress" className="overflow-hidden rounded-lg border bg-card">
+          <div className="flex flex-col gap-4 border-b bg-primary/[.045] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">{next ? 'Next task' : 'Readings'}</p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight">
+                {next?.label ?? (summary.progress.total ? 'Current checks complete' : 'No checks scheduled')}
               </h2>
-              <div className="flex flex-wrap gap-2">
-                {dueTrains.map((t) => (
-                  <Link
-                    key={t.id}
-                    to={`/ro-trains?tab=pretreat-ro&plant=${encodeURIComponent(t.plantId)}&train=${encodeURIComponent(t.id)}`}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-warn/50 bg-warn-soft/20 px-3 text-xs font-semibold text-foreground hover:bg-warn-soft/40"
-                  >
-                    <Lamp tone="warn" size={6} />
-                    <span>{t.label}</span>
-                  </Link>
-                ))}
-              </div>
             </div>
-          )}
-
-          {summary.dailySteps.length > 0 && (
-            <div className="rounded-lg border border-border bg-card p-3.5 space-y-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <ClipboardCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Daily walk-list</span>
-              </h2>
-              <div className="flex flex-wrap gap-1.5">
-                {summary.dailySteps.map((step) => (
-                  <Link
-                    key={step.key}
-                    to={
-                      summary.scopedDailyPlantId
-                        ? `${step.route}&plant=${encodeURIComponent(summary.scopedDailyPlantId)}`
-                        : step.route
-                    }
-                    className={cn(
-                      'inline-flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium tabular-nums transition-colors',
-                      step.done
-                        ? 'border-border bg-muted/40 text-ok-text'
-                        : 'border-border bg-background text-foreground hover:bg-muted',
-                    )}
-                  >
-                    <span>{step.label}</span>
-                    <span className="text-muted-foreground">{step.detail}</span>
-                  </Link>
-                ))}
-              </div>
+            <Button asChild className="min-h-12 px-6 text-base">
+              <Link to={logNowRoute} data-testid="my-shift-log-now">
+                {!next ? 'Open hourly log' : next.kind === 'gap' ? 'Review gap' : next.kind === 'daily' ? 'Open daily check' : 'Log reading'}
+              </Link>
+            </Button>
+          </div>
+          <div className="grid divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <div className="p-4 sm:p-5">
+              <CheckCount label="Hourly RO" to={hourly} done={summary.trains.length - dueTrains.length} total={summary.trains.length} />
+              {summary.trains.map(t => (
+                <Link key={t.id} className="shift-row" to={'/ro-trains?tab=' + (t.loggedThisHour ? 'overview&log=1' : 'pretreat-ro') +
+                  '&plant=' + encodeURIComponent(t.plantId) + '&train=' + encodeURIComponent(t.id)}>
+                  <span>{t.label}{visiblePlants.length > 1 && <small className="block text-muted-foreground">{visiblePlants.find(p => p.id === t.plantId)?.name}</small>}</span>
+                  <span className={t.loggedThisHour ? 'text-muted-foreground' : 'font-semibold text-primary'}>{t.loggedThisHour ? 'Recorded' : 'Due'}</span>
+                </Link>
+              ))}
+              {!summary.trains.length && <p className="py-3 text-sm text-muted-foreground">No running trains</p>}
             </div>
-          )}
+            <div className="p-4 sm:p-5">
+              <CheckCount label="Daily checks" to={daily} done={dailyDone} total={summary.dailySteps.length} />
+              {summary.dailySteps.map(step => (
+                <Link key={step.key} className="shift-row" to={step.route + plantQuery}>
+                  <span>{step.label}</span>
+                  <span className={step.done ? 'text-muted-foreground' : 'font-semibold text-primary'}>{step.detail}</span>
+                </Link>
+              ))}
+              {!summary.dailySteps.length && <p className="py-3 text-sm text-muted-foreground">
+                {summary.scopedDailyPlantId ? 'No daily checks' : 'Select a plant to see daily checks.'}
+              </p>}
+            </div>
+          </div>
+          <nav aria-label="Other logbook activities" className="flex flex-wrap gap-x-6 border-t px-4 text-sm font-medium text-primary sm:px-5">
+            <Link className="py-3 hover:underline" to={'/ro-trains?tab=activities' + plantQuery}>As-needed activities</Link>
+            <Link className="py-3 hover:underline" to={'/ro-trains?tab=shift' + plantQuery}>Shift log</Link>
+          </nav>
         </section>
       )}
 
-      {/* Calm Reference Link to full telemetry Dashboard */}
-      <div className="flex justify-center pt-1">
-        <Link
-          to="/?view=pulse"
-          className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-        >
-          <span>Open Plant Status (Dashboard)</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+      <section aria-label="Follow-up items" className="divide-y overflow-hidden rounded-lg border bg-card text-sm">
+        {!criticalAlerts && alerts}
+        {summary.hourlyGaps.length > 0 && (
+          <Link className="block px-4 py-3 font-medium text-warn-text hover:bg-muted"
+            to={'/ro-trains?tab=overview&log=1&plant=' + encodeURIComponent(summary.hourlyGaps[0].plant_id) + '&train=' + encodeURIComponent(summary.hourlyGaps[0].train_id)}>
+            {summary.hourlyGaps.length} unexplained hourly gap{summary.hourlyGaps.length === 1 ? '' : 's'}
+          </Link>
+        )}
+        <Link to="/my-corrections" className="shift-row px-4">
+          <span>My corrections</span>
+          <span className="text-muted-foreground">{summary.correctionCounts.total === 0 ? 'No requests submitted'
+            : summary.correctionCounts.decided + ' decided · ' + summary.correctionCounts.pending + ' pending'}</span>
         </Link>
-      </div>
+        <Link to="/maintenance" className="shift-row px-4">
+          <span>PM checklists</span>
+          <span className="text-muted-foreground">{summary.isLoading ? 'Loading…' : summary.isError ? 'Unavailable'
+            : summary.pmTotalCount === 0 ? 'No templates assigned' : summary.pmDueCount === 0
+            ? 'All ' + summary.pmTotalCount + ' completed today' : summary.pmDueCount + ' remaining today'}</span>
+        </Link>
+      </section>
+      <Link to="/?view=pulse" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">Open plant status</Link>
     </div>
+  );
+}
+
+function CheckCount({ label, to, done, total }: { label: string; to: string; done: number; total: number }) {
+  return (
+    <Link to={to} className="group block pb-3">
+      <div className="flex min-h-11 items-baseline justify-between gap-2">
+        <h3 className="font-semibold group-hover:underline">{label}</h3>
+        <span className="text-xl font-semibold tabular-nums tracking-tight">{total ? done + ' / ' + total : '—'}</span>
+      </div>
+      {total > 0 && <div className="h-1 overflow-hidden rounded-full bg-muted">
+        <div className="h-full bg-primary" style={{ width: (100 * done / total) + '%' }} />
+      </div>}
+    </Link>
   );
 }

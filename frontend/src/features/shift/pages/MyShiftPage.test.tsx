@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { computeShiftProgress } from '../hooks/useMyShiftSummary';
+import { computeShiftProgress, recordedThisHour } from '../hooks/useMyShiftSummary';
 import { useAlertStore } from '@/store/alertStore';
 import { usePlantStore } from '@/store/plantStore';
 
@@ -148,7 +148,9 @@ describe('MyShiftPage', () => {
     );
 
     expect(screen.getByText('Maria Santos')).toBeInTheDocument();
-    expect(screen.getByText('2 / 4')).toBeInTheDocument();
+    expect(screen.getByText('Hourly RO')).toBeInTheDocument();
+    expect(screen.getByText('Daily checks')).toBeInTheDocument();
+    expect(screen.getAllByText('1 / 2')).toHaveLength(2);
     expect(screen.getByTestId('my-shift-log-now')).toHaveAttribute(
       'href',
       '/ro-trains?tab=pretreat-ro&plant=p1&train=t2',
@@ -170,4 +172,16 @@ describe('MyShiftPage', () => {
     );
     expect(screen.getByText('No plants assigned')).toBeInTheDocument();
   });
+});
+
+it('counts each active train once within the local hour, excluding offline events and the next hour', () => {
+  const start = Date.parse('2026-12-21T08:00:00+08:00');
+  const reading = { train_id: 'a', reading_datetime: '2026-12-21T00:00:00Z', feed_flow: 12 };
+  expect(recordedThisHour([
+    reading, reading,
+    { ...reading, train_id: 'b', incomplete_reason: 'Offline: standby' },
+    { ...reading, train_id: 'c', reading_datetime: '2026-12-21T01:00:00Z' },
+    { ...reading, train_id: 'd', reading_datetime: '2026-12-21T07:59:59+08:00' },
+    { ...reading, train_id: 'e', feed_flow: null, permeate_flow: 5 },
+  ], start)).toEqual(new Set(['a', 'e']));
 });

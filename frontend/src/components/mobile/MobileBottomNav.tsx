@@ -2,15 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu,
-  Palette,
-  RefreshCw,
   LayoutDashboard,
   Droplet,
   Bell,
   ClipboardCheck,
-  ChevronRight,
-  Download,
-  Sparkles,
   CalendarCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -238,17 +233,15 @@ export function MobileBottomNav() {
                         onClick={() => setMoreOpen(false)}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center gap-3 px-3 min-h-10 py-2 rounded-lg text-xs font-medium transition-colors',
+                            'flex items-center gap-3 px-3 min-h-11 py-2 rounded-lg text-sm font-medium transition-colors',
                             isActive
                               ? 'bg-primary/10 text-primary font-semibold'
                               : 'text-foreground hover:bg-muted active:bg-muted/80',
                           )
                         }
                       >
-                        <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <span className="flex-1 truncate">{item.label}</span>
                         {item.badge && <NavItemBadge kind={item.badge} className="ml-auto" />}
-                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 ml-1" aria-hidden="true" />
                       </NavLink>
                     ))}
                   </div>
@@ -269,7 +262,6 @@ export function MobileBottomNav() {
                         className="flex items-center justify-between w-full px-3 min-h-10 py-2 rounded-lg text-xs bg-muted/40 hover:bg-muted text-foreground transition-colors cursor-pointer text-left"
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
-                          <Palette className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
                           <span className="truncate">Theme &amp; Appearance</span>
                         </span>
                         <span className="flex items-center gap-1.5 text-2xs text-muted-foreground font-medium px-2 py-0.5 rounded-full bg-card border border-border shrink-0">
@@ -289,7 +281,6 @@ export function MobileBottomNav() {
                         className="flex items-center justify-between w-full px-3 min-h-10 py-2 rounded-lg text-xs bg-muted/40 hover:bg-muted text-foreground transition-colors cursor-pointer text-left"
                       >
                         <span className="flex items-center gap-2.5">
-                          <RefreshCw className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
                           <span>Offline Sync Queue</span>
                         </span>
                         <span className="text-2xs text-muted-foreground font-medium px-2 py-0.5 rounded-full bg-card border border-border">
@@ -311,11 +302,7 @@ export function MobileBottomNav() {
                     )}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      {updateAvailable ? (
-                        <Sparkles className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Download className={cn('h-4 w-4 text-muted-foreground shrink-0', isChecking && 'animate-bounce')} aria-hidden="true" />
-                      )}
+
                       <span className="flex flex-col min-w-0">
                         <span className="font-medium truncate">
                           {updateAvailable ? 'New Version Available' : `App Version v${appVersion}`}

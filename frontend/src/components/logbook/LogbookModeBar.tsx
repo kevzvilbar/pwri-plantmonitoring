@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, ClipboardList, Clock, Wrench } from 'lucide-react';
 import { useCan } from '@/hooks/usePermission';
 import type { ModuleKey } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
@@ -14,9 +13,7 @@ export interface LogbookModeBarProps {
 interface CadenceItem {
   id: LogbookCadence;
   label: string;
-  subtitle: string;
   module: ModuleKey;
-  icon: typeof Clock;
   basePath: '/ro-trains' | '/operations';
   tabParam?: string;
 }
@@ -25,35 +22,27 @@ const CADENCE_ITEMS: ReadonlyArray<CadenceItem> = [
   {
     id: 'hourly',
     label: 'Hourly',
-    subtitle: 'RO & pre-treatment',
     module: 'ro_trains',
-    icon: Clock,
     basePath: '/ro-trains',
     tabParam: 'pretreat-ro',
   },
   {
     id: 'daily',
-    label: 'Daily Walk-List',
-    subtitle: 'Wells, locators & power',
+    label: 'Daily checks',
     module: 'operations',
-    icon: ClipboardList,
     basePath: '/operations',
   },
   {
     id: 'activities',
-    label: 'When Necessary',
-    subtitle: 'Backwash, filters & CIP',
+    label: 'As needed',
     module: 'ro_trains',
-    icon: Wrench,
     basePath: '/ro-trains',
     tabParam: 'activities',
   },
   {
     id: 'shift',
-    label: 'Shift Ledger',
-    subtitle: 'Rounds & activity board',
+    label: 'Shift log',
     module: 'ro_trains',
-    icon: BookOpen,
     basePath: '/ro-trains',
     tabParam: 'shift',
   },
@@ -86,7 +75,6 @@ export function LogbookModeBar({ activeMode, plantId }: LogbookModeBarProps) {
       className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-lg border border-border bg-card p-1"
     >
       {visibleItems.map((item) => {
-        const Icon = item.icon;
         const isActive = activeMode === item.id;
         return (
           <Link
@@ -95,24 +83,13 @@ export function LogbookModeBar({ activeMode, plantId }: LogbookModeBarProps) {
             aria-current={isActive ? 'page' : undefined}
             data-testid={`logbook-mode-${item.id}`}
             className={cn(
-              'flex min-h-10 items-center gap-2 rounded-md px-3 py-2 text-xs sm:text-sm transition-colors',
+              'flex min-h-11 items-center justify-center rounded-md px-2 py-2 text-sm transition-colors',
               isActive
                 ? 'bg-primary text-primary-foreground font-semibold'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block truncate leading-tight">{item.label}</span>
-              <span
-                className={cn(
-                  'hidden sm:block truncate text-xs font-normal leading-tight',
-                  isActive ? 'text-primary-foreground/85' : 'text-muted-foreground',
-                )}
-              >
-                {item.subtitle}
-              </span>
-            </span>
+            {item.label}
           </Link>
         );
       })}

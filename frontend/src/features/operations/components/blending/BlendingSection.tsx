@@ -313,6 +313,8 @@ export function BlendingForm() {
                     onGapReasonSaved={() => qc.invalidateQueries({ queryKey: ['blending-gap-reasons', plantId, todayDateStr] })}
                     onSaved={() => {
                       qc.invalidateQueries({ queryKey: ['blending-today', plantId] });
+                      qc.invalidateQueries({ queryKey: ['shift-round-blending-stats', plantId] });
+                      qc.invalidateQueries({ queryKey: ['my-shift-summary'] });
                       qc.invalidateQueries({ queryKey: ['blending-latest-raw', plantId] });
                       qc.invalidateQueries({ queryKey: ['blending-volume'] });
                     }}
@@ -343,6 +345,8 @@ export function BlendingForm() {
           onImported={() => {
             setImportOpen(false);
             qc.invalidateQueries({ queryKey: ['blending-today', plantId] });
+            qc.invalidateQueries({ queryKey: ['shift-round-blending-stats', plantId] });
+            qc.invalidateQueries({ queryKey: ['my-shift-summary'] });
             qc.invalidateQueries({ queryKey: ['blending-volume'] });
           }}
         />

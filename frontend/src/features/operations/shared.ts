@@ -92,6 +92,8 @@ export function formatCooldown(minutes: number): string {
 
 /** After a locator reading is saved. */
 export function invalidateLocatorDash(qc: QueryClient, entityIds?: string[]) {
+  qc.invalidateQueries({ queryKey: ['shift-round-locator-stats'] });
+  qc.invalidateQueries({ queryKey: ['my-shift-summary'] });
   qc.invalidateQueries({ queryKey: ['dash-loc-today'] });
   qc.invalidateQueries({ queryKey: ['dash-loc-yest'] });
   qc.invalidateQueries({ queryKey: ['dash-summary-recent'] });
@@ -117,6 +119,8 @@ export function invalidateLocatorDash(qc: QueryClient, entityIds?: string[]) {
 
 /** After a well reading is saved. */
 export function invalidateWellDash(qc: QueryClient, entityIds?: string[]) {
+  qc.invalidateQueries({ queryKey: ['shift-round-well-stats'] });
+  qc.invalidateQueries({ queryKey: ['my-shift-summary'] });
   qc.invalidateQueries({ queryKey: ['dash-wells-today'] });
   qc.invalidateQueries({ queryKey: ['dash-wells-yest'] });
   qc.invalidateQueries({ queryKey: ['dash-summary-recent'] });
@@ -140,6 +144,8 @@ export function invalidateWellDash(qc: QueryClient, entityIds?: string[]) {
 
 /** After a product meter reading is saved. */
 export function invalidateProductMeterDash(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: ['shift-round-product-stats'] });
+  qc.invalidateQueries({ queryKey: ['my-shift-summary'] });
   qc.invalidateQueries({ queryKey: ['dash-product-meters-today'] });
   qc.invalidateQueries({ queryKey: ['dash-product-meters-yest'] });
   qc.invalidateQueries({ queryKey: ['dash-summary-recent'] });
@@ -151,6 +157,8 @@ export function invalidateProductMeterDash(qc: QueryClient) {
 
 /** After a power reading is saved. */
 export function invalidatePowerDash(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: ['shift-round-power-stats'] });
+  qc.invalidateQueries({ queryKey: ['my-shift-summary'] });
   qc.invalidateQueries({ queryKey: ['dash-power-today'] });
   qc.invalidateQueries({ queryKey: ['dash-power-yest'] });
   qc.invalidateQueries({ queryKey: ['dash-costs-today'] });
@@ -162,6 +170,8 @@ export function invalidatePowerDash(qc: QueryClient) {
 
 /** After an RO train reading is saved. */
 export function invalidateRODash(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: ['ro-hour-progress'] });
+  qc.invalidateQueries({ queryKey: ['my-shift-summary'] });
   qc.invalidateQueries({ queryKey: ['dash-ro-recent'] });
   qc.invalidateQueries({ queryKey: ['dash-ro-permeate-today'] });
   qc.invalidateQueries({ queryKey: ['dash-ro-permeate-yest'] });

@@ -1,8 +1,9 @@
 import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { CheckCircle2, Circle, ListChecks } from 'lucide-react';
-import { getCurrentShift } from '@/lib/shifts';
+import type { RovingTabs } from '@/hooks/useRovingTabs';
+import { useNow } from '@/hooks/useNow';
+import { format } from 'date-fns';
 import { ensureLocators, ensureWells } from '@/lib/referenceData';
 import { cn } from '@/lib/utils';
 
@@ -11,23 +12,24 @@ export type OperationTabKey = 'locator' | 'well' | 'product' | 'blending' | 'pow
 export interface ShiftRoundProgressProps {
   plantId: string | null;
   activeTab: string;
+  tabs?: RovingTabs<OperationTabKey>;
   onSelectTab: (tab: OperationTabKey) => void;
 }
 
 export function ShiftRoundProgress({
   plantId,
   activeTab,
+  tabs,
   onSelectTab,
 }: ShiftRoundProgressProps) {
   const qc = useQueryClient();
-  const shiftInfo = getCurrentShift();
-  const todayDate = new Date();
+  const todayDate = new Date(useNow());
   todayDate.setHours(0, 0, 0, 0);
   const startOfDayIso = todayDate.toISOString();
-  const todayDateStr = startOfDayIso.split('T')[0];
+  const todayDateStr = format(todayDate, 'yyyy-MM-dd');
 
   // 1. Fetch Locator stats for today
-  const { data: locatorStats = { total: 0, completed: 0 } } = useQuery({
+  const { isLoading: locatorStatsLoading, isError: locatorStatsError, data: locatorStats = { total: 0, completed: 0 } } = useQuery({
     queryKey: ['shift-round-locator-stats', plantId, todayDateStr],
     queryFn: async () => {
       if (!plantId) return { total: 0, completed: 0 };
@@ -37,11 +39,12 @@ export function ShiftRoundProgress({
       const total = locators.length;
       if (total === 0) return { total: 0, completed: 0 };
 
-      const { data: readings } = await supabase
+      const { data: readings, error: readingsError } = await supabase
         .from('locator_readings')
         .select('locator_id')
         .eq('plant_id', plantId)
         .gte('reading_datetime', startOfDayIso);
+      if (readingsError) throw readingsError;
 
       const uniqueLogged = new Set((readings ?? []).map((r) => r.locator_id)).size;
       return { total, completed: uniqueLogged };
@@ -51,7 +54,7 @@ export function ShiftRoundProgress({
   });
 
   // 2. Fetch Well stats for today
-  const { data: wellStats = { total: 0, completed: 0 } } = useQuery({
+  const { isLoading: wellStatsLoading, isError: wellStatsError, data: wellStats = { total: 0, completed: 0 } } = useQuery({
     queryKey: ['shift-round-well-stats', plantId, todayDateStr],
     queryFn: async () => {
       if (!plantId) return { total: 0, completed: 0 };
@@ -60,11 +63,12 @@ export function ShiftRoundProgress({
       const total = wells.length;
       if (total === 0) return { total: 0, completed: 0 };
 
-      const { data: readings } = await supabase
+      const { data: readings, error: readingsError } = await supabase
         .from('well_readings')
         .select('well_id')
         .eq('plant_id', plantId)
         .gte('reading_datetime', startOfDayIso);
+      if (readingsError) throw readingsError;
 
       const uniqueLogged = new Set((readings ?? []).map((r) => r.well_id)).size;
       return { total, completed: uniqueLogged };
@@ -74,23 +78,25 @@ export function ShiftRoundProgress({
   });
 
   // 3. Fetch Product meter stats for today
-  const { data: productStats = { total: 0, completed: 0 } } = useQuery({
+  const { isLoading: productStatsLoading, isError: productStatsError, data: productStats = { total: 0, completed: 0 } } = useQuery({
     queryKey: ['shift-round-product-stats', plantId, todayDateStr],
     queryFn: async () => {
       if (!plantId) return { total: 0, completed: 0 };
-      const { data: meters } = await supabase
+      const { data: meters, error: metersError } = await supabase
         .from('product_meters')
         .select('id')
         .eq('plant_id', plantId);
+      if (metersError) throw metersError;
 
       const total = meters?.length ?? 0;
       if (total === 0) return { total: 0, completed: 0 };
 
-      const { data: readings } = await supabase
+      const { data: readings, error: readingsError } = await supabase
         .from('product_meter_readings')
         .select('meter_id')
         .eq('plant_id', plantId)
         .gte('reading_datetime', startOfDayIso);
+      if (readingsError) throw readingsError;
 
       const uniqueLogged = new Set((readings ?? []).map((r) => r.meter_id)).size;
       return { total, completed: uniqueLogged };
@@ -100,16 +106,17 @@ export function ShiftRoundProgress({
   });
 
   // 4. Fetch Blending log presence for today
-  const { data: blendingDone = false } = useQuery({
+  const { isLoading: blendingDoneLoading, isError: blendingDoneError, data: blendingDone = false } = useQuery({
     queryKey: ['shift-round-blending-stats', plantId, todayDateStr],
     queryFn: async () => {
       if (!plantId) return false;
-      const { data } = await supabase
+      const { data, error: resultError } = await supabase
         .from('blending_events')
         .select('id')
         .eq('plant_id', plantId)
         .gte('event_date', todayDateStr)
         .limit(1);
+      if (resultError) throw resultError;
       return Boolean(data && data.length > 0);
     },
     enabled: Boolean(plantId),
@@ -117,32 +124,22 @@ export function ShiftRoundProgress({
   });
 
   // 5. Fetch Power log presence for today
-  const { data: powerDone = false } = useQuery({
+  const { isLoading: powerDoneLoading, isError: powerDoneError, data: powerDone = false } = useQuery({
     queryKey: ['shift-round-power-stats', plantId, todayDateStr],
     queryFn: async () => {
       if (!plantId) return false;
-      const { data } = await supabase
+      const { data, error: resultError } = await supabase
         .from('power_readings')
         .select('id')
         .eq('plant_id', plantId)
         .gte('reading_datetime', startOfDayIso)
         .limit(1);
+      if (resultError) throw resultError;
       return Boolean(data && data.length > 0);
     },
     enabled: Boolean(plantId),
     staleTime: 30_000,
   });
-
-  if (!plantId) {
-    return (
-      <div className="flex items-center justify-between p-3 rounded-xl bg-card border border-border/70 text-xs text-muted-foreground shadow-2xs">
-        <div className="flex items-center gap-2">
-          <ListChecks className="h-4 w-4 text-primary" />
-          <span>Select a plant to view today’s shift round checklist and walk-list progress.</span>
-        </div>
-      </div>
-    );
-  }
 
   const steps = [
     {
@@ -177,100 +174,36 @@ export function ShiftRoundProgress({
     },
   ];
 
-  const completedStepsCount = steps.filter((s) => s.done).length;
-  const progressPercent = Math.round((completedStepsCount / steps.length) * 100);
-  const nextPending = steps.find((s) => !s.done) ?? null;
+  const loading = locatorStatsLoading || wellStatsLoading || productStatsLoading || blendingDoneLoading || powerDoneLoading;
+  const failed = locatorStatsError || wellStatsError || productStatsError || blendingDoneError || powerDoneError;
+  const assigned = steps.filter(step => step.detail !== 'No assets');
+  const completed = assigned.filter(step => step.done).length;
+  const next = assigned.find(step => !step.done);
+  const ready = plantId && !loading && !failed;
 
   return (
-    <section
-      aria-label="Shift Round Progress"
-      className="p-3.5 rounded-lg bg-card border border-border space-y-3"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-md bg-primary/10 text-primary">
-            <ListChecks className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">
-                Shift Round Walk-List
-              </h3>
-              <span className="text-xs px-2 py-0.5 rounded-md font-medium bg-muted text-muted-foreground tabular-nums">
-                {shiftInfo.name}
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {completedStepsCount} of {steps.length} sections logged ({progressPercent}%)
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {nextPending ? (
-            <button
-              type="button"
-              onClick={() => onSelectTab(nextPending.key)}
-              className="inline-flex min-h-9 items-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-primary hover:bg-muted cursor-pointer"
-            >
-              Next pending: {nextPending.label} →
-            </button>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-md bg-ok-soft/40 px-2 py-1 text-xs font-semibold text-ok-text">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>All sections logged</span>
-            </span>
-          )}
-          <div
-            role="progressbar"
-            aria-label="Shift Round Completion"
-            aria-valuenow={progressPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="w-24 sm:w-32 h-2 rounded-full bg-muted overflow-hidden border border-border"
-          >
-            <div
-              className={cn(
-                'h-full transition-all duration-300',
-                progressPercent === 100 ? 'bg-ok' : 'bg-primary',
-              )}
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-          <span className="text-xs font-mono tabular-nums font-semibold text-foreground min-w-[2.75rem] text-right">
-            {progressPercent}%
-          </span>
-        </div>
+    <section aria-label="Daily progress" className="space-y-2">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-sm">
+        <p className="tabular-nums text-muted-foreground" role="status">
+          {!plantId ? 'Select a plant to view today’s checks.' : failed ? 'Daily progress unavailable'
+            : loading ? 'Checking today’s readings…' : completed + ' of ' + assigned.length + ' sections logged today'}
+        </p>
+        {ready && next && next.key !== activeTab && (
+          <button type="button" className="min-h-11 font-medium text-primary hover:underline"
+            onClick={() => onSelectTab(next.key)}>Continue with {next.label}</button>
+        )}
       </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
-        {steps.map((step) => {
-          const isActive = activeTab === step.key;
+      <div {...tabs?.tablistProps} aria-label="Reading type"
+        className="grid grid-cols-2 gap-1 rounded-lg border bg-card p-1 sm:grid-cols-5">
+        {steps.map(step => {
+          const active = activeTab === step.key;
           return (
-            <button
-              key={step.key}
-              type="button"
+            <button key={step.key} {...tabs?.tabProps(step.key)} type="button"
               onClick={() => onSelectTab(step.key)}
-              className={cn(
-                'flex min-h-10 items-center justify-between px-2.5 py-2 rounded-lg text-left border transition-colors text-xs tabular-nums select-none cursor-pointer',
-                isActive
-                  ? 'border-primary bg-primary/10'
-                  : 'border-border bg-muted/30 hover:bg-muted',
-              )}
-            >
-              <div className="flex items-center gap-1.5 truncate">
-                {step.done ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-ok-text shrink-0" aria-hidden="true" />
-                ) : (
-                  <Circle className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-                )}
-                <span className={cn('font-semibold truncate', isActive ? 'text-primary' : 'text-foreground')}>
-                  {step.label}
-                </span>
-              </div>
-              <span className="text-xs font-mono tabular-nums font-medium text-muted-foreground ml-1 shrink-0">
-                {step.detail}
-              </span>
+              className={cn('flex min-h-12 flex-wrap items-center justify-between gap-x-2 rounded-md px-3 py-2 text-sm tabular-nums',
+                active ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/40' : 'hover:bg-muted')}>
+              <span className="font-medium">{step.label}</span>
+              {ready && <span className="text-xs text-muted-foreground">{step.detail}</span>}
             </button>
           );
         })}
