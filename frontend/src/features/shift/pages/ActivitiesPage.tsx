@@ -1,0 +1,218 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useActivePlant, type ActivePlant } from '@/hooks/useActivePlant';
+import { useCan } from '@/hooks/usePermission';
+import { useROTrains } from '@/hooks/useROTrains';
+import { usePlantMeterConfig } from '@/features/plants/shared';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
+import { NoPlantsAssigned } from '@/components/NoPlantsAssigned';
+import { getTrainLabel } from '@/features/ro-trains/activities/activitySummary';
+import { useMyShiftSummary } from '../hooks/useMyShiftSummary';
+import '@/features/ro-trains/rounds.css';
+
+const Hourly = lazy(() => import('@/features/ro-trains/pretreatment/PretreatmentAndROLog').then(m => ({ default: m.PretreatmentAndROLog })));
+const Ledger = lazy(() => import('@/features/ro-trains/RoundLedger').then(m => ({ default: m.RoundLedger })));
+const Quality = lazy(() => import('@/features/ro-trains/activities/dialogs/ShiftQualityDialog').then(m => ({ default: m.ShiftQualityDialog })));
+const TrainPower = lazy(() => import('@/features/ro-trains/activities/dialogs/TrainPowerDialog').then(m => ({ default: m.TrainPowerDialog })));
+const Backwash = lazy(() => import('@/features/ro-trains/activities/dialogs/BackwashLogDialog').then(m => ({ default: m.BackwashLogDialog })));
+const Filters = lazy(() => import('@/features/ro-trains/activities/dialogs/FilterChangeDialog').then(m => ({ default: m.FilterChangeDialog })));
+const Cip = lazy(() => import('@/features/ro-trains/cip/CIPLog').then(m => ({ default: m.CIPLog })));
+const Dosing = lazy(() => import('@/features/ro-trains/dosing/ChemDosingForm').then(m => ({ default: m.ChemDosingForm })));
+const meters = {
+  well: { label: 'Wells', Form: lazy(() => import('@/features/wells/components/WellSection').then(m => ({ default: m.WellReadingForm }))) },
+  locator: { label: 'Locators', Form: lazy(() => import('@/features/operations/components/locators/LocatorSection').then(m => ({ default: m.LocatorReadingForm }))) },
+  product: { label: 'Product meters', Form: lazy(() => import('@/features/operations/components/product/ProductSection').then(m => ({ default: m.ProductForm }))) },
+  power: { label: 'Plant power', Form: lazy(() => import('@/features/operations/components/power/PowerSection').then(m => ({ default: m.PowerForm }))) },
+  blending: { label: 'Blending', Form: lazy(() => import('@/features/operations/components/blending/BlendingSection').then(m => ({ default: m.BlendingForm }))) },
+};
+
+function Loading() {
+  return <Skeleton className="h-40 w-full" role="status" aria-label="Loading activity" />;
+}
+
+export default function ActivitiesPage({ history = false }: { history?: boolean }) {
+  const active = useActivePlant();
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('plant');
+  const target = active.plants.find(p => p.id === requested);
+  const can = useCan();
+  useEffect(() => {
+    if (!target) return;
+    if (target.id !== active.plantId) {
+      active.select(target.id);
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.delete('plant');
+    setParams(next, { replace: true });
+  }, [active, target, params, setParams]);
+
+  if (!can('ro_trains') && !can('operations')) return <p>You do not have access to this logbook.</p>;
+  if (active.isLoading || (target && target.id !== active.plantId)) return <Loading />;
+  if (active.needsAssignment) return <NoPlantsAssigned />;
+  if (!active.plantId || (requested && !target && requested !== active.plantId)) {
+    const next = new URLSearchParams(params);
+    next.delete('plant');
+    next.delete('train');
+    return <section className="mx-auto max-w-2xl space-y-4">
+      <h1>Select a plant</h1>
+      {active.plants.map(p => <Link key={p.id} className="shift-row rounded-lg border bg-card px-4"
+        to={history ? '/history' : '/activities?' + next} replace onClick={() => active.select(p.id)}>{p.name}</Link>)}
+      {!active.plants.length && <p>Plant list unavailable. Check your connection and try again.</p>}
+    </section>;
+  }
+  return <PlantActivities key={active.plantId} active={active} history={history} />;
+}
+
+function PlantActivities({ active, history }: { active: ActivePlant; history: boolean }) {
+  const { plant, plantId } = active;
+  const can = useCan();
+  const { user, activeOperator } = useAuth();
+  const ro = can('ro_trains');
+  const daily = can('operations');
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const requestedTask = history ? '' : params.get('task') ?? '';
+  const origin = params.get('origin');
+  const destination = origin === 'shift' ? '/shift' : origin === 'history' ? '/history' : '/activities';
+  const close = () => navigate(destination, { replace: true });
+  const summary = useMyShiftSummary([plantId], plantId);
+  const { config, isLoading: configLoading } = usePlantMeterConfig(plantId);
+  const trainQuery = useROTrains(ro ? [plantId] : []);
+  const trains = trainQuery.data ?? [];
+  const selected = trains.find(t => t.id === params.get('train'));
+  const power = config.ro_has_per_train_electricity ?? true;
+  // An hourly sample belongs to its own hour, never the previous shift's latest record.
+  const hourlySection = requestedTask === 'shift_quality' && config.ro_quality_frequency === 'hourly' ? 'quality'
+    : requestedTask === 'power_reading' && power && config.ro_power_frequency === 'hourly' ? 'power' : null;
+  const task = hourlySection ? 'ro' : requestedTask;
+  const plantName = plant?.name ?? 'Selected plant';
+  const activityUrl = (name: string, train?: string) => {
+    const query = new URLSearchParams({ task: name });
+    if (history || origin === 'history') query.set('origin', 'history');
+    else if (origin === 'shift') query.set('origin', 'shift');
+    if (train) query.set('train', train);
+    return '/activities?' + query;
+  };
+  const row = (name: string, label: string, detail?: string) => (
+    <Link key={name} className="shift-row px-4 hover:bg-muted" to={activityUrl(name)} replace={task === 'meters'}>
+      <span className="font-medium">{label}</span>
+      {detail && <span className="text-muted-foreground">{detail}</span>}
+    </Link>
+  );
+  const count = (completed: number, total: number, period: string) => summary.isLoading ? 'Loading…'
+    : summary.isError ? 'Unavailable' : total ? completed + ' / ' + total + ' ' + period : 'None scheduled';
+  const meter = daily && Object.prototype.hasOwnProperty.call(meters, task) ? meters[task as keyof typeof meters] : null;
+  const trainPicker = ro && task === 'ro' && !selected;
+  const meterPicker = daily && task === 'meters';
+  const openHourly = (id: string, section: string) =>
+    navigate(activityUrl('ro', id) + '&section=' + section, { replace: true });
+  const shared = {
+    open: true, plantId, trains, defaultTrainId: selected?.id,
+    onOpenChange: (open: boolean) => { if (!open) close(); },
+  };
+
+  function form() {
+    if (!task || trainPicker || meterPicker) return null;
+    if (meter) return <Entry title={meter.label} plant={plantName} close={close}><meter.Form /></Entry>;
+    if (!ro) return null;
+    if (task === 'cip') return <Entry title="Clean in place" plant={plantName} close={close}><Cip initialPlantId={plantId} /></Entry>;
+    if (task === 'dosing') return <Entry title="Chemical dosing" plant={plantName} close={close}><Dosing initialPlantId={plantId} /></Entry>;
+    if (configLoading || trainQuery.isLoading) return <Loading />;
+    if (!trains.length) return <p role="status">No trains available for this plant.</p>;
+    if (task === 'ro' && selected) {
+      const section = hourlySection ?? params.get('section');
+      return <Entry title="RO monitoring" plant={plantName} close={close} closeLabel="Close form">
+        <Hourly initialTrainId={selected.id} initialPlantId={plantId} onFinish={close}
+          expandOptional={section === 'quality' || section === 'power' ? section : null} />
+      </Entry>;
+    }
+    if (task === 'shift_quality') return <Quality {...shared} onOpenInHourlyForm={id => openHourly(id, 'quality')} />;
+    if (task === 'power_reading' && power) return <TrainPower {...shared} onOpenInHourlyForm={id => openHourly(id, 'power')} />;
+    if (task === 'backwash') return <Backwash {...shared} isSynchronized={plant?.backwash_mode === 'synchronized'} />;
+    if (task === 'filter_change') return <Filters {...shared} filterHousingType={plant?.filter_housing_type === 'Bag Filter' ? 'Bag Filter' : 'Cartridge Filter'} />;
+    return null;
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-5 pb-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1>{history ? 'History' : trainPicker ? 'Select an RO train' : meterPicker ? 'Meter reading' : 'Activities'}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{plantName}</p>
+        </div>
+        <Link className="py-3 text-sm font-medium text-primary hover:underline"
+          to={trainPicker || meterPicker ? destination : history ? '/activities' : '/history'}>
+          {trainPicker || meterPicker ? 'Back' : history ? 'Activities' : 'History'}
+        </Link>
+      </header>
+      {history ? (
+        <>
+          {ro && <Suspense fallback={<Loading />}>
+            <Ledger activityEntry plantId={plantId} trains={trains} showPowerMeter={power} onLogActivity={kind => navigate(activityUrl(kind))} />
+          </Suspense>}
+          {daily && <section className="space-y-2">
+            <h2 className="font-semibold">Daily readings today</h2>
+            <div className="rounded-lg border bg-card">
+              {summary.dailySteps.map(step => row(step.key, meters[step.key].label, step.detail))}
+              {!summary.dailySteps.length && <p className="p-4 text-sm">{summary.isLoading ? 'Loading…' : summary.isError ? 'Unavailable' : 'No checks scheduled'}</p>}
+            </div>
+          </section>}
+        </>
+      ) : trainPicker ? (
+        <div className="rounded-lg border bg-card">
+          {trains.map(train => {
+            const item = summary.trains.find(t => t.id === train.id);
+            return <Link key={train.id} className="shift-row px-4 hover:bg-muted" to={activityUrl('ro', train.id) + (hourlySection ? '&section=' + hourlySection : '')} replace>
+              <span>{getTrainLabel(train)}</span><span className="text-muted-foreground">
+                {item ? item.loggedThisHour ? 'Recorded this hour' : 'Due this hour' : train.status}
+              </span>
+            </Link>;
+          })}
+          {!trains.length && <p className="p-4">{trainQuery.isLoading ? 'Loading…' : trainQuery.isError ? 'Could not load trains.' : 'No trains configured.'}</p>}
+        </div>
+      ) : meterPicker ? (
+        <div className="rounded-lg border bg-card">
+          {Object.entries(meters).map(([key, value]) => row(key, value.label, summary.dailySteps.find(step => step.key === key)?.detail))}
+        </div>
+      ) : (
+        <div className="activity-list grid items-start gap-5 md:grid-cols-2">
+          <section className="space-y-2">
+            <h2 className="text-sm font-semibold text-muted-foreground">Routine checks</h2>
+            <div className="rounded-lg border bg-card">
+              {ro && row('ro', 'RO monitoring', count(summary.trains.filter(t => t.loggedThisHour).length, summary.trains.length, 'this hour'))}
+              {daily && row('meters', 'Meter reading', count(summary.dailySteps.filter(s => s.done).length, summary.dailySteps.length, 'today'))}
+              {ro && !configLoading && row('shift_quality', 'Water quality', config.ro_quality_frequency === 'hourly' ? 'Hourly' : 'Per shift')}
+              {ro && !configLoading && power && row('power_reading', 'Train power', config.ro_power_frequency === 'hourly' ? 'Hourly' : 'Daily')}
+            </div>
+          </section>
+          {(ro || can('incidents')) && <section className="space-y-2">
+            <h2 className="text-sm font-semibold text-muted-foreground">As needed</h2>
+            <div className="rounded-lg border bg-card">
+              {ro && row('dosing', 'Chemical dosing')}
+              {ro && row('backwash', 'Backwash')}
+              {ro && row('filter_change', 'Filter maintenance')}
+              {ro && row('cip', 'Clean in place (CIP)')}
+              {can('incidents') && <Link className="shift-row px-4 font-medium hover:bg-muted" to="/incidents?action=new">Downtime and incidents</Link>}
+            </div>
+          </section>}
+        </div>
+      )}
+      {!history && !trainPicker && !meterPicker && ro && <Link className="inline-block py-2 text-sm font-medium text-primary hover:underline" to="/ro-trains?tab=overview">Train overview</Link>}
+      <Suspense key={[user?.id, activeOperator?.id, task].join(':')} fallback={<Loading />}>{form()}</Suspense>
+    </div>
+  );
+}
+
+function Entry({ title, plant, close, children, closeLabel = 'Done' }: { title: string; plant: string; close: () => void; children: React.ReactNode; closeLabel?: string }) {
+  return (
+    <ResponsiveDialog open onOpenChange={open => { if (!open) close(); }} variant="fullscreen-mobile"
+      title={title} description={plant} className="md:max-w-4xl"
+      footer={<Button variant="outline" className="min-h-11" onClick={close}>{closeLabel}</Button>}>
+      <div className="activity-entry space-y-3 pb-4">{children}</div>
+    </ResponsiveDialog>
+  );
+}

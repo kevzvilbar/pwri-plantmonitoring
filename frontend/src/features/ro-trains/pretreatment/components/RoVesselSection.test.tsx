@@ -6,10 +6,12 @@ import { RoVesselContainer, type RoVesselContainerProps } from './RoVesselContai
 
 function TestRound({
   complete,
+  focused = false,
   qualityFreq = 'shift',
   powerFreq = 'daily',
 }: {
   complete: boolean;
+  focused?: boolean;
   qualityFreq?: 'hourly' | 'shift';
   powerFreq?: 'hourly' | 'daily';
 }) {
@@ -20,7 +22,7 @@ function TestRound({
     data={{ autoDurationMin: 60, prevFeedMeter: 500, prevPermMeter: 350, prevRejMeter: 150,
       prevPowerMeter: 200 } as RoVesselContainerProps['data']}
     form={form} calc={calc} showFeedMeter showPermeateMeter showRejectMeter
-    feedIsEM permIsEM rejIsEM showPowerMeter isSharedPowerMeter={false}
+    feedIsEM permIsEM rejIsEM showQuality={!focused} showPowerMeter={!focused} isSharedPowerMeter={false}
     sharedPowerGroup={null} productionLabel="Permeate"
     onFieldChange={key => ({ value: form.roValues[key] ?? '', onChange: e => {
       const value = e.target.value;
@@ -50,4 +52,11 @@ it('shows quality and power immediately when configured as hourly', () => {
   render(<TestRound complete={false} qualityFreq="hourly" powerFreq="hourly" />);
   expect(screen.getByLabelText('Feed pH')).toBeVisible();
   expect(screen.getByLabelText('Current reading (kWh)')).toBeVisible();
+});
+
+it('does not mount separately scheduled forms during focused RO entry', () => {
+  render(<TestRound complete={false} focused />);
+  expect(screen.getByLabelText('Feed TDS')).toBeVisible();
+  expect(screen.queryByLabelText('Feed pH')).toBeNull();
+  expect(screen.queryByLabelText('Current reading (kWh)')).toBeNull();
 });

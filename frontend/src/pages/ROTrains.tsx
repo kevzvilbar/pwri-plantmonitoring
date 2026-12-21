@@ -1,7 +1,11 @@
-/**
- * pages/ROTrains.tsx
- *
- * Thin route re-export pointing to the feature-slice implementation.
- * Route table in App.tsx imports this via lazy(() => import("./pages/ROTrains")).
- */
-export { default } from '@/features/ro-trains/ROTrainsPage';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useWorkMode } from '@/hooks/useNavGroups';
+import Logbook from '@/features/ro-trains/ROTrainsPage';
+
+export default function ROTrains() {
+  const { search, hash } = useLocation();
+  const work = useWorkMode();
+  // Keep existing alert, history and asset deep links intact.
+  if (work && !search && !hash) return <Navigate replace to="/activities?task=ro" />;
+  return <Logbook />;
+}

@@ -4,6 +4,7 @@ import { usePretreatmentData } from '../hooks/usePretreatmentData';
 import { usePretreatmentCalculations } from '../hooks/usePretreatmentCalculations';
 
 export interface RoVesselContainerProps {
+  showQuality?: boolean;
   qualityTime?: string;
   powerRecorded?: boolean;
   powerMinutes?: number | null;
@@ -30,7 +31,7 @@ export interface RoVesselContainerProps {
 }
 
 export function RoVesselContainer({
-  qualityTime, powerRecorded, powerMinutes, forceOpenQuality, forceOpenPower, pretreatment,
+  showQuality = true, qualityTime, powerRecorded, powerMinutes, forceOpenQuality, forceOpenPower, pretreatment,
   train,
   meterCfg,
   siblingTrains,
@@ -58,6 +59,7 @@ export function RoVesselContainer({
 
   return (
     <RoVesselSection
+      showQuality={showQuality}
       qualityTime={qualityTime}
       powerRecorded={powerRecorded}
       powerMinutes={powerMinutes}

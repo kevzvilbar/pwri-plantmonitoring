@@ -14,7 +14,7 @@ import type { ComponentType } from 'react';
 import {
   LayoutDashboard, Bell, ShieldCheck, Droplet, Wrench, AlertTriangle,
   Building2, GitBranch, FlaskConical, ClipboardCheck, Award,
-  Download, Upload, Users, ShieldAlert, SquarePen, Waves, CalendarCheck,
+  Download, Upload, Users, ShieldAlert, SquarePen, Waves, CalendarCheck, ListChecks, History,
 } from 'lucide-react';
 import { ROTrainIcon, PesoSignIcon } from '@/components/icons/water-icons';
 import { MODULE_LABELS, type Action, type ModuleKey } from '@/lib/permissions';
@@ -129,8 +129,8 @@ const WORK_NAV_GROUPS: readonly NavGroup[] = [
     label: 'Shift',
     items: [
       { id: 'my-shift', modules: ['ro_trains', 'operations'], label: 'My Shift', mobileLabel: 'Shift', route: '/shift', icon: CalendarCheck, priority: 1 },
-      { id: 'ro-trains', modules: ['ro_trains'], label: MODULE_LABELS.ro_trains, mobileLabel: 'Hourly', route: '/ro-trains', icon: ROTrainIcon, priority: 2 },
-      { id: 'operations', modules: ['operations'], label: MODULE_LABELS.operations, mobileLabel: 'Daily', route: '/operations', icon: Droplet, priority: 3 },
+      { id: 'activities', modules: ['ro_trains', 'operations'], label: 'Activities', route: '/activities', icon: ListChecks, priority: 2 },
+      { id: 'history', modules: ['ro_trains', 'operations'], label: 'History', route: '/history', icon: History, priority: 3 },
     ],
   },
   {

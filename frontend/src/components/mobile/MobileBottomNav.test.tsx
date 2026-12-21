@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 
 describe('MobileBottomNav Component (Work mode + Review mode)', () => {
-  it('renders Work-mode tabs for Operators (Shift · Hourly · Daily · Alerts · More)', () => {
+  it('renders Work-mode tabs for Operators (Shift · Activities · History · Alerts · More)', () => {
     render(
       <MemoryRouter initialEntries={['/shift']}>
         <MobileBottomNav />
@@ -47,8 +47,8 @@ describe('MobileBottomNav Component (Work mode + Review mode)', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Shift' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Hourly' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Daily' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Activities' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Alerts' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'More Options Menu' })).toBeInTheDocument();
   });
@@ -62,8 +62,8 @@ describe('MobileBottomNav Component (Work mode + Review mode)', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Shift' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hourly' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Daily' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Activities' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Alerts' })).toBeInTheDocument();
   });
 

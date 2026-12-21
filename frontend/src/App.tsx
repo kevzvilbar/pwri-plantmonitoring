@@ -24,6 +24,7 @@ const Auth = lazy(() => import("./pages/Auth"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const PendingApproval = lazy(() => import("./pages/PendingApproval"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Activities = lazy(() => import("./features/shift/pages/ActivitiesPage"));
 const MyShift = lazy(() => import("./pages/MyShift"));
 const Plants = lazy(() => import("./pages/Plants"));
 const Hydraulics = lazy(() => import("./pages/Hydraulics"));
@@ -154,6 +155,8 @@ const App = () => (
                 />
                 <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
                   <Route path="/" element={<Dashboard />} />
+                  <Route path="/activities" element={<Activities />} />
+                  <Route path="/history" element={<Activities history />} />
                   <Route path="/shift" element={<MyShift />} />
                   <Route path="/plants" element={<Plants />} />
                   <Route path="/plants/:id" element={<Plants />} />

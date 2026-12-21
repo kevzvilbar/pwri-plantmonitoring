@@ -35,12 +35,12 @@ import { ChemCard } from './ChemCard';
 import { QuickDosingGrid } from './components/QuickDosingGrid';
 import { DosingSummarySidebar } from './components/DosingSummarySidebar';
 
-export function ChemDosingForm() {
+export function ChemDosingForm({ initialPlantId = '' }: { initialPlantId?: string } = {}) {
   const qc = useQueryClient();
   const { activeOperator } = useAuth();
   const { data: plants } = usePlants();
   const { selectedPlantId } = useAppStore();
-  const [plantId, setPlantId] = useState('');
+  const [plantId, setPlantId] = useState(initialPlantId);
   const [dt, setDt] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
   const [showImport, setShowImport] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);

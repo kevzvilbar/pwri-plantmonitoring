@@ -27,7 +27,7 @@ const mockSummary = {
       kind: 'hourly' as const,
       label: 'RO-02 · Hourly',
       detail: 'Due this clock hour',
-      route: '/ro-trains?tab=pretreat-ro&plant=p1&train=t2',
+      route: '/activities?task=ro&origin=shift&plant=p1&train=t2',
     },
   },
   pmDueCount: 2,
@@ -79,7 +79,7 @@ describe('computeShiftProgress', () => {
       activePlantId: 'p1',
     });
     expect(r1.nextDue?.kind).toBe('hourly');
-    expect(r1.nextDue?.route).toBe('/ro-trains?tab=pretreat-ro&plant=p1&train=t2');
+    expect(r1.nextDue?.route).toBe('/activities?task=ro&origin=shift&plant=p1&train=t2');
 
     const r2 = computeShiftProgress({
       trains: [{ id: 't1', plantId: 'p1', label: 'RO-01', loggedThisHour: true }],
@@ -96,7 +96,7 @@ describe('computeShiftProgress', () => {
       activePlantId: 'p1',
     });
     expect(r3.nextDue?.kind).toBe('daily');
-    expect(r3.nextDue?.route).toBe('/operations?tab=power&plant=p1');
+    expect(r3.nextDue?.route).toBe('/activities?origin=shift&task=power&plant=p1');
 
     const r4 = computeShiftProgress({
       trains: [{ id: 't1', plantId: 'p1', label: 'RO-01', loggedThisHour: true }],
@@ -153,7 +153,7 @@ describe('MyShiftPage', () => {
     expect(screen.getAllByText('1 / 2')).toHaveLength(2);
     expect(screen.getByTestId('my-shift-log-now')).toHaveAttribute(
       'href',
-      '/ro-trains?tab=pretreat-ro&plant=p1&train=t2',
+      '/activities?task=ro&origin=shift&plant=p1&train=t2',
     );
     expect(screen.getByText('1 active alert')).toBeInTheDocument();
     expect(screen.getByText('High TDS RO-02')).toBeInTheDocument();

@@ -21,10 +21,10 @@ import {
   CipMobileSummary,
 } from './CIPLog/index';
 
-export function CIPLog() {
+export function CIPLog({ initialPlantId = '' }: { initialPlantId?: string } = {}) {
   const qc = useQueryClient();
   const { activeOperator, isManager, user } = useAuth();
-  const [plantId, setPlantId] = useState('');
+  const [plantId, setPlantId] = useState(initialPlantId);
   const [trainId, setTrainId] = useState('');
 
   const handleCIPPlantChange = useCallback((p: string) => {

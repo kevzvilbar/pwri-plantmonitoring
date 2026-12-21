@@ -72,12 +72,6 @@ export default function MyShiftPage() {
   const criticalAlerts = scopedAlerts.filter((a) => a.severity === 'critical').length;
   const topAlert = scopedAlerts[0] ?? null;
   const dueTrains = summary.trains.filter((t) => !t.loggedThisHour);
-  const logNowRoute = summary.progress.nextDue?.route ?? (
-    summary.scopedDailyPlantId
-      ? `/ro-trains?tab=pretreat-ro&plant=${encodeURIComponent(summary.scopedDailyPlantId)}`
-      : '/ro-trains?tab=pretreat-ro'
-  );
-
   const handleOpenTopAlert = () => {
     if (!topAlert) {
       navigate('/alerts');
@@ -97,8 +91,9 @@ export default function MyShiftPage() {
   const next = summary.progress.nextDue;
   const dailyDone = summary.dailySteps.filter(step => step.done).length;
   const plantQuery = summary.scopedDailyPlantId ? '&plant=' + encodeURIComponent(summary.scopedDailyPlantId) : '';
-  const hourly = '/ro-trains?tab=pretreat-ro' + plantQuery;
-  const daily = summary.scopedDailyPlantId ? '/operations?plant=' + encodeURIComponent(summary.scopedDailyPlantId) : '/operations';
+  const hourly = '/activities?task=ro&origin=shift' + plantQuery;
+  const daily = '/activities?task=meters&origin=shift' + plantQuery;
+  const logNowRoute = next?.route ?? hourly;
   const alerts = (
     <button type="button" onClick={handleOpenTopAlert}
       className={cn('flex w-full items-center justify-between gap-4 px-4 py-3 text-left text-sm hover:bg-muted',
@@ -172,7 +167,7 @@ export default function MyShiftPage() {
             <div className="p-4 sm:p-5">
               <CheckCount label="Hourly RO" to={hourly} done={summary.trains.length - dueTrains.length} total={summary.trains.length} />
               {summary.trains.map(t => (
-                <Link key={t.id} className="shift-row" to={'/ro-trains?tab=' + (t.loggedThisHour ? 'overview&log=1' : 'pretreat-ro') +
+                <Link key={t.id} className="shift-row" to={(t.loggedThisHour ? '/ro-trains?tab=overview&log=1' : '/activities?task=ro&origin=shift') +
                   '&plant=' + encodeURIComponent(t.plantId) + '&train=' + encodeURIComponent(t.id)}>
                   <span>{t.label}{visiblePlants.length > 1 && <small className="block text-muted-foreground">{visiblePlants.find(p => p.id === t.plantId)?.name}</small>}</span>
                   <span className={t.loggedThisHour ? 'text-muted-foreground' : 'font-semibold text-primary'}>{t.loggedThisHour ? 'Recorded' : 'Due'}</span>
@@ -183,7 +178,7 @@ export default function MyShiftPage() {
             <div className="p-4 sm:p-5">
               <CheckCount label="Daily checks" to={daily} done={dailyDone} total={summary.dailySteps.length} />
               {summary.dailySteps.map(step => (
-                <Link key={step.key} className="shift-row" to={step.route + plantQuery}>
+                <Link key={step.key} className="shift-row" to={'/activities?origin=shift&task=' + step.key + plantQuery}>
                   <span>{step.label}</span>
                   <span className={step.done ? 'text-muted-foreground' : 'font-semibold text-primary'}>{step.detail}</span>
                 </Link>
@@ -194,8 +189,8 @@ export default function MyShiftPage() {
             </div>
           </div>
           <nav aria-label="Other logbook activities" className="flex flex-wrap gap-x-6 border-t px-4 text-sm font-medium text-primary sm:px-5">
-            <Link className="py-3 hover:underline" to={'/ro-trains?tab=activities' + plantQuery}>As-needed activities</Link>
-            <Link className="py-3 hover:underline" to={'/ro-trains?tab=shift' + plantQuery}>Shift log</Link>
+            <Link className="py-3 hover:underline" to="/activities">All activities</Link>
+            <Link className="py-3 hover:underline" to="/history">History</Link>
           </nav>
         </section>
       )}

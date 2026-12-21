@@ -60,7 +60,7 @@ describe('AppSidebar', () => {
   it('shows an Operator only what the matrix allows', () => {
     renderSidebar();
     const names = screen.getAllByRole('link').map((l) => l.textContent?.trim()).filter(Boolean);
-    expect(names).toEqual(expect.arrayContaining(['Dashboard', 'Alerts', 'Daily Readings', 'Hourly RO Monitoring', 'Plants', 'Employees']));
+    expect(names).toEqual(expect.arrayContaining(['Dashboard', 'Alerts', 'My Shift', 'Activities', 'History', 'Plants', 'Employees']));
     for (const hidden of ['Data Corrections', 'Costs & Tariffs', 'Admin Console', 'Data Exports']) {
       expect(names).not.toContain(hidden);
     }

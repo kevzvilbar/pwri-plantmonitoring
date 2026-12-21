@@ -197,7 +197,7 @@ describe('Work mode navConfig (WS2)', () => {
 
   it('puts My Shift first under Shift and moves reference pages to Reference', () => {
     expect(workShape('Operator')).toEqual([
-      ['Shift', ['My Shift', 'Hourly RO Monitoring', 'Daily Readings']],
+      ['Shift', ['My Shift', 'Activities', 'History']],
       ['Follow-up', ['Alerts', 'Incidents', 'My Corrections', 'PM Schedule']],
       ['Reference', ['Dashboard', 'Plants', 'Hydraulics', 'Employees']],
     ]);

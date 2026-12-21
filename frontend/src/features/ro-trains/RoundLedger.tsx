@@ -17,6 +17,7 @@ export interface RoundLedgerProps {
   plantId: string;
   trains: Train[];
   showPowerMeter?: boolean;
+  activityEntry?: boolean;
   onLogActivity?: (kind: ROActivityKind) => void;
 }
 
@@ -24,6 +25,7 @@ export function RoundLedger({
   plantId,
   trains,
   showPowerMeter = true,
+  activityEntry = false,
   onLogActivity,
 }: RoundLedgerProps) {
   const { config } = usePlantMeterConfig(plantId);
@@ -101,7 +103,7 @@ export function RoundLedger({
               )}
               <Link
                 className="inline-flex min-h-10 items-center font-medium text-primary underline underline-offset-4"
-                to={`/ro-trains?tab=${target}&plant=${encodeURIComponent(plantId)}&train=${encodeURIComponent(train.id)}`}
+                to={activityEntry && !logged ? '/activities?task=ro&origin=history&train=' + encodeURIComponent(train.id) : `/ro-trains?tab=${target}&plant=${encodeURIComponent(plantId)}&train=${encodeURIComponent(train.id)}`}
               >
                 {logged ? 'View log' : stopped ? 'Update status' : 'Record hour'}
               </Link>

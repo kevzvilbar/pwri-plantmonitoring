@@ -1,6 +1,6 @@
 import { HourlyProgress, useHourProgress } from './HourlyProgress';
 import { useRoundDraft } from './hooks/useRoundDraft';
-import { resolveBoosters } from './roundSchedule';
+import { isShiftField, resolveBoosters } from './roundSchedule';
 import { useRoundSchedule } from './hooks/useRoundSchedule';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -36,17 +36,22 @@ import { HourlyComplianceStrip } from './components/HourlyComplianceStrip';
 import type { ROActivityKind } from '../activities/activitySummary';
 
 export interface PretreatmentAndROLogProps {
+  initialPlantId?: string;
+  initialTrainId?: string;
+  onFinish?: () => void;
   onOpenActivity?: (kind: ROActivityKind) => void;
   expandOptional?: 'quality' | 'power' | null;
 }
 
 export function PretreatmentAndROLog({
+  initialPlantId, initialTrainId, onFinish,
   onOpenActivity,
   expandOptional = null,
 }: PretreatmentAndROLogProps = {}) {
   const { selectedPlantId } = useAppStore();
   // Persist plant + train selection across tab switches / browser-focus changes
   const [plantId, setPlantIdState] = useState<string>(() => {
+    if (initialPlantId) return initialPlantId;
     try { return selectedPlantId || sessionStorage.getItem('pretreat:plantId') || ''; } catch { return ''; }
   });
   const setPlantId = (v: string) => {
@@ -54,11 +59,18 @@ export function PretreatmentAndROLog({
     setPlantIdState(v);
   };
   const [trainId, setTrainIdState] = useState<string>(() => {
+    if (initialTrainId) return initialTrainId;
     try { return sessionStorage.getItem('pretreat:trainId') ?? ''; } catch { return ''; }
   });
   const setTrainId = (v: string) => {
     try { sessionStorage.setItem('pretreat:trainId', v); } catch { /* ignore */ }
     setTrainIdState(v);
+    if (onFinish && v) {
+      const query = new URLSearchParams(searchParams);
+      query.set('train', v);
+      query.delete('section');
+      setSearchParams(query, { replace: true });
+    }
   };
 
   const [dt, setDt] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
@@ -85,15 +97,16 @@ export function PretreatmentAndROLog({
   // ── Sync with global plant selector (TopBar) ───────────────────────────────
   const lastSyncedPlantRef = useRef<string | null>(selectedPlantId);
   useEffect(() => {
-    if (selectedPlantId === lastSyncedPlantRef.current) return;
+    if (onFinish || selectedPlantId === lastSyncedPlantRef.current) return;
     lastSyncedPlantRef.current = selectedPlantId;
     setPlantId(selectedPlantId ?? '');
     setTrainId('');
-  }, [selectedPlantId]);
+  }, [selectedPlantId, onFinish]);
 
   // ── Deep-link from an alert/notification ──────────────────────────────────
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
+    if (onFinish) return;
     const deepPlant = searchParams.get('plant');
     const deepTrain = searchParams.get('train');
     if (!deepPlant && !deepTrain) return;
@@ -112,7 +125,7 @@ export function PretreatmentAndROLog({
   // ── Form state & data hooks ───────────────────────────────────────────────
 
 
-  return <TrainRound draftStarted={draftStarted} key={roundKey}
+  return <TrainRound onFinish={onFinish} draftStarted={draftStarted} key={roundKey}
     plantId={plantId} trainId={trainId} dt={dt} setDt={value => { setManualTime(true); setDt(value); }} setTrainId={setTrainId}
     onOpenActivity={onOpenActivity} expandOptional={expandOptional}
     changePlant={(id) => {
@@ -123,7 +136,8 @@ export function PretreatmentAndROLog({
     }} />;
 }
 
-function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, changePlant, onOpenActivity, expandOptional }: {
+function TrainRound({ onFinish, draftStarted, plantId, trainId, dt, setDt, setTrainId, changePlant, onOpenActivity, expandOptional }: {
+  onFinish?: () => void;
   draftStarted: React.MutableRefObject<boolean>;
   plantId: string; trainId: string; dt: string;
   setDt: (value: string) => void; setTrainId: (value: string) => void; changePlant: (value: string) => void;
@@ -151,6 +165,11 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
   const progress = useHourProgress(plantId, data.trains ?? [], dt, trainId);
   const draftKey = (user?.id || activeOperator?.id) && trainId && plantId && dt
     ? ['pwri-round-v1', user?.id, activeOperator?.id, plantId, trainId, dt.slice(0, 13)].join(':') : '';
+  const roundStart = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (onFinish) roundStart.current?.scrollIntoView?.({ block: 'start' });
+  }, [trainId]);
+  const finishAfterSave = useRef(false);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const recovery = useRoundDraft(draftKey, draft, draftStarted);
@@ -348,12 +367,13 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
     onSaved: () => {
       draftStarted.current = false;
       hapticTick();
-      if (form.trainOnline) {
-        recovery.clear();
-        if (mounted.current && progress.next && !wasOffline) {
-          setTrainId(progress.next.id);
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }
+      if (form.trainOnline) recovery.clear();
+      if (!mounted.current) return;
+      if (onFinish && (finishAfterSave.current || !progress.next || !form.trainOnline || wasOffline)) {
+        onFinish();
+      } else if (progress.next && form.trainOnline && !wasOffline) {
+        setTrainId(progress.next.id);
+        if (!onFinish) window.scrollTo({ top: 0, behavior: 'instant' });
       }
     },
     qualityDue: hourlyQuality || !quality.data,
@@ -376,8 +396,11 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
     calc,
   });
 
+  const saveDisabled = hookIsSaving || (form.trainOnline && (recovery.available || schedulePending || missingBaseline))
+    || (!isExemption && calc.anomalyRemarksMissing);
+
   return (
-    <div className="round-sheet space-y-4" onChangeCapture={() => { draftStarted.current = true; }}
+    <div ref={roundStart} className="round-sheet space-y-4" onChangeCapture={() => { draftStarted.current = true; }}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
         const input = event.target;
@@ -391,7 +414,7 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
       }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{shift.label} · {shift.timeRange}</p>
-        <div className="flex items-center gap-2">
+        {!onFinish && <div className="flex items-center gap-2">
           <Button
             size="sm"
             variant="outline"
@@ -401,7 +424,7 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
             <Upload className="h-3.5 w-3.5" /> Import CSV
           </Button>
           <ExportButton table="ro_pretreatment_readings" filters={plantId ? { plant_id: plantId } : undefined} />
-        </div>
+        </div>}
         {showImport && (
           <ImportROReadingsDialog
             plantId={plantId}
@@ -423,7 +446,7 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
         <PlantTrainSelector
           plantId={plantId}
           trainId={trainId}
-          plants={plants ?? []}
+          plants={onFinish ? (plants ?? []).filter(p => p.id === plantId) : plants ?? []}
           trains={data.trains ?? []}
           dt={dt}
           isManager={isManager}
@@ -553,6 +576,8 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
                   qualityTime={!hourlyQuality && quality.data ? format(new Date(quality.data.reading_datetime), 'HH:mm') : undefined}
                   powerRecorded={!hourlyPower && !!period?.recorded}
                   powerMinutes={period ? Math.round(period.minutes) : null}
+                  showQuality={!onFinish || hourlyQuality || expandOptional === 'quality' ||
+                    Object.entries(form.roValues).some(([key, value]) => (isShiftField(key) || key === 'chlorine_residual_mg_l') && !!value)}
                   forceOpenQuality={expandOptional === 'quality'}
                   forceOpenPower={expandOptional === 'power'}
                   pretreatment={<section id="pretreatment-checks" className="space-y-3">
@@ -573,7 +598,7 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
                   showFeedMeter={showFeedMeter}
                   showPermeateMeter={showPermeateMeter}
                   showRejectMeter={showRejectMeter}
-                  showPowerMeter={showPowerMeter}
+                  showPowerMeter={showPowerMeter && (!onFinish || hourlyPower || expandOptional === 'power' || !!form.roValues.power_meter_curr)}
                   feedIsEM={emFlags.feedIsEM}
                   permIsEM={emFlags.permIsEM}
                   rejIsEM={emFlags.rejIsEM}
@@ -604,7 +629,13 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
           )}
 
           {train && !data.isStatusLoading && (!form.trainOnline || isDowntimeResolved) && (
-            <Button onClick={submit} disabled={hookIsSaving || (form.trainOnline && (recovery.available || schedulePending || missingBaseline)) || (!isExemption && calc.anomalyRemarksMissing)} className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-3 z-10 w-full min-h-12 h-auto py-3 whitespace-normal text-base font-semibold gap-2">
+            <div className={onFinish ? 'sticky bottom-0 z-10 flex flex-wrap gap-2 bg-background py-2' : 'sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-3 z-10'}>
+              {onFinish && progress.next && form.trainOnline && !wasOffline && (
+                <Button variant="outline" className="min-h-12 grow" disabled={saveDisabled}
+                  onClick={() => { finishAfterSave.current = true; void submit(); }}>Save &amp; close</Button>
+              )}
+              <Button onClick={() => { finishAfterSave.current = false; void submit(); }} disabled={saveDisabled}
+                className="min-h-12 h-auto w-full flex-auto basis-48 py-3 whitespace-normal text-base font-semibold gap-2">
               {hookIsSaving && <Loader2 className="h-4 w-4 animate-spin" />}
               {hookIsSaving
                 ? 'Saving…'
@@ -614,8 +645,9 @@ function TrainRound({ draftStarted, plantId, trainId, dt, setDt, setTrainId, cha
                 ? 'Save Offline Record'
                 : wasOffline
                 ? 'Save Reading & Mark Train Online'
-                : progress.next ? 'Save & continue to ' + progress.next.name : 'Save hourly reading'}
-            </Button>
+                : progress.next ? 'Save & continue to ' + progress.next.name : onFinish ? 'Save & close' : 'Save hourly reading'}
+              </Button>
+            </div>
           )}
         </>
       )}

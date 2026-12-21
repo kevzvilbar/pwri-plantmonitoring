@@ -80,3 +80,8 @@
 .shift-row + .shift-row { border-top: 1px solid hsl(var(--border)); }
 .shift-row > :last-child { text-align: right; }
 .shift-row:hover > :first-child { color: hsl(var(--primary)); text-decoration: underline; }
+
+.activity-list .shift-row { min-height: 56px; font-size: 1rem; }
+.activity-list .shift-row > span:last-child:not(:first-child) { font-size: .875rem; }
+.activity-list .shift-row:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+.activity-entry .round-sheet { padding-bottom: 0; }

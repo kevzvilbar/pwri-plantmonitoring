@@ -13,6 +13,7 @@ import { RemarksSection } from './RemarksSection';
 import { RO_FIELD_LABELS } from '../../types';
 
 export interface RoVesselSectionProps {
+  showQuality?: boolean;
   qualityTime?: string;
   powerRecorded?: boolean;
   powerMinutes?: number | null;
@@ -94,7 +95,7 @@ export interface RoVesselSectionProps {
 }
 
 export function RoVesselSection({
-  qualityTime, powerRecorded, powerMinutes, forceOpenQuality, forceOpenPower, pretreatment,
+  showQuality = true, qualityTime, powerRecorded, powerMinutes, forceOpenQuality, forceOpenPower, pretreatment,
   train,
   showFeedMeter,
   showPermeateMeter,
@@ -332,7 +333,7 @@ export function RoVesselSection({
         />
       </Card>
       {pretreatment}
-      <details
+      {showQuality && <details
         id="shift-check"
         className="round-check"
         open={meterCfg.ro_quality_frequency === 'hourly' || forceOpenQuality ? true : undefined}
@@ -364,7 +365,7 @@ export function RoVesselSection({
           onCustomReasonChange={updateRoCustomReason}
           onApplyAll={onApplyAllRoReasons}
         />
-      </details>
+      </details>}
 
       {showPowerMeter && (
         <details

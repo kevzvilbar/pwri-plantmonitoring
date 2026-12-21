@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu,
   LayoutDashboard,
-  Droplet,
+  ListChecks, History,
   Bell,
   ClipboardCheck,
   CalendarCheck,
@@ -71,8 +71,8 @@ export function MobileBottomNav() {
     if (workMode) {
       return [
         { id: 'my-shift', label: 'Shift', route: '/shift', icon: CalendarCheck },
-        { id: 'ro-trains', label: 'Hourly', route: '/ro-trains', icon: ROTrainIcon },
-        { id: 'operations', label: 'Daily', route: '/operations', icon: Droplet },
+        { id: 'activities', label: 'Activities', route: '/activities', icon: ListChecks },
+        { id: 'history', label: 'History', route: '/history', icon: History },
         { id: 'alerts', label: 'Alerts', route: '/alerts', icon: Bell, badge: 'alerts' },
       ];
     }
@@ -122,7 +122,7 @@ export function MobileBottomNav() {
   };
 
   const renderTabButton = (tab: MobileNavItemConfig) => {
-    const active = tab.end
+    const active = workMode && tab.id === 'activities' && ['/ro-trains', '/operations'].includes(pathname) ? true : tab.end
       ? pathname === tab.route
       : pathname === tab.route || (tab.route !== '/' && pathname.startsWith(`${tab.route}/`));
     const Icon = tab.icon;

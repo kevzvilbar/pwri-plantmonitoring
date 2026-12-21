@@ -74,7 +74,7 @@ export function computeShiftProgress({
         kind: 'hourly',
         label: `${firstDueTrain.label} · Hourly`,
         detail: 'Due this clock hour',
-        route: `/ro-trains?tab=pretreat-ro&plant=${encodeURIComponent(firstDueTrain.plantId)}&train=${encodeURIComponent(firstDueTrain.id)}`,
+        route: `/activities?task=ro&origin=shift&plant=${encodeURIComponent(firstDueTrain.plantId)}&train=${encodeURIComponent(firstDueTrain.id)}`,
       },
     };
   }
@@ -104,9 +104,8 @@ export function computeShiftProgress({
         kind: 'daily',
         label: `${firstPendingDaily.label} · Daily`,
         detail: firstPendingDaily.detail,
-        route: activePlantId
-          ? `${firstPendingDaily.route}&plant=${encodeURIComponent(activePlantId)}`
-          : firstPendingDaily.route,
+        route: '/activities?origin=shift&task=' + firstPendingDaily.key +
+          (activePlantId ? '&plant=' + encodeURIComponent(activePlantId) : ''),
       },
     };
   }
