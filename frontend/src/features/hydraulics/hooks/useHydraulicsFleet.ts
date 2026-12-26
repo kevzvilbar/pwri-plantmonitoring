@@ -15,6 +15,7 @@ import {
 } from '@/features/wells/lib/hydraulics';
 
 export interface UseHydraulicsFleetOptions {
+  allowedPlantIds?: string[];
   plantId?: string | 'ALL';
   statusFilter?: HydraulicStatus | 'ALL';
   search?: string;
@@ -23,9 +24,12 @@ export interface UseHydraulicsFleetOptions {
 export function useHydraulicsFleet(options: UseHydraulicsFleetOptions = {}) {
   const { plantId, statusFilter = 'ALL', search = '' } = options;
 
+  const ids = (options.allowedPlantIds ?? []).filter(id => !plantId || plantId === 'ALL' || plantId === id);
+
   // 1. Fetch wells with their plant metadata
   const wellsQuery = useQuery({
-    queryKey: ['hydraulics-fleet-wells'],
+    queryKey: ['hydraulics-fleet-wells', ids],
+    enabled: ids.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('wells')
@@ -41,6 +45,7 @@ export function useHydraulicsFleet(options: UseHydraulicsFleetOptions = {}) {
             name
           )
         `)
+        .in('plant_id', ids)
         .order('name', { ascending: true });
 
       if (error) throw error;
@@ -51,11 +56,13 @@ export function useHydraulicsFleet(options: UseHydraulicsFleetOptions = {}) {
 
   // 2. Fetch all PMS records
   const pmsQuery = useQuery({
-    queryKey: ['hydraulics-fleet-pms'],
+    queryKey: ['hydraulics-fleet-pms', ids],
+    enabled: ids.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('well_pms_records')
         .select('*')
+        .in('plant_id', ids)
         .order('date_gathered', { ascending: false });
 
       if (error) throw error;
@@ -66,11 +73,13 @@ export function useHydraulicsFleet(options: UseHydraulicsFleetOptions = {}) {
 
   // 3. Fetch latest live telemetry readings for pressure & TDS
   const readingsQuery = useQuery({
-    queryKey: ['hydraulics-fleet-readings'],
+    queryKey: ['hydraulics-fleet-readings', ids],
+    enabled: ids.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('well_readings')
         .select('well_id, reading_datetime, pressure_psi, tds_ppm')
+        .in('plant_id', ids)
         .order('reading_datetime', { ascending: false })
         .limit(2000);
 

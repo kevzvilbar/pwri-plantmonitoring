@@ -1,6 +1,6 @@
 import React from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Droplet, RefreshCw, HelpCircle, PanelRightOpen, PanelRightClose, Plug, Unplug, Save, Download, FileImage, FileCode, Activity } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -44,44 +44,40 @@ export function TopologyHeader({
 }: TopologyHeaderProps) {
   // Action buttons component to share between desktop and mobile headers
   const renderActionButtons = (compact = false) => (
-    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+    <div className="flex items-center flex-wrap text-xs font-medium gap-1 sm:gap-1.5 [&_button]:min-h-11 [&_button]:min-w-11">
       {/* Flow Animation Toggle */}
       <button
         onClick={() => setAnimatedFlow?.(!animatedFlow)}
-        className={`flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-md text-2xs font-semibold border transition-all ${
+        className={`flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-md text-xs font-medium border transition-all ${
           animatedFlow
             ? 'border-primary/50 bg-primary-soft text-primary shadow-2xs'
             : 'border-border text-muted-foreground hover:text-foreground hover:border-border/80'
         }`}
         title={animatedFlow ? 'Pause stream animation' : 'Start fluid flow animation'}
-        aria-label="Toggle fluid flow animation"
+        aria-pressed={animatedFlow} aria-label="Toggle fluid flow animation"
       >
-        <Activity className={`h-3.5 w-3.5 ${animatedFlow ? 'animate-pulse text-primary' : ''}`} />
-        <span className="hidden sm:inline">{animatedFlow ? 'Flowing' : 'Static'}</span>
+        {animatedFlow ? 'Pause' : 'Play'}
       </button>
 
       {/* Export Schematic Dropdown */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-md text-2xs font-semibold border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-md text-xs font-medium border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
             title="Export schematic diagram"
             aria-label="Export schematic"
           >
-            <Download className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Export</span>
+            Export
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuItem onClick={onExportSvg} className="cursor-pointer">
-            <FileCode className="h-4 w-4 mr-2 text-primary" />
             <div className="flex flex-col">
               <span className="text-xs font-semibold">Export Vector (SVG)</span>
               <span className="text-3xs text-muted-foreground">Lossless CAD / P&amp;ID document</span>
             </div>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onExportPng} className="cursor-pointer">
-            <FileImage className="h-4 w-4 mr-2 text-primary" />
             <div className="flex flex-col">
               <span className="text-xs font-semibold">Export Image (PNG)</span>
               <span className="text-3xs text-muted-foreground">High-DPI raster image for slides</span>
@@ -92,7 +88,7 @@ export function TopologyHeader({
 
       <button
         onClick={() => setShowHelp(!showHelp)}
-        aria-label={showHelp ? 'Hide help' : 'Show help'}
+        aria-expanded={showHelp} aria-label={showHelp ? 'Hide help' : 'Show help'}
         className={`p-1.5 rounded-md border transition-colors ${
           showHelp
             ? 'border-primary/50 bg-primary-soft text-primary'
@@ -100,7 +96,7 @@ export function TopologyHeader({
         }`}
         title="Help & Keybindings"
       >
-        <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        Help
       </button>
       <button
         onClick={() => refetch()}
@@ -118,43 +114,29 @@ export function TopologyHeader({
             : 'border-border text-muted-foreground hover:text-foreground hover:border-primary/40'
         }`}
         title="Toggle node panel"
-        aria-label="Toggle node panel"
+        aria-pressed={panelOpen} aria-label="Toggle node panel"
       >
-        {panelOpen ? <PanelRightClose className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <PanelRightOpen className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+        Nodes
       </button>
     </div>
   );
 
-  // Plant switcher tabs
-  const renderPlantTabs = (fullWidth = false) => (
-    <div className={`flex items-center gap-1 p-1 rounded-lg bg-muted/60 border border-border overflow-x-auto ${fullWidth ? 'w-full scrollbar-none' : 'shrink-0 flex-nowrap'}`}>
-      {plants.map((p) => {
-        const isActive = effectivePlantId === p.id;
-        return (
-          <button
-            key={p.id}
-            onClick={() => { setActivePlantId(p.id); setPendingFrom(null); setEditMode(null); }}
-            className={`px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-all ${
-              isActive
-                ? 'bg-primary text-primary-foreground shadow-xs font-bold'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            }`}
-          >
-            {p.name}
-          </button>
-        );
-      })}
-    </div>
+  const renderPlantTabs = (_fullWidth = false) => (
+    <select className="min-w-0 w-full max-w-sm h-11 rounded-md border bg-background px-3 text-sm" aria-label="Network plant"
+      value={effectivePlantId ?? ''} disabled={saving}
+      onChange={e => { setActivePlantId(e.target.value); setPendingFrom(null); setEditMode(null); }}>
+      {plants.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+    </select>
   );
 
   return (
     <>
       {/* ── Mobile Layout (< md): 2 Rows to prevent plant tabs & action icons collision ── */}
       <div className="flex md:hidden flex-col gap-2 px-3 py-2 border-b border-border bg-card shrink-0">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-sm font-bold tracking-tight text-foreground leading-tight truncate">
-              Network Topology
+            <h1 className="text-xl font-semibold tracking-tight text-foreground leading-tight truncate">
+              Network topology
             </h1>
           </div>
           {renderActionButtons(true)}
@@ -165,10 +147,10 @@ export function TopologyHeader({
       </div>
 
       {/* ── Desktop Layout (>= md): Single Row ── */}
-      <div className="hidden md:flex items-center justify-between gap-4 px-5 py-2.5 border-b border-border bg-card shrink-0">
+      <div className="hidden md:flex flex-wrap items-center justify-between gap-4 px-5 py-2.5 border-b border-border bg-card shrink-0">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="shrink-0 space-y-0.5">
-            <h1 className="text-base font-bold tracking-tight text-foreground leading-tight">Network Topology</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground leading-tight">Network topology</h1>
             <p className="text-2xs text-muted-foreground hidden xl:block">
               P&amp;ID process flow &amp; power distribution
             </p>
@@ -182,11 +164,9 @@ export function TopologyHeader({
         <div className="flex items-center gap-3 shrink-0">
           <div className="hidden lg:flex items-center gap-2 text-2xs font-mono text-muted-foreground">
             <span className="flex items-center gap-1 bg-muted px-2 py-0.5 rounded border border-border">
-              <Droplet className="h-3 w-3 text-primary" />
               <span>{waterNodesCount} Nodes</span>
             </span>
             <span className="flex items-center gap-1 bg-muted px-2 py-0.5 rounded border border-border">
-              <Plug className="h-3 w-3 text-muted-foreground" />
               <span>{powerNodesCount} Feeds</span>
             </span>
             <span className="flex items-center gap-1 bg-muted px-2 py-0.5 rounded border border-border">
@@ -229,27 +209,25 @@ export function TopologyHeader({
 
       {canEdit && (
         <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-1.5 sm:py-2 border-b border-border bg-muted/20 shrink-0 flex-wrap">
-          <span className="text-2xs font-mono tracking-widest text-muted-foreground uppercase mr-1">Edit Links:</span>
+          <span className="hidden sm:inline text-xs text-muted-foreground mr-1">Edit links</span>
           <button
             onClick={() => { setEditMode(editMode === 'connect' ? null : 'connect'); setPendingFrom(null); }}
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium border transition-all ${
+            className={`flex min-h-11 items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium border transition-all ${
               editMode === 'connect'
                 ? 'bg-accent-soft border-accent text-accent shadow-2xs'
                 : 'border-border text-muted-foreground hover:border-accent/60 hover:text-accent/90'
             }`}
           >
-            <Plug className="h-3.5 w-3.5" />
             <span>{editMode === 'connect' ? (pendingFrom ? 'Pick 2nd…' : 'Pick…') : 'Connect'}</span>
           </button>
           <button
             onClick={() => { setEditMode(editMode === 'disconnect' ? null : 'disconnect'); setPendingFrom(null); }}
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium border transition-all ${
+            className={`flex min-h-11 items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium border transition-all ${
               editMode === 'disconnect'
                 ? 'bg-danger-soft border-danger text-danger shadow-2xs'
                 : 'border-border text-muted-foreground hover:border-danger/60 hover:text-danger/90'
             }`}
           >
-            <Unplug className="h-3.5 w-3.5" />
             <span>{editMode === 'disconnect' ? (pendingFrom ? 'Pick 2nd…' : 'Pick…') : 'Disconnect'}</span>
           </button>
 
@@ -258,11 +236,9 @@ export function TopologyHeader({
             variant="outline"
             onClick={handleSave}
             disabled={saving}
-            className="h-7 text-xs border-primary/40 text-primary hover:bg-primary/5 hover:border-primary ml-auto"
+            className="min-h-11 text-xs border-primary/40 text-primary hover:bg-primary/5 hover:border-primary ml-auto"
           >
-            {saving
-              ? <RefreshCw className="h-3 w-3 animate-spin mr-1" />
-              : <Save className="h-3 w-3 mr-1" />}
+            {saving && <RefreshCw className="h-3 w-3 animate-spin mr-1" />}
             <span>Save<span className="hidden sm:inline"> Topology</span></span>
           </Button>
         </div>

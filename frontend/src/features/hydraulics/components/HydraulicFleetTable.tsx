@@ -19,20 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Search,
-  Download,
-  Eye,
-  ExternalLink,
-  Pencil,
-  Plus,
-  ArrowUpDown,
-  AlertTriangle,
-  AlertCircle,
-  Clock,
-  CheckCircle2,
-  Filter,
-} from 'lucide-react';
+import { Search, Download, Eye, ExternalLink, Pencil, Plus, ArrowUpDown, AlertTriangle, AlertCircle, Clock, CheckCircle2 } from 'lucide-react';
 import {
   type WellHydraulicSummary,
   type HydraulicStatus,
@@ -43,18 +30,9 @@ export type SortField = 'status_priority' | 'name' | 'plant' | 'drawdown' | 'sur
 
 interface HydraulicFleetTableProps {
   summaries: WellHydraulicSummary[];
-  counts: {
-    total: number;
-    ok: number;
-    overdue: number;
-    incomplete: number;
-    no_survey: number;
-  };
   visiblePlants: { id: string; name: string }[];
   selectedPlantId: string;
   onSelectPlant: (plantId: string) => void;
-  statusFilter: HydraulicStatus | 'ALL';
-  onSelectStatusFilter: (status: HydraulicStatus | 'ALL') => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onOpenQuickLook: (summary: WellHydraulicSummary) => void;
@@ -65,12 +43,9 @@ interface HydraulicFleetTableProps {
 
 export function HydraulicFleetTable({
   summaries,
-  counts,
   visiblePlants,
   selectedPlantId,
   onSelectPlant,
-  statusFilter,
-  onSelectStatusFilter,
   searchQuery,
   onSearchChange,
   onOpenQuickLook,
@@ -168,45 +143,8 @@ export function HydraulicFleetTable({
     downloadCSVMatrix(`hydraulic_fleet_data_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
   };
 
-  const statusChips: Array<{ id: HydraulicStatus | 'ALL'; label: string; count: number; icon: React.ReactNode }> = [
-    { id: 'ALL', label: 'All Wells', count: counts.total, icon: <Filter className="h-3 w-3" /> },
-    { id: 'overdue', label: 'Survey Due', count: counts.overdue, icon: <Clock className="h-3 w-3 text-amber-500" /> },
-    { id: 'incomplete', label: 'Incomplete', count: counts.incomplete, icon: <AlertCircle className="h-3 w-3 text-amber-500" /> },
-    { id: 'no_survey', label: 'No Survey', count: counts.no_survey, icon: <AlertTriangle className="h-3 w-3 text-destructive" /> },
-    { id: 'ok', label: 'Up to Date', count: counts.ok, icon: <CheckCircle2 className="h-3 w-3 text-emerald-500" /> },
-  ];
-
   return (
     <div className="space-y-4">
-      {/* Status Chips Filter Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {statusChips.map((chip) => {
-          const isSelected = statusFilter === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={() => onSelectStatusFilter(chip.id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border shrink-0 ${
-                isSelected
-                  ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                  : 'bg-card text-muted-foreground hover:text-foreground border-border/80 hover:bg-muted/50'
-              }`}
-            >
-              {chip.icon}
-              <span>{chip.label}</span>
-              <span
-                className={`ml-0.5 px-1.5 py-0.2 rounded-full text-2xs font-mono-num font-semibold ${
-                  isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                {chip.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Toolbar: Search, Plant, Sort, CSV Export */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-1 flex-wrap sm:flex-nowrap">

@@ -1,3 +1,4 @@
+import { DataState } from '@/components/DataState';
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,9 +7,8 @@ import { usePermission } from '@/hooks/usePermission';
 import { useAppStore } from '@/store/appStore';
 import { usePlants } from '@/hooks/usePlants';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AlertTriangle, FlaskConical, Zap, Droplet, Tag, Calendar, Download, TrendingUp, Building2 } from 'lucide-react';
+import { AlertTriangle, FlaskConical, Zap, Droplet, Tag } from 'lucide-react';
 import { StatusPill } from '@/components/StatusPill';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { ExportButton } from '@/components/ExportButton';
@@ -56,14 +56,14 @@ export function Rollup() {
   const { data: opexRows } = useMonthlyOpex(canViewBudget && rangeMonth ? plantId : '', rangeMonth ? +rangeMonth.slice(0, 4) : new Date().getFullYear());
   const budgetRow = rangeMonth ? opexRows?.find((r) => r.month === rangeMonth && r.budgetId) : undefined;
 
-  const { data } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['cost-rollup', plantId, from, to],
     queryFn: async () => {
       if (!plantId) return [];
       const { data } = await supabase.from('production_costs')
         .select('*').eq('plant_id', plantId)
         .gte('cost_date', from).lte('cost_date', to)
-        .order('cost_date');
+        .order('cost_date').throwOnError();
       return data ?? [];
     },
     enabled: !!plantId,
@@ -182,16 +182,16 @@ export function Rollup() {
       {/* Filter Toolbar Card */}
       <Card className="rounded-2xl border border-border/80 shadow-2xs overflow-hidden">
         <CardContent className="p-4 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-5 space-y-1">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-3 items-end">
+            <div className="min-w-0 space-y-1">
               <Label htmlFor="costs-plant-2" className="text-2xs uppercase tracking-wider font-semibold text-muted-foreground flex items-center gap-1">
-                <Building2 className="h-3 w-3 text-primary" />
+
                 <span>Facility</span>
               </Label>
               <PlantPicker value={plantId} onChange={setPlantId} id="costs-plant-2" />
             </div>
             
-            <div className="sm:col-span-6 space-y-1">
+            <div className="min-w-0 space-y-1">
               <Label htmlFor="costs-from" className="text-2xs uppercase tracking-wider font-semibold text-muted-foreground">Date Range</Label>
               <DateRangePicker
                 from={from}
@@ -200,45 +200,45 @@ export function Rollup() {
                   setFrom(f);
                   setTo(t);
                 }}
-                className="h-9 rounded-xl text-xs w-full"
+                className="h-11 rounded-md text-sm w-full"
               />
             </div>
 
-            <div className="sm:col-span-1 flex justify-end">
+            <div className="flex justify-end">
               {plantId && (
-                <ExportButton table="production_costs" label="Export" filters={{ plant_id: plantId }} />
+                <ExportButton start={from} end={to} table="production_costs" label="Export" filters={{ plant_id: plantId }} />
               )}
             </div>
           </div>
 
           {/* Quick Date Presets Bar */}
           <div className="flex items-center gap-1.5 pt-2 border-t border-border/50 text-2xs flex-wrap">
-            <span className="text-muted-foreground font-semibold mr-1">Timeframe:</span>
+            <span className="text-muted-foreground font-semibold mr-1">Presets</span>
             <button
               type="button"
               onClick={() => setRangePreset('30d')}
-              className="px-2.5 py-0.5 rounded-lg bg-muted/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground font-medium transition-colors"
+              className="px-3 min-h-11 text-sm rounded-md bg-muted/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground font-medium transition-colors"
             >
               Last 30 Days
             </button>
             <button
               type="button"
               onClick={() => setRangePreset('this_month')}
-              className="px-2.5 py-0.5 rounded-lg bg-muted/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground font-medium transition-colors"
+              className="px-3 min-h-11 text-sm rounded-md bg-muted/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground font-medium transition-colors"
             >
               This Month
             </button>
             <button
               type="button"
               onClick={() => setRangePreset('last_month')}
-              className="px-2.5 py-0.5 rounded-lg bg-muted/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground font-medium transition-colors"
+              className="px-3 min-h-11 text-sm rounded-md bg-muted/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground font-medium transition-colors"
             >
               Last Month
             </button>
             <button
               type="button"
               onClick={() => setRangePreset('90d')}
-              className="px-2.5 py-0.5 rounded-lg bg-muted/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground font-medium transition-colors"
+              className="px-3 min-h-11 text-sm rounded-md bg-muted/60 hover:bg-muted border border-border/50 text-muted-foreground hover:text-foreground font-medium transition-colors"
             >
               Last 90 Days
             </button>
@@ -246,7 +246,9 @@ export function Rollup() {
         </CardContent>
       </Card>
 
-      {plantId ? (
+      {plantId && (isLoading || error || !data?.length) ?
+        <DataState loading={isLoading} error={error} onRetry={() => void refetch()} isEmpty={!data?.length}
+          emptyTitle="No production costs for this period" emptyDescription="Choose a different date range or plant." /> : plantId ? (
         <>
           {/* Negative power cost diagnostic banner */}
           {hasNegativePower && (
@@ -368,9 +370,9 @@ export function Rollup() {
         </>
       ) : (
         <Card className="p-8 text-center rounded-2xl border border-border/80 space-y-2">
-          <Building2 className="h-8 w-8 text-muted-foreground mx-auto" />
-          <p className="text-sm font-bold text-foreground">Select a Facility</p>
-          <p className="text-xs text-muted-foreground">Choose a plant facility above to inspect production costs and financial rollups.</p>
+
+          <p className="text-sm font-bold text-foreground">Select a plant</p>
+          <p className="text-xs text-muted-foreground">Production costs appear here for the selected period.</p>
         </Card>
       )}
     </div>

@@ -32,20 +32,13 @@
  */
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/hooks/useAuth';
 import { usePermission } from '@/hooks/usePermission';
-import { usePlants } from '@/hooks/usePlants';
+import { useVisiblePlants } from '@/hooks/useVisiblePlants';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAppStore } from '@/store/appStore';
 import { toast } from 'sonner';
-import {
-  NodeType, CustomColumn, buildColSequence, buildColXMap, TopoNode, TopoLink, NodePositionOverride, DragItem, PaletteItem, TopologyState,
-  loadCustomNodes, saveCustomNodes, loadCustomColumns, saveCustomColumns, loadPosOverrides, savePosOverrides, loadPaletteItems, savePaletteItems, loadColWidths, saveColWidths,
-  NODE_LABELS, CANVAS_REF, NODE_W, NODE_H, ROW_GAP, START_Y, COL_GAP, canConnect, buildTopology,
-  resolveStages,
-} from '../components/topology/shared';
+import { NodeType, CustomColumn, buildColSequence, buildColXMap, TopoNode, NodePositionOverride, DragItem, PaletteItem, TopologyState, loadCustomNodes, saveCustomNodes, loadCustomColumns, saveCustomColumns, loadPosOverrides, savePosOverrides, loadPaletteItems, savePaletteItems, loadColWidths, saveColWidths, NODE_LABELS, CANVAS_REF, NODE_W, NODE_H, ROW_GAP, canConnect, buildTopology, resolveStages } from '../components/topology/shared';
 import { useTopologyData, useSaveTopologyLinks, useSaveTopologyConfig } from '@/data/hooks/usePlantTopology';
 import PlantTopologyContent from '../components/topology/TopologyCanvas';
 import { SidePanel } from '../components/topology/SidePanel';
@@ -55,19 +48,30 @@ import { AssetsWorkbenchBar } from '@/components/workbench/AssetsWorkbenchBar';
 import type { RangeKey } from '@/components/dashboard/types';
 
 export default function PlantTopology() {
-  const { isAdmin, isManager } = useAuth();
+  const { plants, isLoading, needsAssignment } = useVisiblePlants();
+  const { selectedPlantId, setSelectedPlantId } = useAppStore();
+  const requested = selectedPlantId || plants[0]?.id;
+  const plant = plants.find(p => p.id === requested);
+  const choose = (id: string) => {
+    if (!plants.some(p => p.id === id)) return;
+    setSelectedPlantId(id);
+
+  };
+  if (isLoading) return <p role="status">Loading plants…</p>;
+  if (!plant) return <p role="alert">{needsAssignment ? 'No plants assigned.' : 'Plant unavailable.'}
+    {plants.length > 0 && <button className="ml-2 underline" onClick={() => choose(plants[0].id)}>Open {plants[0].name}</button>}
+  </p>;
+  return <TopologyWorkspace key={plant.id} plants={plants} effectivePlantId={plant.id} setActivePlantId={choose} />;
+}
+
+function TopologyWorkspace({ plants, effectivePlantId, setActivePlantId }: {
+  plants: ReturnType<typeof useVisiblePlants>['plants'];
+  effectivePlantId: string;
+  setActivePlantId: (id: string) => void;
+}) {
   const canEdit = usePermission('network_topology', 'edit');
   const isMobile = useIsMobile();
-  const { selectedPlantId } = useAppStore();
   const qc = useQueryClient();
-  const [searchParams] = useSearchParams();
-
-  const { data: plants = [] } = usePlants();
-  const [activePlantId, setActivePlantId] = useState<string | null>(null);
-
-  // Support ?plant=<id> deep-link from Plants.tsx hero banner "View Topology" button
-  const urlPlantId = searchParams.get('plant');
-  const effectivePlantId = activePlantId ?? urlPlantId ?? selectedPlantId ?? plants[0]?.id ?? null;
 
   const [wbrRange, setWbrRange] = useState<RangeKey>('7D');
   const [overlayMode, setOverlayMode] = useState<'schematic' | 'waterBalance'>('schematic');
@@ -78,7 +82,7 @@ export default function PlantTopology() {
     rangeKey: wbrRange,
   });
 
-  const { data: rawData, isLoading, refetch } = useTopologyData(effectivePlantId);
+  const { data: rawData, isLoading, refetch, isError } = useTopologyData(effectivePlantId);
   const saveLinksMutation = useSaveTopologyLinks();
   const saveTopologyConfigMutation = useSaveTopologyConfig();
 
@@ -417,6 +421,7 @@ export default function PlantTopology() {
   return (
     <div className="space-y-3">
       <AssetsWorkbenchBar activeSection="topology" plantId={effectivePlantId} />
+      {isError ? <p role="alert">Couldn’t load the network. <button className="underline" onClick={() => void refetch()}>Retry</button></p> :
       <PlantTopologyContent
       plants={plants}
       effectivePlantId={effectivePlantId}
@@ -495,7 +500,7 @@ export default function PlantTopology() {
       overlayMode={overlayMode}
       setOverlayMode={setOverlayMode}
       onOpenLedger={() => setLedgerOpen(true)}
-    />
+    />}
 
     <ReconciliationLedgerModal
       open={ledgerOpen}

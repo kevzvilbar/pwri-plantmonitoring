@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BookOpen, CheckCircle2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
 import React from 'react';
@@ -31,92 +31,74 @@ function AppManual() {
   };
 
   const q = query.trim().toLowerCase();
-  const suggestions = q
-    ? ALL_MANUAL_CHAPTERS.filter(
-        (c) => c.title.toLowerCase().includes(q) || c.dek.toLowerCase().includes(q),
-      ).slice(0, 6)
-    : [];
-
+  const groups = BOOK_PARTS.map((group) => ({
+    ...group,
+    chapters: group.chapters.filter(
+      (c) =>
+        !q || [group.part, c.title, c.dek, String(c.number)].some((text) => text.toLowerCase().includes(q)),
+    ),
+  })).filter((group) => group.chapters.length);
+  const count = groups.reduce((n, group) => n + group.chapters.length, 0);
   return (
-    <div className="rounded-lg border overflow-hidden bg-gradient-to-br from-primary/5 via-background to-background">
-      <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-        <div className="shrink-0 w-14 h-14 rounded-lg bg-primary/10 flex items-center justify-center">
-          <BookOpen className="h-6 w-6 text-primary" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h3 className="font-book-heading text-2xl font-semibold text-foreground leading-tight">
-            Operations Manual
-          </h3>
-          <p className="text-xs text-muted-foreground mt-1">
-            {ALL_MANUAL_CHAPTERS.length} chapters, from your first sign-in to running the Admin Console,
-            open it as a book, or search for a topic below.
-          </p>
-        </div>
+    <div className="mx-auto space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Input
+          type="search"
+          aria-label="Search chapters"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search chapters"
+          className="min-w-0 basis-60 flex-1 h-11 text-base bg-card"
+        />
         <button
-          onClick={() => openAt(undefined)}
-          className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+          type="button"
+          onClick={() => openAt()}
+          className="min-h-11 rounded-md px-4 text-sm font-medium bg-primary text-primary-foreground"
         >
-          <BookOpen className="h-3.5 w-3.5" /> Open Manual
+          Open manual
         </button>
       </div>
-
-      <div className="border-t bg-muted/20 px-5 py-4 sm:px-6">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-foreground">Shift handover quick start</div>
-            <div className="text-2xs text-muted-foreground">A practical path for the next reading round.</div>
-          </div>
-          <button onClick={() => openAt('operations')} className="shrink-0 text-2xs font-medium text-primary hover:underline">Open daily entry</button>
+      <p role="status" className="text-sm text-muted-foreground">
+        {count} {count === 1 ? 'chapter' : 'chapters'}
+        {q && ' found'}
+      </p>
+      {!count && (
+        <div className="rounded-lg border bg-card p-5 text-sm">
+          Try another search or
+          <button type="button" className="min-h-11 px-2 underline text-primary" onClick={() => setQuery('')}>
+            show all chapters
+          </button>
         </div>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {[
-            ['Confirm context', 'Check the plant and asset tab before entering a value.', 'dashboard'],
-            ['Log the shift', 'Save Wells & Locators, then complete RO and dosing records.', 'operations'],
-            ['Close the loop', 'Review flags and send corrections through the review workflow.', 'data-corrections'],
-          ].map(([label, detail, chapter]) => (
-            <button key={label} onClick={() => openAt(chapter)} className="flex items-start gap-2 rounded-md border bg-background p-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/5">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-              <span><span className="block text-xs font-medium text-foreground">{label}</span><span className="mt-0.5 block text-2xs leading-relaxed text-muted-foreground">{detail}</span></span>
-            </button>
-          ))}
-        </div>
+      )}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {groups.map((group) => (
+          <section key={group.part} className="min-w-0 overflow-hidden rounded-lg border bg-card">
+            <h2 className="border-b bg-muted/40 px-4 py-3 font-semibold">{group.part}</h2>
+            <ul className="divide-y">
+              {group.chapters.map((chapter) => (
+                <li key={chapter.id}>
+                  <button
+                    type="button"
+                    onClick={() => openAt(chapter.id)}
+                    className="flex min-h-11 w-full items-start gap-3 p-4 text-left text-sm hover:bg-muted/50 focus-visible:ring-inset"
+                  >
+                    <span className="tabular-nums text-muted-foreground">
+                      {String(chapter.number).padStart(2, '0')}
+                    </span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="block font-medium text-primary">{chapter.title}</span>
+                      <span className="mt-1 block text-muted-foreground">{chapter.dek}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
-
-      <div className="px-5 sm:px-6 pb-5 sm:pb-6">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to a topic, e.g. “compliance thresholds” or “delete a user”…"
-            className="pl-8 h-9 text-xs bg-background"
-          />
-        </div>
-        {suggestions.length > 0 && (
-          <div className="mt-2 border rounded-md overflow-hidden bg-background">
-            {suggestions.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => openAt(c.id)}
-                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-muted/50 transition-colors border-b last:border-b-0"
-              >
-                <span className="font-sans tabular-nums text-muted-foreground w-4 text-right shrink-0">{c.number}</span>
-                <span className="text-foreground font-medium">{c.title}</span>
-                <span className="text-muted-foreground truncate">{c.dek}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {q && suggestions.length === 0 && (
-          <p className="text-2xs text-muted-foreground mt-2 px-1">No chapters match &ldquo;{query}&rdquo;.</p>
-        )}
-      </div>
-
       <BookReader open={bookOpen} onOpenChange={setBookOpen} initialChapterId={initialChapterId} />
     </div>
   );
 }
-
-
 
 export { AppManual };

@@ -1,20 +1,12 @@
 import { ModuleTabs } from '@/components/ModuleTabs';
 import { useNavigate } from 'react-router-dom';
 import { useUrlTab } from '@/hooks/useUrlTab';
-import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermission } from '@/hooks/usePermission';
-import { usePlants } from '@/hooks/usePlants';
-import { supabase } from '@/integrations/supabase/client';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import {
-  ShieldAlert, Users, Building2, ClipboardList, Database,
-  ClipboardCheck, ArrowRight, KeyRound, ShieldCheck, Download,
-  Upload, Activity, Server,
-} from 'lucide-react';
+import { ShieldAlert, Users, ClipboardCheck, ArrowRight } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 
 import { PageHeader } from '@/components/PageHeader';
@@ -54,6 +46,8 @@ export default function AdminPage() {
   const navigate = useNavigate();
   const canExport = usePermission('data_exports', 'view');
   const canImport = usePermission('smart_import', 'view');
+  const canViewPlants = usePermission('admin_plants', 'view');
+  const canViewAudit = usePermission('admin_audit', 'view');
   const canViewUsers = usePermission('admin_users', 'view');
   const canViewMigrations = usePermission('admin_migrations', 'view');
 
@@ -61,12 +55,12 @@ export default function AdminPage() {
   // /admin?tab=users lands on Plants, the same as with no tab at all.
   const visibleAdminTabs: AdminTab[] = [
     ...(canViewUsers ? (['users'] as const) : []),
-    'plants',
-    'audit',
+    ...(canViewPlants ? (['plants'] as const) : []),
+    ...(canViewAudit ? (['audit'] as const) : []),
     ...(canViewMigrations ? (['migrations'] as const) : []),
     ...(isAdmin ? (['roles'] as const) : []),
   ];
-  const [adminTab, setAdminTab] = useUrlTab<AdminTab>('tab', visibleAdminTabs, canViewUsers ? 'users' : 'plants');
+  const [adminTab, setAdminTab] = useUrlTab<AdminTab>('tab', visibleAdminTabs, visibleAdminTabs[0] ?? 'plants');
 
   if (loading) return <div className="p-4 text-sm text-muted-foreground">Loading…</div>;
 
@@ -113,6 +107,7 @@ export default function AdminPage() {
     );
   }
 
+  if (!visibleAdminTabs.length) return <p role="alert">No administration sections available.</p>;
   const canManageRoles = isAdmin;
   return (
     <div className="space-y-4" data-testid="admin-page">
@@ -137,16 +132,16 @@ export default function AdminPage() {
             </Suspense>
           </TabsContent>
         )}
-        <TabsContent value="plants" className="mt-4">
+        {canViewPlants && <TabsContent value="plants" className="mt-4">
           <Suspense fallback={<AdminPanelFallback />}>
             <PlantsPanel />
           </Suspense>
-        </TabsContent>
-        <TabsContent value="audit" className="mt-4">
+        </TabsContent>}
+        {canViewAudit && <TabsContent value="audit" className="mt-4">
           <Suspense fallback={<AdminPanelFallback />}>
             <AuditLogPanel />
           </Suspense>
-        </TabsContent>
+        </TabsContent>}
         {canViewMigrations && (
           <TabsContent value="migrations" className="mt-4">
             <Suspense fallback={<AdminPanelFallback />}>

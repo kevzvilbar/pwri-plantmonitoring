@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { usePlants } from '@/hooks/usePlants';
+import { useVisiblePlants } from '@/hooks/useVisiblePlants';
 import { useAppStore } from '@/store/appStore';
 
 /**
@@ -9,7 +9,7 @@ import { useAppStore } from '@/store/appStore';
  * creating a circular import back into the page file.
  */
 export function PlantPicker({ value, onChange, id }: { value: string; onChange: (v: string) => void; id?: string }) {
-  const { data: plants } = usePlants();
+  const { plants } = useVisiblePlants();
   const { selectedPlantId, setSelectedPlantId } = useAppStore();
 
   const lastSyncedRef = useRef<string | null>(null);
@@ -28,7 +28,7 @@ export function PlantPicker({ value, onChange, id }: { value: string; onChange: 
 
   return (
     <Select value={value} onValueChange={handleChange}>
-      <SelectTrigger id={id}><SelectValue placeholder="Select plant" /></SelectTrigger>
+      <SelectTrigger className="h-11 min-w-0" id={id}><SelectValue placeholder="Select plant" /></SelectTrigger>
       <SelectContent>{plants?.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
     </Select>
   );

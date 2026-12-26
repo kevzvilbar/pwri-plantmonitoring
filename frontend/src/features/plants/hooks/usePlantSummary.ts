@@ -8,9 +8,10 @@ export type SummaryCounts = {
   trains: Record<string, { active: number; total: number }>;
 };
 
-export function usePlantSummary() {
+export function usePlantSummary(plantIds: string[]) {
   return useQuery<SummaryCounts>({
-    queryKey: ['plants-summary-counts'],
+    queryKey: ['plants-summary-counts', plantIds],
+    enabled: plantIds.length > 0,
     queryFn: async () => {
       const ONE_HOUR_MS = 60 * 60 * 1000;
       const oneHourAgo = new Date(Date.now() - ONE_HOUR_MS).toISOString();
@@ -20,16 +21,19 @@ export function usePlantSummary() {
         wellsRes, locatorsRes, trainsRes, recentReadingsRes,
         wellLatestRes, locatorLatestRes,
       ] = await Promise.all([
-        supabase.from('wells').select('id, plant_id, status'),
-        supabase.from('locators').select('id, plant_id, status'),
-        supabase.from('ro_trains').select('id, plant_id, status'),
+        supabase.from('wells').select('id, plant_id, status').in('plant_id', plantIds),
+        supabase.from('locators').select('id, plant_id, status').in('plant_id', plantIds),
+        supabase.from('ro_trains').select('id, plant_id, status').in('plant_id', plantIds),
         supabase.from('ro_train_readings')
-          .select('train_id')
+          .select('train_id').in('plant_id', plantIds)
           .gte('reading_datetime', oneHourAgo),
         (supabase.from('well_readings_latest' as any) as any).select('well_id, reading_datetime'),
         (supabase.from('locator_readings_latest' as any) as any).select('locator_id, reading_datetime'),
       ]);
 
+      for (const response of [wellsRes, locatorsRes, trainsRes, recentReadingsRes, wellLatestRes, locatorLatestRes]) {
+        if (response.error) throw response.error;
+      }
       const recentSet = new Set((recentReadingsRes.data ?? []).map((r: any) => r.train_id));
 
       const wellLatest    = (wellLatestRes.data    ?? []) as { well_id: string; reading_datetime: string }[];

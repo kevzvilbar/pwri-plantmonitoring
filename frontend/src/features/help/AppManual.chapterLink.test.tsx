@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 // "Copy chapter link" in the reader produces /help?chapter=<id>. The reader
@@ -34,4 +34,14 @@ describe('AppManual ?chapter= deep link', () => {
     renderAt('/help');
     expect(screen.getByTestId('reader').dataset.open).toBe('false');
   });
+});
+
+it('searches the complete manual and resets an empty search', () => {
+  renderAt('/help');
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search,{target:{value:'nonexistent chapter 9999'}});
+  expect(screen.getByRole('status')).toHaveTextContent('0 chapters');
+  fireEvent.click(screen.getByRole('button',{name:'show all chapters'}));
+  expect(screen.getByText('Introduction')).toBeInTheDocument();
+  expect(search).toHaveValue('');
 });

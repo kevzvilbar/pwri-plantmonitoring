@@ -56,7 +56,7 @@ export function AssetsWorkbenchBar({ activeSection, plantId }: AssetsWorkbenchBa
     <nav
       aria-label="Assets & Setup workbench"
       data-testid="assets-workbench-bar"
-      className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-border bg-card p-1"
+      className="flex flex-wrap items-center gap-x-3 border-b border-border"
     >
       {visibleItems.map((item) => {
         const isActive = activeSection === item.id;
@@ -67,10 +67,10 @@ export function AssetsWorkbenchBar({ activeSection, plantId }: AssetsWorkbenchBa
             aria-current={isActive ? 'page' : undefined}
             data-testid={`assets-wb-${item.id}`}
             className={cn(
-              'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs sm:text-sm whitespace-nowrap transition-colors',
+              'inline-flex min-h-11 items-center border-b-2 px-1 text-sm font-medium transition-colors',
               isActive
-                ? 'bg-primary text-primary-foreground font-semibold'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
             <span>{item.label}</span>

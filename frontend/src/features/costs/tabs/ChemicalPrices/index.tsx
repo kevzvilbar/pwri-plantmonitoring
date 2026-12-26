@@ -1,12 +1,12 @@
+import { ModuleTabs } from '@/components/ModuleTabs';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermission } from '@/hooks/usePermission';
-import { PLANT_CHEMICALS } from '@/lib/chemicals';
 import { Card } from '@/components/ui/card';
 import { ExportButton } from '@/components/ExportButton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs } from '@/components/ui/tabs';
 import { DataState } from '@/components/DataState';
 import { PriceForm } from './PriceForm';
 import { PriceHistoryList } from './PriceHistoryList';
@@ -14,7 +14,6 @@ import { ChemicalVariance } from './ChemicalVariance';
 import { useChemicalPriceForm } from './useChemicalPriceForm';
 import { useChemicalPriceEdit } from './useChemicalPriceEdit';
 import { useChemicalPriceDelete } from './useChemicalPriceDelete';
-import { FlaskConical, TrendingUp } from 'lucide-react';
 
 export function ChemicalPrices() {
   const { user } = useAuth();
@@ -25,7 +24,7 @@ export function ChemicalPrices() {
   const edit = useChemicalPriceEdit(user?.id);
   const del = useChemicalPriceDelete();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['chem-prices'],
     queryFn: async () =>
       (
@@ -33,7 +32,7 @@ export function ChemicalPrices() {
           .from('chemical_prices')
           .select('*')
           .order('effective_date', { ascending: false })
-          .limit(50)
+          .limit(50).throwOnError()
       ).data ?? [],
   });
 
@@ -42,14 +41,7 @@ export function ChemicalPrices() {
       {/* Subtab Toggle */}
       <div className="flex items-center justify-between gap-2">
         <Tabs value={subTab} onValueChange={(v: any) => setSubTab(v)}>
-          <TabsList className="h-8 p-0.5">
-            <TabsTrigger value="benchmarks" className="text-xs h-7 gap-1.5 px-3">
-              <FlaskConical className="h-3.5 w-3.5" /> Price Benchmarks
-            </TabsTrigger>
-            <TabsTrigger value="variance" className="text-xs h-7 gap-1.5 px-3">
-              <TrendingUp className="h-3.5 w-3.5" /> Chemical Variance & Yields
-            </TabsTrigger>
-          </TabsList>
+          <ModuleTabs label="Chemical costs" items={[{ value: 'benchmarks', label: 'Prices' }, { value: 'variance', label: 'Variance and yield' }]} />
         </Tabs>
       </div>
 
@@ -78,7 +70,7 @@ export function ChemicalPrices() {
               <ExportButton table="chemical_prices" label="Export" />
             </div>
 
-            <DataState loading={isLoading} isEmpty={!data?.length} emptyTitle="No prices yet">
+            <DataState error={error} onRetry={() => void refetch()} loading={isLoading} isEmpty={!data?.length} emptyTitle="No prices yet">
               <PriceHistoryList
                 data={data ?? []}
                 isLoading={isLoading}

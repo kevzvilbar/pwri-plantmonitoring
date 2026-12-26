@@ -54,7 +54,8 @@ export type DailyRow = Record<string, any> & { summary_date: string };
 export type PlantComplianceSummary = {
   plantId: string;
   plantName: string;
-  score: number;
+  score: number | null;
+  unavailable?: 'No readings' | 'Load failed';
   violations: Violation[];
   metrics: Record<string, number | undefined>;
   chemSupply: ChemSupply[];
@@ -293,9 +294,10 @@ export async function fetchPlantMetrics(
 
   if (to) query = query.lte('summary_date', to);
 
-  const { data } = await query
+  const { data, error } = await query
     .order('summary_date', { ascending: false })
     .limit(Math.min(days, 14));
+  if (error) throw error;
 
   const rows = (data ?? []) as DailyRow[];
   const avg  = (k: string) => {
@@ -325,7 +327,7 @@ export async function fetchChemDaysOfSupply(
   plantId: string,
   lookbackDays = 30,
 ): Promise<ChemSupply[]> {
-  const [{ data: deliveries }, { data: dosing }, { data: inventory }] = await Promise.all([
+  const stock = await Promise.all([
     supabase.from('chemical_deliveries').select('chemical_name, quantity').eq('plant_id', plantId),
     supabase.from('chemical_dosing_logs')
       .select('chlorine_kg, smbs_kg, anti_scalant_l, soda_ash_kg, log_datetime')
@@ -333,6 +335,8 @@ export async function fetchChemDaysOfSupply(
     supabase.from('chemical_inventory').select('chemical_name, unit').eq('plant_id', plantId),
   ]);
 
+  for (const source of stock) if (source.error) throw source.error;
+  const [{ data: deliveries }, { data: dosing }, { data: inventory }] = stock;
   const unitByName = new Map<string, string | null>();
   (inventory ?? []).forEach((r: any) => unitByName.set(r.chemical_name, r.unit ?? null));
 
@@ -368,7 +372,7 @@ export async function fetchPreviousPeriodMetrics(
   const start = new Date(end);
   start.setDate(start.getDate() - days);
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('daily_plant_summary')
     .select('*')
     .eq('plant_id', plantId)
@@ -376,6 +380,7 @@ export async function fetchPreviousPeriodMetrics(
     .lte('summary_date', end.toISOString().slice(0, 10))
     .order('summary_date', { ascending: false })
     .limit(Math.min(days, 14));
+  if (error) throw error;
 
   const rows = (data ?? []) as DailyRow[];
   const avg  = (k: string) => {
@@ -467,7 +472,7 @@ export function useFleetCompliance(plants: Array<{ id: string; name: string }> |
               loadThresholds(plant.id),
             ]);
             const violations = computeViolations(metrics, thresholds, chemSupply);
-            const score = computeComplianceScore(violations);
+            const score = rows.length ? computeComplianceScore(violations) : null;
             const latestDate = rows.length ? rows[0].summary_date : null;
             let dataDaysStale: number | null = null;
             if (latestDate) {
@@ -489,7 +494,7 @@ export function useFleetCompliance(plants: Array<{ id: string; name: string }> |
             return {
               plantId: plant.id,
               plantName: plant.name,
-              score: 100,
+              score: null, unavailable: 'Load failed' as const,
               violations: [],
               metrics: {},
               chemSupply: [],
@@ -499,7 +504,7 @@ export function useFleetCompliance(plants: Array<{ id: string; name: string }> |
           }
         }),
       );
-      return summaries.sort((a, b) => b.score - a.score);
+      return summaries.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
     },
     staleTime: 60_000,
   });

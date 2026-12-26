@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAppStore } from '@/store/appStore';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { StatusPill } from '@/components/StatusPill';
 import { PlantPicker } from '@/features/costs/components/PlantPicker';
@@ -39,10 +38,10 @@ export function Compare() {
   }, [viewMode, customFrom, customTo]);
 
   // ── Bills query (for bill-aligned view + variance table) ─────────────────
-  const { data: bills } = useQuery({
+  const { data: bills, error: billsError, refetch: retryBills, isLoading: loadingBills } = useQuery({
     queryKey: ['bills-cmp', plantId],
     queryFn: async () => plantId
-      ? (await supabase.from('electric_bills').select('*').eq('plant_id', plantId).order('billing_month', { ascending: false }).limit(12)).data ?? []
+      ? (await supabase.from('electric_bills').select('*').eq('plant_id', plantId).order('billing_month', { ascending: false }).limit(12).throwOnError()).data ?? []
       : [],
     enabled: !!plantId,
   });
@@ -55,7 +54,7 @@ export function Compare() {
     ? ((bills ?? []) as any[])[0]?.period_end ?? ''
     : rangeEnd;
 
-  const { data: dailyKwh, isFetching } = useQuery({
+  const { data: dailyKwh, error: powerError, refetch: retryPower, isFetching } = useQuery({
     queryKey: ['daily-kwh-cmp', plantId, queryStart, queryEnd],
     queryFn: async () => {
       if (!plantId || !queryStart || !queryEnd) return [];
@@ -64,7 +63,7 @@ export function Compare() {
         .eq('plant_id', plantId)
         .gte('reading_datetime', queryStart)
         .lte('reading_datetime', `${queryEnd}T23:59:59.999Z`)
-        .order('reading_datetime', { ascending: true });
+        .order('reading_datetime', { ascending: true }).throwOnError();
       return data ?? [];
     },
     enabled: !!plantId && !!queryStart && !!queryEnd,
@@ -125,8 +124,11 @@ export function Compare() {
     { key: 'bills', label: 'Bills' }, { key: 'custom', label: 'Custom' },
   ];
 
+  const failed = powerError || (viewMode === 'bills' && billsError);
   return (
     <div className="space-y-3">
+      {failed && <p role="alert">Couldn’t load this comparison. <button className="underline" onClick={() => { if (powerError) void retryPower(); if (billsError) void retryBills(); }}>Retry</button></p>}
+      {(isFetching || (loadingBills && viewMode === 'bills')) && <p role="status">Loading comparison…</p>}
       <Card className="p-3">
         <div className="flex flex-wrap items-end gap-3">
           <div><Label htmlFor="costs-plant">Plant</Label><PlantPicker value={plantId} onChange={setPlantId} id="costs-plant" /></div>
@@ -134,7 +136,7 @@ export function Compare() {
             <div className="flex items-center gap-1 flex-wrap">
               {rangeBtns.map(({ key, label }) => (
                 <button key={key} onClick={() => setViewMode(key)}
-                  className={['h-6 px-2 rounded text-xs font-medium border transition-colors',
+                  className={['min-h-11 px-3 rounded text-xs font-medium border transition-colors',
                     viewMode === key ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted text-muted-foreground hover:text-foreground border-border',
                   ].join(' ')}>{label}</button>
               ))}
@@ -152,11 +154,11 @@ export function Compare() {
               )}
               <div className="ml-2 flex items-center gap-1">
                 <button onClick={() => setChartType('line')}
-                  className={['h-6 px-2 rounded text-xs font-medium border transition-colors',
+                  className={['min-h-11 px-3 rounded text-xs font-medium border transition-colors',
                     chartType === 'line' ? 'bg-kpi-ro text-white border-kpi-ro' : 'bg-muted text-muted-foreground hover:text-foreground border-border',
                   ].join(' ')}>Line</button>
                 <button onClick={() => setChartType('bar')}
-                  className={['h-6 px-2 rounded text-xs font-medium border transition-colors',
+                  className={['min-h-11 px-3 rounded text-xs font-medium border transition-colors',
                     chartType === 'bar' ? 'bg-kpi-ro text-white border-kpi-ro' : 'bg-muted text-muted-foreground hover:text-foreground border-border',
                   ].join(' ')}>Bar</button>
               </div>
@@ -238,7 +240,7 @@ export function Compare() {
       )}
 
       {/* ── Bill-aligned comparison chart (Bills mode) ─────────────────────── */}
-      {plantId && viewMode === 'bills' && billRows.length > 0 && (
+      {plantId && !failed && !isFetching && viewMode === 'bills' && billRows.length > 0 && (
         <>
           <Card className="p-3">
             <h4 className="text-sm font-semibold mb-2">Billed vs Daily Sum (per billing period)</h4>
@@ -300,10 +302,10 @@ export function Compare() {
           </Card>
         </>
       )}
-      {plantId && !billRows.length && viewMode === 'bills' && (
+      {plantId && !failed && !loadingBills && !billRows.length && viewMode === 'bills' && (
         <Card className="p-6 text-center text-sm text-muted-foreground">No bills entered yet</Card>
       )}
-      {plantId && !dailyChartData.length && viewMode !== 'bills' && !isFetching && (
+      {plantId && !failed && !dailyChartData.length && viewMode !== 'bills' && !isFetching && (
         <Card className="p-6 text-center text-sm text-muted-foreground">No power readings in selected range</Card>
       )}
     </div>

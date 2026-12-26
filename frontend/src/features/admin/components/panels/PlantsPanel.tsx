@@ -10,7 +10,7 @@ import { BadImportCleanupCard } from './BadImportCleanupCard';
 
 export function PlantsPanel() {
   const { isAdmin } = useAuth();
-  const { data: plants } = usePlants();
+  const { data: plants, isLoading, error, refetch } = usePlants();
   const [query, setQuery] = useState('');
   const filtered = useMemo(() => {
     const list = plants ?? [];
@@ -23,6 +23,8 @@ export function PlantsPanel() {
     );
   }, [plants, query]);
 
+  if (isLoading) return <p role="status">Loading plants…</p>;
+  if (error) return <p role="alert">Couldn’t load plants. <button className="underline" onClick={() => void refetch()}>Retry</button></p>;
   return (
     <div className="space-y-2">
       {isAdmin && <BadImportCleanupCard />}
@@ -31,10 +33,11 @@ export function PlantsPanel() {
         <div className="relative">
           <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
           <Input
+            aria-label="Search plants"
             placeholder="Search by name or address…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="pl-8"
+            className="pl-8 h-11"
             data-testid="admin-plants-search"
           />
           {query && (

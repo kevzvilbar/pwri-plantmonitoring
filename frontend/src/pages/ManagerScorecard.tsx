@@ -1,15 +1,14 @@
-import { Award, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { DataState } from '@/components/DataState';
 import { PageHeader } from '@/components/PageHeader';
 import { ReviewWorkbenchBar } from '@/components/workbench/ReviewWorkbenchBar';
-import { useScorecardData, computeManagerOversightScore, fmtPct } from './ManagerScorecard/useScorecardData';
+import { useScorecardData } from './ManagerScorecard/useScorecardData';
 import { ScorecardOversightStrip } from './ManagerScorecard/ScorecardOversightStrip';
 import { ScorecardControls } from './ManagerScorecard/ScorecardControls';
 import { ScorecardSummaryTiles } from './ManagerScorecard/ScorecardSummaryTiles';
 import { PlantScorecardView } from './ManagerScorecard/PlantScorecardView';
 import { ManagerScorecardView } from './ManagerScorecard/ManagerScorecardView';
-import { APPRAISAL_TIERS, getAppraisalTier } from '@/lib/appraisal';
 
 export type ManagerAppraisalTier = import('@/lib/appraisal').AppraisalTier;
 
@@ -34,11 +33,10 @@ export default function ManagerScorecard() {
   }
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="space-y-4">
       <PageHeader
         title="Manager Scorecard"
-        titleIcon={<Award className="h-5 w-5 text-accent" />}
-        subtitle="Data-quality oversight per manager & plant — monitor operator input diligence, correction approval speed, and annual management ratings."
+        subtitle="Compare reporting quality and correction times by plant and manager."
       />
 
       <ReviewWorkbenchBar activeSection="scorecard" />

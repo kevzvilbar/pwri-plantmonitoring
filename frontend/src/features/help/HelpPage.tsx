@@ -5,8 +5,8 @@ import { AppManual } from './AppManual';
  *  every role can reach it without going through Employees. */
 export default function HelpPage() {
   return (
-    <div className="space-y-4 animate-fade-in">
-      <PageHeader title="Help & Manual" subtitle="How PWRI works, chapter by chapter" />
+    <div className="space-y-4">
+      <PageHeader title="Help & Manual" />
       <AppManual />
     </div>
   );

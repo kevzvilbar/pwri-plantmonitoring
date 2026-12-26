@@ -8,12 +8,14 @@ interface TariffHistoryProps {
 }
 
 export function TariffHistory({ plantId }: TariffHistoryProps) {
-  const { data: tariffs } = useQuery({
+  const { data: tariffs, error, isLoading, refetch } = useQuery({
     queryKey: ['tariffs', plantId],
-    queryFn: async () => plantId ? (await supabase.from('power_tariffs').select('*').eq('plant_id', plantId).order('effective_date', { ascending: false }).limit(12)).data ?? [] : [],
+    queryFn: async () => plantId ? (await supabase.from('power_tariffs').select('*').eq('plant_id', plantId).order('effective_date', { ascending: false }).limit(12).throwOnError()).data ?? [] : [],
     enabled: !!plantId,
   });
 
+  if (isLoading) return <p role="status">Loading tariffs…</p>;
+  if (error) return <p role="alert">Couldn’t load tariffs. <button className="underline" onClick={() => void refetch()}>Retry</button></p>;
   return (
     <Card className="p-4 space-y-3 border-border/60 shadow-2xs">
       <div className="flex items-center justify-between">

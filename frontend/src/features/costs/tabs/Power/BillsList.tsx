@@ -11,7 +11,7 @@ interface BillsListProps {
 }
 
 export function BillsList({ plantId }: BillsListProps) {
-  const { data: bills } = useQuery({
+  const { data: bills, error, isLoading, refetch } = useQuery({
     queryKey: ['bills', plantId],
     queryFn: async () =>
       plantId
@@ -21,13 +21,15 @@ export function BillsList({ plantId }: BillsListProps) {
               .select('id, plant_id, billing_month, current_reading, previous_reading, multiplier, total_kwh, total_amount, remarks, created_at')
               .eq('plant_id', plantId)
               .order('billing_month', { ascending: false })
-              .limit(12)
+              .limit(12).throwOnError()
           ).data ?? []
         : [],
     enabled: !!plantId,
     staleTime: 10 * 60_000,
   });
 
+  if (isLoading) return <p role="status">Loading bills…</p>;
+  if (error) return <p role="alert">Couldn’t load bills. <button className="underline" onClick={() => void refetch()}>Retry</button></p>;
   return (
     <Card className="p-4 space-y-3 border-border/60 shadow-2xs">
       <div className="flex items-center justify-between">

@@ -19,10 +19,7 @@ import {
 import { DesignationCombobox } from '@/components/DesignationCombobox';
 import { accessLevelFromRoles } from '@/lib/designations';
 import { toast } from '@/components/ui/sonner';
-import {
-  Loader2, Pencil, ShieldCheck, Building2, MapPin, User, Mail,
-  CheckCircle2, Shield, Key, Building, ChevronRight, Activity, Database
-} from 'lucide-react';
+import { Loader2, Pencil, User, CheckCircle2 } from 'lucide-react';
 import { ProfileEmailChange } from './components/ProfileEmailChange';
 import { ProfilePrivacyCard } from './components/ProfilePrivacyCard';
 import { PushNotificationCard } from '@/features/notifications';
@@ -135,11 +132,10 @@ export default function Profile() {
   const initials = getInitials(displayProfile?.first_name, displayProfile?.last_name, displayProfile?.username);
 
   return (
-    <div className="space-y-4 animate-fade-in max-w-5xl mx-auto pb-8" data-testid="profile-page">
+    <div className="space-y-4 max-w-5xl mx-auto pb-8" data-testid="profile-page">
       <PageHeader
         title="My Profile"
-        titleIcon={<User className="h-5 w-5 text-primary" />}
-        subtitle="Account details, role permissions, and facility assignments"
+        subtitle="Account, permissions and plants"
         actions={
           <div className="flex items-center gap-2">
             {!editing && !isOverride && (

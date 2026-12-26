@@ -1,15 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { PageHeader } from '@/components/PageHeader';
+import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Upload, FileSpreadsheet, CheckCircle2, XCircle, AlertCircle,
-  Droplet, Zap, FlaskConical, Gauge, Waves, Thermometer,
-  ChevronRight, Download, RefreshCw, X, Info, CircleDot, Menu,
-  MapPin, Activity, Building2, ShieldAlert, Layers,
-  Check, ArrowRight,
-} from 'lucide-react';
+import { Upload, XCircle, AlertCircle, Download, RefreshCw, X, Info, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { usePlants } from '@/hooks/usePlants';
+import { useVisiblePlants } from '@/hooks/useVisiblePlants';
 import { usePermission } from '@/hooks/usePermission';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,12 +15,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import {
-  IMPORT_CONFIGS, CONFIG_MAP, CATEGORY_GROUPS,
-  parseCSV, autoMapHeaders, remapRow, validateRow, downloadTemplate,
-  type ImportType, type ImportTypeConfig, type ParsedRow,
-} from './smart-import/registry';
-import { ImportTypeCard } from './smart-import/ImportTypeCard';
+import { CONFIG_MAP, parseCSV, autoMapHeaders, remapRow, validateRow, downloadTemplate, type ImportType, type ParsedRow } from './smart-import/registry';
 import { SidebarContent } from './smart-import/SidebarContent';
 import { DropZone } from './smart-import/DropZone';
 import { ColumnReference } from './smart-import/ColumnReference';
@@ -34,7 +24,7 @@ import { PreviewTable } from './smart-import/PreviewTable';
 export default function SmartImportPanel() {
   const navigate = useNavigate();
   const canView = usePermission('smart_import', 'view');
-  const { data: plants } = usePlants();
+  const { plants, isLoading: plantsLoading, needsAssignment } = useVisiblePlants();
 
   const [selected, setSelected] = useState<ImportType>('locator_readings');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -98,7 +88,7 @@ export default function SmartImportPanel() {
   }, [handleClear]);
 
   const runImport = useCallback(async () => {
-    if (!plantId) { toast.error('Select a plant first'); return; }
+    if (!plants.some(p => p.id === plantId)) { toast.error('Select a plant first'); return; }
     const rows = skipInvalid ? parsedRows.filter(r => r.valid) : parsedRows;
     if (!rows.length) { toast.error('No valid rows to import'); return; }
 
@@ -216,7 +206,7 @@ export default function SmartImportPanel() {
     } else {
       toast.info(`Import done — ${warnCount} row(s) skipped (entity not found)`);
     }
-  }, [plantId, parsedRows, skipInvalid, config]);
+  }, [plants, plantId, parsedRows, skipInvalid, config]);
 
   if (!canView) {
     return (
@@ -233,39 +223,24 @@ export default function SmartImportPanel() {
     );
   }
 
+  if (plantsLoading) return <p role="status">Loading plants…</p>;
+  if (!plants.length) return <p role="alert">{needsAssignment ? 'No plants assigned.' : 'No plants available for import.'}</p>;
   const validCount = parsedRows.filter(r => r.valid).length;
   const invalidCount = parsedRows.length - validCount;
   const selectedPlantName = plants?.find(p => p.id === plantId)?.name ?? 'Select Target Facility';
 
   return (
     <div className="space-y-4 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-primary/10 text-primary">
-            <Upload className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">Smart Multi-Import Studio</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Intelligent multi-format CSV batch loader with entity auto-resolution and pre-flight validation.
-            </p>
-          </div>
-        </div>
-
+      <PageHeader title="Import data" subtitle="Choose a dataset, then check the CSV rows before importing." actions={
         <div className="flex items-center gap-2 flex-wrap">
           <Button size="sm" variant="outline" className="h-8 px-2.5 text-2xs gap-1.5 font-semibold bg-background" onClick={() => downloadTemplate(config, plantId, plants)}>
-            <Download className="h-3.5 w-3.5 text-primary" />
-            <span>Download Template (.csv)</span>
+            Download CSV template
           </Button>
           <button className="lg:hidden flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted/40 transition-colors shrink-0" onClick={() => setSidebarOpen(true)}>
-            <Menu className="h-3.5 w-3.5" />
-            <span className={cn('flex h-4 w-4 items-center justify-center rounded-sm shrink-0', config.accent)}>
-              <config.icon className={cn('h-2.5 w-2.5', config.color)} />
-            </span>
-            <span className="truncate max-w-[100px]">{config.label}</span>
+            Change dataset
           </button>
         </div>
-      </div>
+      } />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 rounded-xl bg-muted/30 border border-border/60 text-xs">
         <div className="flex items-center gap-2 px-2 py-1">

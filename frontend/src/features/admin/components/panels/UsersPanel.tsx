@@ -5,19 +5,12 @@ import { friendlyError } from '@/lib/supabaseErrors';
 import { usePlants } from '@/hooks/usePlants';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Search, Hourglass, UserPlus, Zap } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EmailChangeDialog, EmailChangeTarget } from '@/components/EmailChangeDialog';
-import { useCustomRoles } from '@/hooks/useCustomRoles';
 import { toast } from '@/components/ui/sonner';
-import {
-  ALL_ROLES, type AppRole, ROLE_ORDER, ROLE_PLURAL,
-  CARD_ROLES, TABLE_ROLES, OPERATORS_PER_PAGE,
-  primaryRole, displayName, userLabel,
-} from './UsersPanel/constants';
+import { type AppRole, ROLE_ORDER, CARD_ROLES, TABLE_ROLES, primaryRole } from './UsersPanel/constants';
 import { type SharedTileProps } from './UsersPanel/types';
 import { CreateUserDialog } from './UsersPanel/CreateUserDialog';
 import { ChangePasswordDialog } from './UsersPanel/ChangePasswordDialog';
@@ -35,19 +28,19 @@ export function UsersPanel() {
   const [changePw, setChangePw] = useState<{ userId: string; userName: string } | null>(null);
   const [changeEmailTarget, setChangeEmailTarget] = useState<EmailChangeTarget | null>(null);
 
-  const { data: staff } = useQuery({
+  const { data: staff, isLoading: loadingStaff, error: staffError, refetch: retryStaff } = useQuery({
     queryKey: ['admin-users'],
     queryFn: async () =>
       (
         await supabase
           .from('user_profiles')
           .select('id, first_name, last_name, middle_name, suffix, username, designation, plant_assignments, status, updated_at, last_seen_at, immediate_head_id, email, confirmed, profile_complete, created_at')
-          .order('last_name')
+          .order('last_name').throwOnError()
       ).data ?? [],
   });
-  const { data: roles } = useQuery({
+  const { data: roles, isLoading: loadingRoles, error: roleError, refetch: retryRoles } = useQuery({
     queryKey: ['admin-user-roles'],
-    queryFn: async () => (await supabase.from('user_roles').select('user_id, role')).data ?? [],
+    queryFn: async () => (await supabase.from('user_roles').select('user_id, role').throwOnError()).data ?? [],
   });
 
   const rolesOf = (uid: string): string[] =>
@@ -134,18 +127,21 @@ export function UsersPanel() {
   const activeTableGroups = TABLE_ROLES.filter((r) => grouped[r]?.length > 0);
   const hasAny = activeCardGroups.length > 0 || activeTableGroups.length > 0;
 
+  if (loadingStaff || loadingRoles) return <p role="status">Loading users and roles…</p>;
+  if (roleError || staffError) return <p role="alert">Couldn’t load users and roles. <button className="underline" onClick={() => { void retryStaff(); void retryRoles(); }}>Retry</button></p>;
   return (
     <div className="space-y-5">
       <PendingApprovals pending={pendingUsers as StaffMember[]} onApprove={approveUser} />
 
-      <div className="flex gap-2 items-center">
-        <div className="relative flex-1">
+      <div className="flex flex-wrap gap-2 items-center [&_button]:min-h-11">
+        <div className="relative basis-64 flex-1">
           <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
+            aria-label="Search users"
             placeholder="Search by name, username, designation…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="pl-8"
+            className="pl-8 h-11"
             data-testid="admin-users-search"
           />
         </div>
@@ -153,9 +149,10 @@ export function UsersPanel() {
           size="sm"
           variant={pendingOnly ? 'default' : 'outline'}
           onClick={() => setPendingOnly((v) => !v)}
+          aria-pressed={pendingOnly}
           data-testid="admin-users-pending-filter"
         >
-          <Hourglass className="h-3 w-3 mr-1" />
+
           Pending
           {pendingCount > 0 && (
             <span className={cn(
@@ -169,7 +166,7 @@ export function UsersPanel() {
           )}
         </Button>
         <Button size="sm" onClick={() => setCreateOpen(true)} data-testid="admin-create-user-btn">
-          <UserPlus className="h-3 w-3 mr-1" /> Add user
+          Add user
         </Button>
       </div>
 

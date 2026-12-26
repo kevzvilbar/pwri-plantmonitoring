@@ -4,22 +4,18 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermission } from '@/hooks/usePermission';
 import { useAppStore } from '@/store/appStore';
-import { type RawReading, type CorrectionRow, runOLS } from '@/lib/regressionCorrection';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { type RawReading, type CorrectionRow } from '@/lib/regressionCorrection';
+import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/PageHeader';
 import { ReviewWorkbenchBar } from '@/components/workbench/ReviewWorkbenchBar';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { cn } from '@/lib/utils';
-import { FlaskConical, Play, ShieldAlert, RefreshCw, Eye } from 'lucide-react';
-import { SOURCE_TABLES, TABLES_WITHOUT_NORM_STATUS, ENTITY_CONFIG, POWER_SOURCE_OPTIONS, RegressionResult, Plant, EntityOption, ROW_LIMIT } from '../dataAnalysis/shared';
+import { Play, ShieldAlert, RefreshCw, Eye } from 'lucide-react';
+import { SOURCE_TABLES, ENTITY_CONFIG, POWER_SOURCE_OPTIONS, RegressionResult, Plant, EntityOption } from '../dataAnalysis/shared';
 import { EditRawDialog } from '../dataAnalysis/EditRawDialog';
 import { RegressionDetail } from '../dataAnalysis/RegressionDetail';
-import { RawDataTable } from '../dataAnalysis/RawDataTable';
-import { AuditLogTab } from '../dataAnalysis/AuditLogTab';
-import { NormalizationAuditTab } from '../dataAnalysis/NormalizationAuditTab';
 import { FilterToolbar } from '../dataAnalysis/FilterToolbar';
 import { RawDataPanel } from '../dataAnalysis/RawDataPanel';
 import { RegressionResultsPanel } from '../dataAnalysis/RegressionResultsPanel';
@@ -264,11 +260,10 @@ export default function DataAnalysisPage() {
   };
 
   return (
-    <div className="space-y-4 animate-fade-in max-w-[1600px] mx-auto pb-10" data-testid="data-analysis-page">
+    <div className="space-y-4 max-w-[1600px] mx-auto pb-10" data-testid="data-analysis-page">
       <PageHeader
         title="Data Analysis & Review"
-        titleIcon={<FlaskConical className="h-5 w-5 text-primary" />}
-        subtitle="Centralised regression analysis, raw-value editing, and normalization. All other pages are read-only — edits happen here only."
+        subtitle="Check trends and review source readings."
         actions={
           <div className="flex items-center gap-2">
             {isManager && !canEdit && (

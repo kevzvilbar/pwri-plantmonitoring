@@ -1,29 +1,17 @@
+import { ConnectionList } from './ConnectionList';
 import React, { useRef, useCallback, useState, useMemo, type MutableRefObject } from 'react';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAppStore } from '@/store/appStore';
 import { useAuth } from '@/hooks/useAuth';
 import { exportTopologyAsSvg, exportTopologyAsPng } from './exportTopology';
-import { Droplet, RefreshCw, HelpCircle, PanelRightOpen, PanelRightClose, ZoomIn, ZoomOut, Maximize2, Move, Layers, Plug, Unplug, Save } from 'lucide-react';
-import {
-  NodeType, CustomColumn, buildColSequence, buildColXMap, TopoNode, TopoLink,
-  NodePositionOverride, DragItem, TopologyState, NODE_W, NODE_H, ROW_GAP,
-  START_Y, COL_GAP, POWER_COLS, NODE_LABELS, COLORS, canConnect,
-  saveLinks, loadCustomNodes, saveCustomNodes, loadCustomColumns, saveCustomColumns,
-  loadPosOverrides, savePosOverrides, loadPaletteItems, savePaletteItems,
-  loadColWidths, saveColWidths, useTopologyData, buildTopology, Zone,
-  resolveStages, buildStageZones,
-  layoutNodes, cubicPath, TOPO_FONT_SANS, TOPO_FONT_MONO, getNodeStatusInfo,
-} from './shared';
-import { NodePalette } from './NodePalette';
+import { RefreshCw } from 'lucide-react';
+import { NodeType, CustomColumn, buildColSequence, buildColXMap, TopoNode, TopoLink, NodePositionOverride, DragItem, TopologyState, NODE_W, NODE_H, saveCustomNodes, savePosOverrides, saveColWidths, Zone, resolveStages, buildStageZones, layoutNodes } from './shared';
 import { RenameModal } from './RenameModal';
 import { DragGhost } from './DragGhost';
 import { SidePanel } from './SidePanel';
-import { NodeInspector } from './NodeInspector';
-import { TopologyLegend } from './TopologyLegend';
 import { TopologyHeader } from './TopologyCanvas/TopologyHeader';
 import { TopologySvgCanvas, type TopologySvgCanvasProps } from './TopologyCanvas/TopologySvgCanvas';
-import { ZoomControls } from './TopologyCanvas/ZoomControls';
 import { WaterBalanceHud } from './WaterBalanceHud';
 import type { PlantWaterBalanceSummary } from '@/lib/waterBalanceReconciliation';
 import type { RangeKey } from '@/components/dashboard/types';
@@ -137,9 +125,11 @@ export default function PlantTopologyContent({
   const isMobile = useIsMobile();
   const { selectedPlantId } = useAppStore();
   const { isAdmin, isManager } = useAuth();
+  const [listMode, setListMode] = useState(false);
+  const [filter, setFilter] = useState('');
   const [animatedFlow, setAnimatedFlow] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('topo_animated_flow') !== 'false';
+      return !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && localStorage.getItem('topo_animated_flow') === 'true';
     } catch {
       return true;
     }
@@ -304,7 +294,7 @@ export default function PlantTopologyContent({
   };
 
   return (
-    <div className="flex flex-col h-full bg-background text-foreground overflow-hidden animate-fade-in" data-testid="network-topology-page">
+    <div className="flex flex-col h-full bg-background text-foreground overflow-hidden" data-testid="network-topology-page">
 
       <TopologyHeader
         activePlant={activePlant}
@@ -346,7 +336,14 @@ export default function PlantTopologyContent({
         </div>
       )}
 
-      <TopologySvgCanvas {...svgCanvasProps} />
+      <div className="flex flex-wrap items-center gap-2 border-b p-3">
+        <button type="button" className="min-h-11 rounded-md border px-4 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          aria-pressed={!listMode} onClick={() => setListMode(false)}>Diagram</button>
+        <button type="button" className="min-h-11 rounded-md border px-4 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          aria-pressed={listMode} onClick={() => setListMode(true)}>Connections ({topoState.nodes.length})</button>
+        {listMode && <input type="search" className="min-w-0 flex-1 basis-48 rounded-md border bg-card px-3 h-11" aria-label="Find equipment" placeholder="Find equipment" value={filter} onChange={e => setFilter(e.target.value)} />}
+      </div>
+      {listMode ? <ConnectionList filter={filter} nodes={topoState.nodes} links={allLinks} /> : <TopologySvgCanvas {...svgCanvasProps} />}
 
       {/* ── Drag Ghost (follows cursor) ─────────────────────────────────────────── */}
       {dragItem && (

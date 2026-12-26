@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { AlertTriangle, CloudOff, Inbox, Loader2, RefreshCw } from 'lucide-react';
+import { CloudOff, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { friendlyError } from '@/lib/supabaseErrors';
 import type { ReactNode } from 'react';
@@ -72,7 +72,7 @@ export function DataState({
   }
   if (loading) {
     return (
-      <div className={cn('flex items-center justify-center py-10 text-muted-foreground', className)}>
+      <div role="status" className={cn('flex items-center justify-center py-10 text-muted-foreground', className)}>
         <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading…
       </div>
     );
@@ -80,15 +80,14 @@ export function DataState({
   if (error) {
     const msg = friendlyError(error, 'Failed to load');
     return (
-      <div className={cn('rounded-md border border-danger bg-danger-soft/50 p-4 text-sm', className)}>
+      <div role="alert" className={cn('rounded-md border border-danger bg-danger-soft/50 p-4 text-sm', className)}>
         <div className="flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 text-danger mt-0.5" />
           <div className="flex-1 min-w-0">
             <div className="font-medium text-danger">Could not load data</div>
             <div className="text-xs text-danger/80 mt-0.5 break-words">{msg}</div>
           </div>
           {onRetry && (
-            <Button size="sm" variant="outline" onClick={onRetry}>Retry</Button>
+            <Button size="sm" className="min-h-11" variant="outline" onClick={onRetry}>Retry</Button>
           )}
         </div>
       </div>
@@ -96,8 +95,7 @@ export function DataState({
   }
   if (isEmpty) {
     return (
-      <div className={cn('rounded-md border border-dashed py-10 text-center text-muted-foreground', className)}>
-        <Inbox className="h-6 w-6 mx-auto opacity-60" />
+      <div role="status" className={cn('rounded-md border border-dashed py-10 text-center text-muted-foreground', className)}>
         <div className="mt-2 text-sm font-medium text-foreground">{emptyTitle}</div>
         {emptyDescription && <div className="text-xs mt-1">{emptyDescription}</div>}
       </div>

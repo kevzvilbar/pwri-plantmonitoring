@@ -1,3 +1,4 @@
+import { ModuleAccess } from './components/ModuleAccess';
 import { LegacyRedirect } from './components/LegacyRedirect';
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -159,28 +160,28 @@ const App = () => (
                   <Route path="/activities" element={<Activities />} />
                   <Route path="/history" element={<Activities history />} />
                   <Route path="/shift" element={<MyShift />} />
-                  <Route path="/plants" element={<Plants />} />
-                  <Route path="/plants/:id" element={<Plants />} />
+                  <Route path="/plants" element={<ModuleAccess plantScoped><Plants /></ModuleAccess>} />
+                  <Route path="/plants/:id" element={<ModuleAccess plantScoped><Plants /></ModuleAccess>} />
                   {/* P5-3: a well's detail page is a child route of its plant */}
-                  <Route path="/plants/:id/wells/:wellId" element={<Plants />} />
-                  <Route path="/hydraulics" element={<Hydraulics />} />
+                  <Route path="/plants/:id/wells/:wellId" element={<ModuleAccess plantScoped><Plants /></ModuleAccess>} />
+                  <Route path="/hydraulics" element={<ModuleAccess plantScoped><Hydraulics /></ModuleAccess>} />
                   <Route path="/operations" element={<Operations />} />
                   <Route path="/ro-trains" element={<ROTrains />} />
                   {/* ── NEW ── */}
-                  <Route path="/topology" element={<PlantTopology />} />
-                  <Route path="/data-analysis" element={<DataAnalysis />} />
-                  <Route path="/costs" element={<Costs />} />
-                  <Route path="/maintenance" element={<Maintenance />} />
+                  <Route path="/topology" element={<ModuleAccess plantScoped><PlantTopology /></ModuleAccess>} />
+                  <Route path="/data-analysis" element={<ModuleAccess plantScoped><DataAnalysis /></ModuleAccess>} />
+                  <Route path="/costs" element={<ModuleAccess plantScoped><Costs /></ModuleAccess>} />
+                  <Route path="/maintenance" element={<ModuleAccess plantScoped><Maintenance /></ModuleAccess>} />
                   <Route path="/incidents" element={<Incidents />} />
-                  <Route path="/employees" element={<Employees />} />
+                  <Route path="/employees" element={<ModuleAccess><Employees /></ModuleAccess>} />
                   <Route path="/data-corrections" element={<DataCorrections />} />
-                  <Route path="/manager-scorecard" element={<ManagerScorecard />} />
+                  <Route path="/manager-scorecard" element={<ModuleAccess plantScoped><ManagerScorecard /></ModuleAccess>} />
                   <Route path="/scorecard" element={<LegacyRedirect to="/manager-scorecard" />} />
-                  <Route path="/import" element={<Import />} />
+                  <Route path="/import" element={<ModuleAccess plantScoped><Import /></ModuleAccess>} />
                   <Route path="/exports" element={<Exports />} />
-                  <Route path="/compliance" element={<Compliance />} />
+                  <Route path="/compliance" element={<ModuleAccess plantScoped><Compliance /></ModuleAccess>} />
                   <Route path="/alerts" element={<Alerts />} />
-                  <Route path="/admin" element={<Admin />} />
+                  <Route path="/admin" element={<ModuleAccess><Admin /></ModuleAccess>} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/help" element={<Help />} />
                   <Route path="/my-corrections" element={<MyCorrections />} />

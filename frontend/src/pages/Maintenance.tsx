@@ -1,11 +1,12 @@
+import { ModuleTabs } from '@/components/ModuleTabs';
 import { useState, useMemo } from 'react';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAppStore } from '@/store/appStore';
-import { usePlants } from '@/hooks/usePlants';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useVisiblePlants } from '@/hooks/useVisiblePlants';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -19,10 +20,7 @@ import { StatusPill } from '@/components/StatusPill';
 import { toast } from 'sonner';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { format } from 'date-fns';
-import {
-  Calendar, PlusCircle, ClipboardList, Search,
-  Download, Wrench, CheckCircle2, AlertTriangle, Filter,
-} from 'lucide-react';
+import { Calendar, Search, Download, Wrench, Filter } from 'lucide-react';
 import { PMS_TEMPLATES, PMS_CATEGORIES, PMS_FREQUENCIES } from '@/lib/pmsTemplates';
 import { PmsCalendar } from '@/components/PmsCalendar';
 import { downloadCSV } from '@/lib/csv';
@@ -35,58 +33,15 @@ const MAINTENANCE_TABS = ['calendar', 'add', 'records'] as const;
 
 export default function Maintenance() {
   const [tab, setTab] = useUrlTab('tab', MAINTENANCE_TABS, 'calendar');
-  const { selectedPlantId } = useAppStore();
-  const { data: plants } = usePlants();
-  const activePlant = plants?.find((p) => p.id === selectedPlantId) ?? plants?.[0];
-
-  // ── Executive KPI Queries ──────────────────────────────────────────────────
-  const { data: templatesCount = 0 } = useQuery({
-    queryKey: ['pms-templates-count', selectedPlantId],
-    queryFn: async () => {
-      let q = supabase.from('checklist_templates').select('id', { count: 'exact', head: true });
-      if (selectedPlantId) q = q.eq('plant_id', selectedPlantId);
-      const { count } = await q;
-      return count ?? 0;
-    },
-  });
-
-  const { data: completed30dCount = 0 } = useQuery({
-    queryKey: ['pms-completed-30d', selectedPlantId],
-    queryFn: async () => {
-      const since = new Date(Date.now() - 30 * 86400000).toISOString();
-      let q = supabase.from('checklist_executions')
-        .select('id', { count: 'exact', head: true })
-        .gte('completed_at', since);
-      if (selectedPlantId) q = q.eq('plant_id', selectedPlantId);
-      const { count } = await q;
-      return count ?? 0;
-    },
-  });
-
   return (
-    <div className="space-y-4 animate-fade-in">
-      <PageHeader
-        title="PM Schedule"
-        subtitle="Manage routine service intervals, checklist executions, and equipment reliability records."
-      />
-
-
-
+    <div className="space-y-4">
+      <PageHeader title="Preventive maintenance" />
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="grid grid-cols-3 w-full bg-muted/60 p-1 rounded-xl">
-          <TabsTrigger value="calendar" className="flex items-center gap-1.5 font-semibold text-xs sm:text-sm">
-            <Calendar className="h-3.5 w-3.5" />
-            <span>Calendar & Tasks</span>
-          </TabsTrigger>
-          <TabsTrigger value="records" className="flex items-center gap-1.5 font-semibold text-xs sm:text-sm">
-            <ClipboardList className="h-3.5 w-3.5" />
-            <span>Execution Logbook</span>
-          </TabsTrigger>
-          <TabsTrigger value="add" className="flex items-center gap-1.5 font-semibold text-xs sm:text-sm">
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span>Equipment Setup</span>
-          </TabsTrigger>
-        </TabsList>
+        <ModuleTabs label="Maintenance" items={[
+          { value: 'calendar', label: 'Calendar & tasks' },
+          { value: 'records', label: 'Execution logbook' },
+          { value: 'add', label: 'Equipment setup' },
+        ]} />
         <TabsContent value="calendar" className="mt-3"><PmsCalendar /></TabsContent>
         <TabsContent value="records" className="mt-3"><Records /></TabsContent>
         <TabsContent value="add" className="mt-3"><AddTemplate /></TabsContent>
@@ -99,7 +54,7 @@ function AddTemplate() {
   const qc = useQueryClient();
   const { user, isManager } = useAuth();
   const { selectedPlantId } = useAppStore();
-  const { data: plants } = usePlants();
+  const { plants } = useVisiblePlants();
   const [generating, setGenerating] = useState(false);
   const [v, setV] = useState({
     plant_id: selectedPlantId ?? '',
@@ -119,7 +74,7 @@ function AddTemplate() {
   };
 
   const submit = async () => {
-    if (!v.plant_id || !v.equipment_name) { toast.error('Plant and equipment name are required'); return; }
+    if (!plants.some(p => p.id === v.plant_id) || !v.equipment_name) { toast.error('Plant and equipment name are required'); return; }
     if (!v.frequencies.size) { toast.error('Pick at least one frequency'); return; }
 
     const userSteps = v.checklist_steps.split('\n').map(s => s.trim()).filter(Boolean);
@@ -148,7 +103,7 @@ function AddTemplate() {
   };
 
   const generatePms = async () => {
-    if (!v.plant_id) { toast.error('Pick a plant first'); return; }
+    if (!plants.some(p => p.id === v.plant_id)) { toast.error('Pick a plant first'); return; }
     setGenerating(true);
     try {
       const { data: existing } = await supabase
@@ -269,14 +224,18 @@ function Records() {
   const [search, setSearch] = useState('');
   const [freqFilter, setFreqFilter] = useState('all');
 
-  const { data = [], isLoading } = useQuery({
-    queryKey: ['records', selectedPlantId],
+  const { plants, isLoading: plantsLoading } = useVisiblePlants();
+  const ids = plants.filter(p => !selectedPlantId || p.id === selectedPlantId).map(p => p.id);
+  const { data = [], isLoading, error, refetch } = useQuery({
+    queryKey: ['records', ids],
+    enabled: ids.length > 0,
     queryFn: async () => {
       let q = supabase.from('checklist_executions')
         .select('*,checklist_templates(equipment_name,category,plant_id),user_profiles(first_name,last_name)')
         .order('completed_at', { ascending: false }).limit(100);
-      if (selectedPlantId) q = q.eq('plant_id', selectedPlantId);
+      q = q.in('plant_id', ids);
       const res = await q;
+      if (res.error) throw res.error;
       return res.data ?? [];
     },
   });
@@ -310,6 +269,9 @@ function Records() {
     toast.success('Maintenance records exported to CSV');
   };
 
+  if (plantsLoading || isLoading) return <p role="status">Loading maintenance records…</p>;
+  if (error) return <p role="alert">Couldn’t load maintenance records. <button className="underline" onClick={() => void refetch()}>Retry</button></p>;
+  if (!ids.length) return <p role="status">No plants available.</p>;
   return (
     <div className="space-y-3">
       {/* ── Search & Filter Controls ── */}

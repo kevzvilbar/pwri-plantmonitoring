@@ -11,33 +11,20 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/PageHeader';
-import {
-  ShieldCheck, Loader2, RefreshCw, FileDown, Layers, Settings2, Zap,
-} from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { usePermission } from '@/hooks/usePermission';
-import { usePlants } from '@/hooks/usePlants';
+import { useVisiblePlants } from '@/hooks/useVisiblePlants';
 import { useAppStore } from '@/store/appStore';
 import { downloadCSV } from '@/shared/csv';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 
-import {
-  loadThresholds,
-  persistThresholds,
-  fetchPlantMetrics,
-  fetchChemDaysOfSupply,
-  fetchPreviousPeriodMetrics,
-  computeViolations,
-  useFleetCompliance,
-  scoreLabel,
-  computeComplianceScore,
-} from '../types';
+import { loadThresholds, persistThresholds, fetchPlantMetrics, fetchChemDaysOfSupply, fetchPreviousPeriodMetrics, computeViolations, useFleetCompliance, scoreLabel } from '../types';
 import type { Thresholds, DailyRow, ChemSupply, EvalResult } from '../types';
 
 import { StatusTab } from '../components/StatusTab';
@@ -48,11 +35,11 @@ import { WhatIfSimulator } from '../components/WhatIfSimulator';
 const COMPLIANCE_TABS = ['status', 'fleet', 'thresholds', 'whatif'] as const;
 
 export default function CompliancePage() {
-  const { data: plants }    = usePlants();
+  const { plants, isLoading: loadingPlants, needsAssignment } = useVisiblePlants();
   const { selectedPlantId, setSelectedPlantId } = useAppStore();
-  const [plantId, setPlantId]   = useState<string>(selectedPlantId ?? (plants?.[0]?.id ?? 'global'));
+  const plantId = plants.find(p => p.id === selectedPlantId)?.id ?? (selectedPlantId ? '' : plants[0]?.id ?? '');
   const [days, setDays]         = useState<number>(7);
-  const [scope, setScope]       = useState<'global' | 'plant'>(selectedPlantId ? 'plant' : 'plant');
+  const [scope, setScope]       = useState<'global' | 'plant'>('plant');
   const [editing, setEditing]   = useState(false);
   const canEditThresholds = usePermission('compliance', 'edit');
   const [local, setLocal]       = useState<Thresholds | null>(null);
@@ -64,22 +51,20 @@ export default function CompliancePage() {
   const [dailyRows, setDailyRows]           = useState<DailyRow[]>([]);
   const [prevMetrics, setPrevMetrics]       = useState<Record<string, number | undefined>>({});
   const [previewMetrics, setPreviewMetrics] = useState<Record<string, number | undefined> | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
+
   const [whatIfViolations, setWhatIfViolations] = useState<ReturnType<typeof computeViolations> | null>(null);
   const [chemSupply, setChemSupply]         = useState<ChemSupply[]>([]);
 
   const { data: fleetSummaries = [], isLoading: fleetLoading, refetch: refetchFleet } = useFleetCompliance(plants, days);
   const queryClient = useQueryClient();
 
+  const evaluationId = useRef(0);
+  const [evaluationError, setEvaluationError] = useState(false);
   useEffect(() => {
-    if (selectedPlantId) {
-      setPlantId(selectedPlantId);
-      setScope('plant');
-    } else if (plants && plants.length > 0 && (plantId === 'global' || !plantId)) {
-      setPlantId(plants[0].id);
-      setScope('plant');
-    }
-  }, [selectedPlantId, plants, plantId]);
+    setEditing(false);
+    setLocal(null);
+    setOverrideMetrics({});
+  }, [plantId, scope]);
 
   const thresholdScope = scope === 'plant' && plantId ? plantId : 'global';
 
@@ -94,39 +79,9 @@ export default function CompliancePage() {
 
   useEffect(() => {
     if (thData?.thresholds && !editing) setLocal(thData.thresholds);
-  }, [thData, editing]);
+  }, [thData, editing, plantId]);
 
-  // Auto-preview metrics
-  const previewAbortRef = useRef<AbortController | null>(null);
-  useEffect(() => {
-    if (scope !== 'plant' || !plantId || plantId === 'global') {
-      setPreviewMetrics(null);
-      setChemSupply([]);
-      return;
-    }
-    const controller = new AbortController();
-    previewAbortRef.current?.abort();
-    previewAbortRef.current = controller;
-
-    setPreviewLoading(true);
-    Promise.all([
-      fetchPlantMetrics(plantId, days),
-      fetchChemDaysOfSupply(plantId),
-    ])
-      .then(([{ metrics }, chem]) => {
-        if (!controller.signal.aborted) {
-          setPreviewMetrics(metrics);
-          setChemSupply(chem);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!controller.signal.aborted) setPreviewLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [scope, plantId, days]);
-
+  // Status and simulation share one fetch for the same plant and period.
   // Real-time what-if simulations
   useEffect(() => {
     if (!local) return;
@@ -144,13 +99,15 @@ export default function CompliancePage() {
   // Evaluate current plant
   const runEvaluate = useCallback(async () => {
     if (!plantId || plantId === 'global') return;
+    const id = ++evaluationId.current;
     setEvaluating(true);
-    try {
-      const scope_label =
-        scope === 'plant'
-          ? (plants ?? []).find((p) => p.id === plantId)?.name
-          : 'All plants';
 
+    setEvaluationError(false);
+    setResult(null);
+    setPreviewMetrics(null);
+    setChemSupply([]);
+    try {
+      const scope_label = plants.find(p => p.id === plantId)?.name;
       const [fetched, chemFetched] = await Promise.all([
         fetchPlantMetrics(plantId, days),
         fetchChemDaysOfSupply(plantId),
@@ -160,37 +117,36 @@ export default function CompliancePage() {
       const chem    = chemFetched;
 
       const prev = await fetchPreviousPeriodMetrics(plantId, days);
+      const thresholds = await loadThresholds(thresholdScope);
+      if (id !== evaluationId.current) return;
       setPrevMetrics(prev);
       setDailyRows(rows);
       setPreviewMetrics(metrics);
       setChemSupply(chem);
 
-      for (const [k, v] of Object.entries(overrideMetrics)) {
-        const n = parseFloat(v);
-        if (!Number.isNaN(n)) metrics[k] = n;
-      }
-
-      const thresholds = await loadThresholds(thresholdScope);
       const violations = computeViolations(metrics, thresholds, chem);
 
       setResult({ scope: thresholdScope, scope_label, evaluated_at: new Date().toISOString(), violations, thresholds });
-      setLocal(thresholds);
-    } catch (e) {
-      toast.error(friendlyError(e));
+    } catch {
+      if (id === evaluationId.current) setEvaluationError(true);
     } finally {
-      setEvaluating(false);
+      if (id === evaluationId.current) {
+        setEvaluating(false);
+
+      }
     }
-  }, [plantId, scope, days, plants, overrideMetrics, thresholdScope]);
+  }, [plantId, days, plants, thresholdScope]);
 
   useEffect(() => {
     if (plantId && plantId !== 'global') {
       runEvaluate();
     }
-  }, [plantId, days, scope, runEvaluate]);
+    return () => { evaluationId.current++; };
+  }, [plantId, days, runEvaluate]);
 
   // Save thresholds
   const saveThresholds = useCallback(async () => {
-    if (!local) return;
+    if (!local || !canEditThresholds || saving) return;
     setSaving(true);
     try {
       await persistThresholds(thresholdScope, local);
@@ -211,7 +167,9 @@ export default function CompliancePage() {
     (sum, p) => sum + p.violations.filter((v) => v.severity === 'high').length, 0,
   );
 
+  const incomplete = fleetSummaries.some(p => p.score === null);
   const exportComplianceCsv = () => {
+    if (incomplete || fleetLoading || !fleetSummaries.length) return;
     const rowsData = fleetSummaries.map((p) => {
       const highCount = p.violations.filter((v) => v.severity === 'high').length;
       const medCount = p.violations.filter((v) => v.severity === 'medium').length;
@@ -221,7 +179,7 @@ export default function CompliancePage() {
       return {
         'Facility Name': p.plantName,
         'Compliance Score %': `${p.score}%`,
-        'Rating Tier': scoreLabel(p.score),
+        'Rating Tier': p.score === null ? 'Unavailable' : scoreLabel(p.score),
         'Total Violations': p.violations.length,
         'Critical (High)': highCount,
         'Medium Violations': medCount,
@@ -243,47 +201,40 @@ export default function CompliancePage() {
   };
 
   const handleSelectPlant = (id: string) => {
-    setPlantId(id);
+    if (!plants.some(p => p.id === id)) return;
     setScope('plant');
     setSelectedPlantId(id);
     setComplianceTab('status');
   };
 
+  if (loadingPlants) return <p role="status">Loading plants…</p>;
+  if (!plantId) return <p role="alert">{needsAssignment ? 'No plants assigned.' : 'No accessible plant selected.'}
+    {!!plants.length && <button className="ml-2 underline" onClick={() => setSelectedPlantId(null)}>Clear selection</button>}</p>;
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <PageHeader
-          title="Compliance"
-          titleIcon={<ShieldCheck className="h-5 w-5 text-accent" />}
-          subtitle="Real-time threshold surveillance for water quality parameters, plant hydraulic efficiency, NRW, downtime, and chemical autonomy."
-        />
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" className="h-8 px-2.5 text-2xs gap-1.5 font-semibold bg-background"
-            onClick={exportComplianceCsv} title="Download complete compliance evaluation audit across all plants">
-            <FileDown className="h-3.5 w-3.5 text-primary" />
-            <span>Export Compliance Audit (.csv)</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader title="Compliance" subtitle={plants.find(p => p.id === plantId)?.name} actions={
+        <Button variant="outline" disabled={incomplete || fleetLoading || !fleetSummaries.length}
+          onClick={exportComplianceCsv}>Export all plants (CSV)</Button>} />
+      {incomplete && <p role="status" className="text-sm text-warn-text">Export unavailable until every plant has a score. <button className="underline" onClick={() => void refetchFleet()}>Retry</button></p>}
+      {days > 14 && <p className="text-sm text-muted-foreground">The {days}-day window uses up to 14 recent daily summaries per plant.</p>}
 
       {/* Controls Card */}
       <Card className="p-3 bg-muted/20 border-border/70">
         <div className="grid gap-2.5 md:grid-cols-[140px_1fr_140px_auto] items-end">
           <div>
-            <Label htmlFor="compliance-scope" className="text-xs font-semibold">Surveillance Scope</Label>
-            <Select value={scope} onValueChange={(v) => setScope(v as 'global' | 'plant')}>
-              <SelectTrigger className="mt-1 bg-background" id="compliance-scope"><SelectValue /></SelectTrigger>
+            <Label htmlFor="compliance-scope" className="text-xs font-semibold">Thresholds</Label>
+            <Select value={scope} disabled={editing || saving} onValueChange={(v) => setScope(v as 'global' | 'plant')}>
+              <SelectTrigger className="mt-1 h-11 bg-background" id="compliance-scope"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="plant">Facility Specific</SelectItem>
-                <SelectItem value="global">Global Standard</SelectItem>
+                <SelectItem value="plant">Plant limits</SelectItem>
+                <SelectItem value="global">Global limits</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label htmlFor="compliance-plant" className="text-xs font-semibold">Active Facility</Label>
-            <Select value={plantId} onValueChange={(v) => { setPlantId(v); setSelectedPlantId(v); }} disabled={scope === 'global'}>
-              <SelectTrigger className="mt-1 bg-background" id="compliance-plant"><SelectValue placeholder="Pick plant…" /></SelectTrigger>
+            <Label htmlFor="compliance-plant" className="text-xs font-semibold">Plant</Label>
+            <Select value={plantId} onValueChange={(v) => { setSelectedPlantId(v); }} disabled={editing || saving}>
+              <SelectTrigger className="mt-1 h-11 bg-background" id="compliance-plant"><SelectValue placeholder="Pick plant…" /></SelectTrigger>
               <SelectContent>
                 {(plants ?? []).map((p) => (
                   <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
@@ -292,9 +243,9 @@ export default function CompliancePage() {
             </Select>
           </div>
           <div>
-            <Label htmlFor="compliance-window-days" className="text-xs font-semibold">Audit Window</Label>
+            <Label htmlFor="compliance-window-days" className="text-xs font-semibold">Period</Label>
             <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
-              <SelectTrigger className="mt-1 bg-background" id="compliance-window-days"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="mt-1 h-11 bg-background" id="compliance-window-days"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {[1, 7, 14, 30, 90].map((d) => (
                   <SelectItem key={d} value={String(d)}>{d === 90 ? '90d (Quarterly)' : `${d}d`}</SelectItem>
@@ -303,11 +254,11 @@ export default function CompliancePage() {
             </Select>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="h-9 font-semibold bg-background" disabled={evaluating} onClick={runEvaluate}>
+            <Button variant="outline" size="sm" className="h-11 font-medium bg-background" disabled={evaluating} onClick={() => { void runEvaluate(); void refetchFleet(); }}>
               {evaluating
                 ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
                 : <RefreshCw className="h-3.5 w-3.5 mr-1" />}
-              Re-Evaluate
+              Refresh
             </Button>
           </div>
         </div>
@@ -323,7 +274,9 @@ export default function CompliancePage() {
         ]} />
 
         <TabsContent value="status" className="mt-4 space-y-4">
-          <StatusTab
+          {evaluationError ? <p role="alert">Couldn’t load compliance readings. <button className="underline" onClick={runEvaluate}>Retry</button></p>
+            : result && !dailyRows.length ? <p role="status">No daily summaries for this period. Select a different period to evaluate this plant.</p>
+            : <StatusTab
             result={result}
             evaluating={evaluating}
             dailyRows={dailyRows}
@@ -331,7 +284,7 @@ export default function CompliancePage() {
             prevMetrics={prevMetrics}
             chemSupply={chemSupply}
             days={days}
-          />
+          />}
         </TabsContent>
 
         <TabsContent value="fleet" className="mt-4">
@@ -356,10 +309,10 @@ export default function CompliancePage() {
             onScopeChange={(val) => {
               if (val === 'global') {
                 setScope('global');
-                setPlantId('');
+
               } else {
                 setScope('plant');
-                setPlantId(val);
+                setSelectedPlantId(val);
               }
               setEditing(false);
             }}

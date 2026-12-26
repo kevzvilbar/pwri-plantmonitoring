@@ -17,13 +17,14 @@ interface BillingFormProps {
   derivedRate: number | null;
   canEdit: boolean;
   monthOptions: { value: string; label: string }[];
+  saving?: boolean;
   onSubmit: () => void;
   onMultiplierChange: (val: string) => void;
 }
 
 export function BillingForm({
   plantId, v, setV, totalKwh, derivedRate, canEdit,
-  monthOptions, onSubmit, onMultiplierChange,
+  monthOptions, saving, onSubmit, onMultiplierChange,
 }: BillingFormProps) {
   return (
     <Card className="p-4 space-y-3 border-border/60 shadow-2xs">
@@ -121,7 +122,7 @@ export function BillingForm({
           <Input className="h-8.5 text-xs" placeholder="e.g. Peak rate adjustment" value={v.remarks} onChange={(e) => setV({ ...v, remarks: e.target.value })} id="costs-remarks"/>
         </div>
         <div className="sm:col-span-3 flex justify-end">
-          <Button onClick={onSubmit} className="h-8.5 w-full sm:w-auto px-4 text-xs gap-1.5 font-medium shadow-xs">
+          <Button disabled={saving} onClick={onSubmit} className="h-8.5 w-full sm:w-auto px-4 text-xs gap-1.5 font-medium shadow-xs">
             <Zap className="h-3.5 w-3.5" />
             Save Bill {derivedRate ? '+ Tariff' : ''}
           </Button>

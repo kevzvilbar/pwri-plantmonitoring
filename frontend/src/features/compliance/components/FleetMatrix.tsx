@@ -4,7 +4,6 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DataState } from '@/components/DataState';
-import { SeverityBadge } from './SeverityBadge';
 import { scoreColor, scoreBgColor, scoreLabel } from '../types';
 import type { PlantComplianceSummary } from '../types';
 
@@ -27,8 +26,8 @@ export function FleetMatrix({
     <Card className="p-0 overflow-hidden border border-border/70 shadow-2xs">
       <div className="p-3 border-b bg-muted/20 flex items-center justify-between">
         <div>
-          <h3 className="text-xs font-bold text-foreground">Fleet-Wide Compliance Matrix</h3>
-          <p className="text-2xs text-muted-foreground">Comparative overview of regulatory compliance across all plants in the selected {days}d window.</p>
+          <h3 className="text-xs font-bold text-foreground">Plant comparison</h3>
+          <p className="text-2xs text-muted-foreground">Latest available summaries in the last {days} days.</p>
         </div>
         <Button
           size="sm"
@@ -65,6 +64,13 @@ export function FleetMatrix({
             </thead>
             <tbody>
               {fleetSummaries.map((p) => {
+                if (p.score === null) return (
+                  <tr key={p.plantId} className="border-t">
+                    <th scope="row" className="px-3 py-3 text-left">{p.plantName}</th>
+                    <td colSpan={7} className="px-3 text-muted-foreground">{p.unavailable ?? 'No readings'} · Score unavailable</td>
+                    <td><button type="button" className="min-h-11 text-primary underline" onClick={() => onSelectPlant(p.plantId)}>View plant</button></td>
+                  </tr>
+                );
                 const highViolations = p.violations.filter((v) => v.severity === 'high').length;
                 const medViolations = p.violations.filter((v) => v.severity === 'medium').length;
 

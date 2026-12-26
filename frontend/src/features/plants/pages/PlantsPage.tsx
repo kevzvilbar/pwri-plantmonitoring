@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { deltaCache } from '@/lib/deltaCache';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAppStore } from '@/store/appStore';
 import { useVisiblePlants } from '@/hooks/useVisiblePlants';
@@ -18,14 +17,13 @@ import { toast } from 'sonner';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { usePlantFreshness } from '../hooks/usePlantFreshness';
 import { PlantTelemetryDrawer } from '../components/PlantTelemetryDrawer';
-import { CollapsibleSection, SummaryCount, GridPylonIcon, usePlantMeterConfig, logPlantEdit } from '../shared';
+import { logPlantEdit } from '../shared';
 import { LocatorsList }  from '../components/locators/LocatorsList';
 import { WellsList }     from '@/features/wells';
 import { TrainsList }    from '../components/trains/TrainsList';
-import { PlantMeterConfigCard, CIPChemicalsSection } from '../components/config/MeterConfig';
+import { PlantMeterConfigCard } from '../components/config/MeterConfig';
 import { ProductMetersCard, ProductMetersStat }      from '../components/config/ProductMeters';
 import { PowerMetersCard }                           from '../components/config/PowerMeters/PowerMeters';
-import { BackwashModeCard, EnergySourceCard, EnergySourceInline } from '../components/config/Appearance';
 import { PlantHeroBanner }                           from '../components/PlantHeroBanner';
 import { PlantTelemetryChart }                       from '../components/charts/PlantTelemetryChart';
 import { usePlantSummary } from '../hooks/usePlantSummary';
@@ -52,7 +50,7 @@ export default function Plants() {
 
   // P5-1 (D5): the shared visibility rule. This page used to gate on
   // `isManager` alone, which treated Data Analysts like Operators.
-  const { plants: visiblePlants, needsAssignment } = useVisiblePlants();
+  const { plants: visiblePlants, needsAssignment, isLoading: loadingPlants } = useVisiblePlants();
 
   const list = selectedPlantId
     ? visiblePlants.filter(p => p.id === selectedPlantId)
@@ -64,7 +62,7 @@ export default function Plants() {
   // the picker while one is open moves to the new facility (or the list).
   usePlantRouteSync(id);
 
-  const { data: summaryCounts } = usePlantSummary();
+  const { data: summaryCounts, error: summaryError, refetch: retrySummary } = usePlantSummary(list.map(p => p.id));
 
   const [search,       setSearch]       = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
@@ -104,12 +102,16 @@ export default function Plants() {
     navigate(`/plants/${data!.id}`);
   };
 
+  if (loadingPlants) return <p role="status">Loading plants…</p>;
+  if (id && !visiblePlants.some(p => p.id === id)) return (
+    <p role="alert">This plant is unavailable. <button className="underline" onClick={() => navigate('/plants')}>Back to plants</button></p>
+  );
   if (id) return <PlantDetail plantId={id} wellId={wellId ?? null} />;
 
   const totalCapacity = list?.reduce((s, p) => s + (p.design_capacity_m3 ?? 0), 0) ?? 0;
   const activePlants  = list?.filter(p => p.status === 'Active').length ?? 0;
 
-  const allTrainCounts = Object.values(summaryCounts?.trains ?? {});
+  const allTrainCounts = list.flatMap(p => summaryCounts?.trains?.[p.id] ?? []);
   const totalTrainsActive = allTrainCounts.reduce((s, c) => s + c.active, 0);
   const totalTrainsTotal  = allTrainCounts.reduce((s, c) => s + c.total,  0);
   const roUtilPct = totalTrainsTotal > 0
@@ -144,7 +146,7 @@ export default function Plants() {
   });
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="space-y-4">
       <AssetsWorkbenchBar activeSection="plants" plantId={selectedPlantId} />
       <PlantListHeader
         list={list}
@@ -156,6 +158,16 @@ export default function Plants() {
         silentCount={silentPlantIds.length}
       />
 
+      {summaryError && <p role="alert">Equipment totals unavailable. <button className="underline" onClick={() => void retrySummary()}>Retry</button></p>}
+      {list.length > 0 && <div className="flex flex-wrap items-center gap-2">
+        <input type="search" aria-label="Search plants" placeholder="Search name or address" value={search}
+          className="min-w-0 flex-1 basis-52 h-11 rounded-md border bg-card px-3" onChange={e => setSearch(e.target.value)} />
+        <select aria-label="Plant status" className="h-11 rounded-md border bg-card px-3 text-sm" value={statusFilter}
+          onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}>
+          <option value="all">All statuses</option><option>Active</option><option>Inactive</option>
+        </select>
+      </div>}
+      {filteredList.length > 0 && <p className="text-xs text-muted-foreground">Equipment counts show active units out of the total configured.</p>}
       <PlantList
         plants={list}
         needsAssignment={needsAssignment}
@@ -219,7 +231,7 @@ function PlantDetail({ plantId, wellId }: { plantId: string; wellId: string | nu
   };
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="space-y-4">
       <AssetsWorkbenchBar activeSection="plants" plantId={plant.id} />
       <PlantHeroBanner
         plant={plant}

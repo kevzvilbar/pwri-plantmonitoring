@@ -1,3 +1,4 @@
+import { usePlantStore } from '@/store/plantStore';
 import React, { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useVisiblePlants } from '@/hooks/useVisiblePlants';
@@ -7,16 +8,7 @@ import { HydraulicQuickLookDrawer } from '@/features/hydraulics/components/Hydra
 import { EditHydraulicDialog } from '@/features/wells/components/dialogs/HydraulicDialogs';
 import { type WellHydraulicSummary, type HydraulicStatus, type PmsSurveyRecord } from '@/features/wells/lib/hydraulics';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import {
-  Waves,
-  RefreshCw,
-  Clock,
-  AlertTriangle,
-  AlertCircle,
-  CheckCircle2,
-  Layers,
-} from 'lucide-react';
+import { Waves, RefreshCw } from 'lucide-react';
 import { AppLoading } from '@/components/AppLoading';
 import { DataState } from '@/components/DataState';
 import { PageHeader } from '@/components/PageHeader';
@@ -27,7 +19,8 @@ export function HydraulicsPage() {
   const isManager = roles.some((r) => r === 'Manager' || r === 'Admin');
 
   const { plants: visiblePlants, isLoading: plantsLoading } = useVisiblePlants();
-  const [selectedPlantId, setSelectedPlantId] = useState<string>('ALL');
+  const selectedPlantId = usePlantStore(s => s.selectedPlantId) ?? 'ALL';
+  const selectPlant = usePlantStore(s => s.setSelectedPlantId);
   const [statusFilter, setStatusFilter] = useState<HydraulicStatus | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -50,6 +43,7 @@ export function HydraulicsPage() {
     refetch,
   } = useHydraulicsFleet({
     plantId: selectedPlantId,
+    allowedPlantIds: visiblePlants.map(p => p.id),
     statusFilter,
     search: searchQuery,
   });
@@ -89,16 +83,13 @@ export function HydraulicsPage() {
     return <AppLoading className="min-h-[50vh] text-muted-foreground" />;
   }
 
+  if (!visiblePlants.length) return <p role="status">No plants available for well surveys.</p>;
   if (isError) {
     return (
-      <div className="space-y-6 pb-12 animate-fade-in">
+      <div className="space-y-6 pb-12">
         <PageHeader
           title="Well Fleet Hydraulics"
-          titleIcon={
-            <div className="p-1.5 rounded-lg bg-info/10 text-info">
-              <Waves className="h-4 w-4" />
-            </div>
-          }
+
           subtitle="Monitor specific capacity (Q/s), drawdown margins, and motor load amperage across wellfields."
         />
         <DataState
@@ -112,7 +103,7 @@ export function HydraulicsPage() {
   }
 
   return (
-    <div className="space-y-6 pb-12 animate-fade-in">
+    <div className="space-y-6 pb-12">
       {/* Page Header */}
       <PageHeader
         title="Well Fleet Hydraulics"
@@ -121,12 +112,12 @@ export function HydraulicsPage() {
             <Waves className="h-4 w-4" />
           </div>
         }
-        subtitle="Cross-well hydraulic benchmarks, water levels, drawdown, and pump equipment surveillance."
+        subtitle="Compare water levels, drawdown and pump load."
         actions={
           <Button
             size="sm"
             variant="outline"
-            className="h-8 text-xs gap-1.5"
+            className="min-h-11 text-sm"
             onClick={() => void refetch()}
           >
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
@@ -139,100 +130,25 @@ export function HydraulicsPage() {
         plantId={selectedPlantId !== 'ALL' ? selectedPlantId : null}
       />
 
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {/* Total Wells */}
-        <Card
-          className="p-3 cursor-pointer hover:border-primary/50 transition-colors"
-          onClick={() => setStatusFilter('ALL')}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-2xs font-medium uppercase tracking-wide text-muted-foreground">
-              Total Wells
-            </span>
-            <Layers className="h-4 w-4 text-muted-foreground" />
-          </div>
-          <div className="font-mono-num font-bold text-2xl text-foreground mt-1">
-            {counts.total}
-          </div>
-          <div className="text-3xs text-muted-foreground mt-0.5">
-            Active monitoring wells
-          </div>
-        </Card>
-
-        {/* Survey Due / Overdue */}
-        <Card
-          className={`p-3 cursor-pointer transition-colors ${
-            counts.overdue > 0 ? 'border-amber-500/40 bg-amber-500/5' : ''
-          }`}
-          onClick={() => setStatusFilter('overdue')}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-2xs font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
-              Survey Due
-            </span>
-            <Clock className="h-4 w-4 text-amber-500" />
-          </div>
-          <div className="font-mono-num font-bold text-2xl text-amber-600 dark:text-amber-400 mt-1">
-            {counts.overdue}
-          </div>
-          <div className="text-3xs text-muted-foreground mt-0.5">
-            &gt;90 days since survey
-          </div>
-        </Card>
-
-        {/* Incomplete Survey */}
-        <Card
-          className={`p-3 cursor-pointer transition-colors ${
-            counts.incomplete > 0 ? 'border-amber-500/40 bg-amber-500/5' : ''
-          }`}
-          onClick={() => setStatusFilter('incomplete')}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-2xs font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
-              Incomplete Data
-            </span>
-            <AlertCircle className="h-4 w-4 text-amber-500" />
-          </div>
-          <div className="font-mono-num font-bold text-2xl text-amber-600 dark:text-amber-400 mt-1">
-            {counts.incomplete}
-          </div>
-          <div className="text-3xs text-muted-foreground mt-0.5">
-            Missing core measurements
-          </div>
-        </Card>
-
-        {/* No Survey */}
-        <Card
-          className={`p-3 cursor-pointer transition-colors ${
-            counts.no_survey > 0 ? 'border-destructive/40 bg-destructive/5' : ''
-          }`}
-          onClick={() => setStatusFilter('no_survey')}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-2xs font-medium uppercase tracking-wide text-destructive">
-              No Survey
-            </span>
-            <AlertTriangle className="h-4 w-4 text-destructive" />
-          </div>
-          <div className="font-mono-num font-bold text-2xl text-destructive mt-1">
-            {counts.no_survey}
-          </div>
-          <div className="text-3xs text-muted-foreground mt-0.5">
-            Zero survey logs recorded
-          </div>
-        </Card>
+      <div role="group" aria-label="Filter wells by survey status" className="grid grid-cols-2 rounded-lg border bg-card sm:grid-cols-3 lg:grid-cols-5">
+        {([['ALL', 'Total Wells', counts.total], ['overdue', 'Survey Due', counts.overdue],
+          ['incomplete', 'Incomplete Data', counts.incomplete], ['no_survey', 'No Survey', counts.no_survey], ['ok', 'Up to Date', counts.ok]] as const)
+          .map(([value, label, count]) => (
+            <button key={value} type="button" aria-pressed={statusFilter === value}
+              onClick={() => setStatusFilter(value)}
+              className="border-b-2 border-transparent p-4 text-left hover:bg-muted/50 aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-primary">
+              <span className="block text-sm">{label}</span>
+              <span className="block text-2xl font-semibold tabular-nums">{count}</span>
+            </button>
+          ))}
       </div>
 
       {/* Main Table */}
       <HydraulicFleetTable
         summaries={summaries}
-        counts={counts}
         visiblePlants={visiblePlants}
         selectedPlantId={selectedPlantId}
-        onSelectPlant={setSelectedPlantId}
-        statusFilter={statusFilter}
-        onSelectStatusFilter={setStatusFilter}
+        onSelectPlant={id => selectPlant(id === 'ALL' ? null : id)}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onOpenQuickLook={handleOpenQuickLook}

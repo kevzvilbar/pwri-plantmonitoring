@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -30,9 +30,15 @@ export function Power() {
     billing_month: format(startOfMonth(subMonths(new Date(), 1)), 'yyyy-MM-dd'),
     period_start: format(startOfMonth(subMonths(new Date(), 1)), 'yyyy-MM-dd'),
     period_end: format(endOfMonth(subMonths(new Date(), 1)), 'yyyy-MM-dd'),
-    previous_reading: '', current_reading: '', multiplier: '1',
-    generation_charge: '', distribution_charge: '', other_charges: '',
-    total_amount: '', remarks: '', provider: '',
+    previous_reading: '',
+    current_reading: '',
+    multiplier: '1',
+    generation_charge: '',
+    distribution_charge: '',
+    other_charges: '',
+    total_amount: '',
+    remarks: '',
+    provider: '',
   });
 
   const monthOptions = useMemo(() => {
@@ -59,42 +65,23 @@ export function Power() {
     queryKey: ['bills', plantId],
     queryFn: async () =>
       plantId
-        ? (
+        ? ((
             await supabase
               .from('electric_bills')
-              .select('id, plant_id, billing_month, current_reading, previous_reading, multiplier, total_kwh, total_amount, remarks, created_at')
+              .select(
+                'id, plant_id, billing_month, current_reading, previous_reading, multiplier, total_kwh, total_amount, remarks, created_at',
+              )
               .eq('plant_id', plantId)
               .order('billing_month', { ascending: false })
               .limit(12)
-          ).data ?? []
+              .throwOnError()
+          ).data ?? [])
         : [],
     enabled: !!plantId,
     staleTime: 10 * 60_000,
   });
 
-  const { data: tariffs } = useQuery({
-    queryKey: ['tariffs', plantId],
-    queryFn: async () =>
-      plantId
-        ? (
-            await supabase
-              .from('power_tariffs')
-              .select('id, plant_id, rate_per_kwh, effective_date, notes, created_at')
-              .eq('plant_id', plantId)
-              .order('effective_date', { ascending: false })
-              .limit(12)
-          ).data ?? []
-        : [],
-    enabled: !!plantId,
-    staleTime: 10 * 60_000,
-  });
-
-  useEffect(() => {
-    if (bills && bills.length > 0 && bills[0].multiplier != null) {
-      setV(prev => ({ ...prev, multiplier: String(bills[0].multiplier) }));
-    }
-  }, [bills]);
-
+  const [saving, setSaving] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingMultiplier, setPendingMultiplier] = useState<string | null>(null);
 
@@ -109,9 +96,19 @@ export function Power() {
   };
 
   const submit = async () => {
-    if (!plantId) { toast.error('Select a plant first'); return; }
-    if (!v.total_amount) { toast.error('Total amount is required'); return; }
-    if (totalKwh !== null && totalKwh < 0) { toast.error('Current reading is less than previous — check meter values'); return; }
+    if (saving || !canEdit) return;
+    if (!plantId) {
+      toast.error('Select a plant first');
+      return;
+    }
+    if (!v.total_amount) {
+      toast.error('Total amount is required');
+      return;
+    }
+    if (totalKwh !== null && totalKwh < 0) {
+      toast.error('Current reading is less than previous — check meter values');
+      return;
+    }
 
     const payload: Record<string, any> = {
       plant_id: plantId,
@@ -129,22 +126,50 @@ export function Power() {
       recorded_by: user?.id,
     };
 
-    const billRes = await supabase.from('electric_bills').insert(payload as any);
-    if (billRes.error) { toast.error(friendlyError(billRes.error)); return; }
+    setSaving(true);
+    try {
+      const billRes = await supabase.from('electric_bills').insert(payload as any);
+      if (billRes.error) {
+        toast.error(friendlyError(billRes.error));
+        return;
+      }
 
-    if (derivedRate) {
-      await supabase.from('power_tariffs').insert({
-        plant_id: plantId, effective_date: v.period_start || v.billing_month,
-        rate_per_kwh: derivedRate, multiplier: +v.multiplier || 1,
-        provider: v.provider || null,
-        remarks: `Derived from bill ${format(parseISO(v.billing_month), 'MMM yyyy')}`,
-        created_by: user?.id,
-      });
+      let tariffFailed = false;
+      if (derivedRate) {
+        const tariff = await supabase.from('power_tariffs').insert({
+          plant_id: plantId,
+          effective_date: v.period_start || v.billing_month,
+          rate_per_kwh: derivedRate,
+          multiplier: +v.multiplier || 1,
+          provider: v.provider || null,
+          remarks: `Derived from bill ${format(parseISO(v.billing_month), 'MMM yyyy')}`,
+          created_by: user?.id,
+        });
+        tariffFailed = !!tariff.error;
+      }
+      if (tariffFailed)
+        toast.error(
+          'Bill saved. The tariff was not saved. Check tariff history before making another entry.',
+        );
+      else toast.success(derivedRate ? 'Bill saved · tariff auto-derived' : 'Bill saved');
+      setV((prev) => ({
+        ...prev,
+        previous_reading: '',
+        current_reading: '',
+        total_amount: '',
+        generation_charge: '',
+        distribution_charge: '',
+        other_charges: '',
+        remarks: '',
+      }));
+      qc.invalidateQueries({ queryKey: ['bills'] });
+      qc.invalidateQueries({ queryKey: ['tariffs'] });
+      qc.invalidateQueries({ queryKey: ['bills-cmp'] });
+    } catch (error) {
+      toast.error(friendlyError(error));
+    } finally {
+      setSaving(false);
     }
-    toast.success(derivedRate ? 'Bill saved · tariff auto-derived' : 'Bill saved');
-    setV(prev => ({ ...prev, previous_reading: '', current_reading: '', total_amount: '', generation_charge: '', distribution_charge: '', other_charges: '', remarks: '' }));
-    qc.invalidateQueries({ queryKey: ['bills'] });
-    qc.invalidateQueries({ queryKey: ['tariffs'] });
   };
 
   const [importOpen, setImportOpen] = useState(false);
@@ -178,7 +203,13 @@ export function Power() {
           </div>
         </div>
         {plantId && (
-          <Button type="button" variant="outline" size="sm" className="h-8 px-3 text-xs gap-1.5 font-medium shadow-xs" onClick={() => setImportOpen(true)}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 px-3 text-xs gap-1.5 font-medium shadow-xs"
+            onClick={() => setImportOpen(true)}
+          >
             <UploadCloud className="h-3.5 w-3.5" />
             Import CSV
           </Button>
@@ -188,7 +219,9 @@ export function Power() {
       {!plantId && (
         <Card className="p-8 text-center space-y-1 rounded-xl border border-dashed shadow-none">
           <p className="text-xs font-semibold text-foreground">Select a plant</p>
-          <p className="text-3xs text-muted-foreground">Choose a facility from the picker above to record power bills and inspect tariffs.</p>
+          <p className="text-3xs text-muted-foreground">
+            Choose a facility from the picker above to record power bills and inspect tariffs.
+          </p>
         </Card>
       )}
 
@@ -202,6 +235,7 @@ export function Power() {
             derivedRate={derivedRate}
             canEdit={canEdit}
             monthOptions={monthOptions}
+            saving={saving}
             onSubmit={submit}
             onMultiplierChange={handleMultiplierChange}
           />
@@ -218,7 +252,7 @@ export function Power() {
         currentMultiplier={v.multiplier}
         pendingMultiplier={pendingMultiplier}
         onApply={() => {
-          if (pendingMultiplier !== null) setV(prev => ({ ...prev, multiplier: pendingMultiplier }));
+          if (pendingMultiplier !== null) setV((prev) => ({ ...prev, multiplier: pendingMultiplier }));
           setPendingMultiplier(null);
           setConfirmOpen(false);
         }}

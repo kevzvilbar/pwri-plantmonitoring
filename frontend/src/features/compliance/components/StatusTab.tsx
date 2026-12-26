@@ -1,16 +1,11 @@
-import {
-  ShieldCheck, ShieldAlert, AlertCircle, AlertTriangle, Beaker, Loader2,
-  TrendingUp, TrendingDown, Minus,
-} from 'lucide-react';
+import { fmtTime } from '@/shared/format';
+import { ShieldCheck, ShieldAlert, AlertCircle, AlertTriangle, Beaker, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { DataState } from '@/components/DataState';
 import { ScoreGauge } from './ScoreGauge';
 import { ViolationsTable } from './ViolationsTable';
-import {
-  computeComplianceScore, buildSummary, scoreBgColor, scoreColor,
-  fmtSummaryDate, computeTrend, METRIC_IMPROVING_DIRECTION, labelize,
-} from '../types';
+import { computeComplianceScore, buildSummary, scoreBgColor, fmtSummaryDate, computeTrend, METRIC_IMPROVING_DIRECTION, labelize } from '../types';
 import type { EvalResult, DailyRow, ChemSupply, Trend } from '../types';
 
 function TrendIndicator({ trend, improving }: { trend: Trend; improving: boolean }) {
@@ -46,8 +41,8 @@ export function StatusTab({
       <DataState
         loading={evaluating}
         isEmpty={!evaluating}
-        emptyTitle="Evaluating facility compliance..."
-        emptyDescription="Please wait while live telemetry and chemical stocks are evaluated against thresholds."
+        emptyTitle="Checking compliance…"
+        emptyDescription="Checking readings and chemical stock against the selected limits."
       />
     );
   }
@@ -81,7 +76,7 @@ export function StatusTab({
           <div className="flex-1 min-w-0">
             <div className="text-sm font-bold text-foreground">{summary.headline}</div>
             <div className="text-xs text-muted-foreground mt-0.5">
-              {result.scope_label ?? result.scope} · Evaluated {new Date(result.evaluated_at).toLocaleTimeString()}
+              {result.scope_label ?? result.scope} · Evaluated {fmtTime(result.evaluated_at)} PHT
             </div>
             {latestDataDate && (
               <div className={cn(
