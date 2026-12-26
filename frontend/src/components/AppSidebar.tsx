@@ -105,7 +105,7 @@ export function AppSidebar() {
                                 'h-11 w-11 p-0 flex items-center justify-center rounded-md mx-auto',
                                 'hover:bg-sidebar-accent/80 transition-colors',
                                 isActive && [
-                                  'bg-sidebar-accent',
+                                  'bg-sidebar-accent shadow-[inset_2px_0_0_hsl(var(--primary))]',
                                   'shadow-[inset_2px_0_0_0_hsl(var(--sidebar-primary))]',
                                 ],
                               )}

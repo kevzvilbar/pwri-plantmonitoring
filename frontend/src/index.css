@@ -117,3 +117,24 @@
   input[readonly]       { text-align: left; }
 }
 
+
+/* Refined default theme (PWRI-REDESIGN-PLAN §4). Named colour themes keep their own tokens. */
+:root:not([data-theme]) {
+  --background: 200 14% 96%; --surface-base: 200 14% 96%;
+  --foreground: 202 34% 11%; --card-foreground: 202 34% 11%;
+  --primary: 184 78% 20%; --ring: 184 78% 26%; --primary-soft: 182 32% 92%;
+  --muted: 200 14% 94%; --muted-foreground: 202 12% 38%;
+  --border: 202 16% 87%; --input: 202 14% 80%;
+  --sidebar-background: 200 38% 9%; --sidebar-foreground: 190 14% 88%;
+  --sidebar-accent: 198 28% 15%; --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-border: 198 24% 17%;
+}
+.dark:not([data-theme]) {
+  --background: 204 24% 7%; --surface-base: 204 24% 7%;
+  --card: 203 20% 10%; --popover: 203 19% 13%; --muted: 203 18% 13%;
+  --border: 202 15% 18%;
+  --sidebar-background: 205 28% 5%; --sidebar-accent: 203 20% 12%; --sidebar-border: 203 18% 13%;
+}
+:root:not([data-theme]) [data-sidebar="sidebar"] { --primary: 178 48% 62%; --muted-foreground: 195 12% 66%; }
+h1, h2, h3 { text-wrap: balance; }
+table { font-variant-numeric: tabular-nums; }

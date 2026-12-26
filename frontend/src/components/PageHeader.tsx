@@ -26,7 +26,7 @@ export function PageHeader({ title, subtitle, description, actions, className }:
   const sub = subtitle ?? description;
   const titleBlock = (
     <div>
-      <h1 className="text-xl font-semibold tracking-tight flex items-center gap-2">
+      <h1 className="text-2xl font-semibold leading-tight tracking-[-0.015em] flex items-center gap-2">
         {title}
       </h1>
       {sub && <p className="text-sm text-muted-foreground mt-0.5">{sub}</p>}
@@ -34,7 +34,7 @@ export function PageHeader({ title, subtitle, description, actions, className }:
   );
 
   return (
-    <div className={cn('flex items-start justify-between gap-3 flex-wrap', className)}>
+    <div className={cn('flex items-end justify-between gap-3 flex-wrap border-b border-border pb-4', className)}>
       {titleBlock}
       {actions}
     </div>
