@@ -1,17 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Menu,
-  LayoutDashboard,
-  ListChecks, History,
-  Bell,
-  ClipboardCheck,
-  CalendarCheck,
-} from 'lucide-react';
+import { isNavItemActive, type NavItem } from '@/navConfig';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { NavItemBadge } from '@/components/NavItemBadge';
-import { ROTrainIcon } from '@/components/icons/water-icons';
 import { useNavGroups, useWorkMode } from '@/hooks/useNavGroups';
 import { useAuth } from '@/hooks/useAuth';
 import { ThemeSelector } from '@/components/ThemeSelector';
@@ -19,23 +11,8 @@ import { SyncIndicator } from '@/components/SyncIndicator';
 import { usePwaUpdate } from '@/lib/pwaUpdate';
 import { useThemeStore } from '@/store/themeStore';
 import { getThemeById } from '@/lib/themes';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-
-interface MobileNavItemConfig {
-  id: string;
-  label: string;
-  route: string;
-  icon: React.ComponentType<{ className?: string }>;
-  end?: boolean;
-  badge?: 'alerts' | 'approvals' | 'review';
-}
 
 /**
  * Flat, role-tailored 5-slot mobile navigation bar (4 primary tabs + More sheet).
@@ -49,15 +26,8 @@ export function MobileBottomNav() {
   const { profile, roles } = useAuth();
   const workMode = useWorkMode();
   const groups = useNavGroups('auto');
-  const {
-    appVersion,
-    buildDate,
-    updateAvailable,
-    isChecking,
-    newVersion,
-    checkForUpdate,
-    applyUpdate,
-  } = usePwaUpdate();
+  const { appVersion, buildDate, updateAvailable, isChecking, newVersion, checkForUpdate, applyUpdate } =
+    usePwaUpdate();
   const colorTheme = useThemeStore((s) => s.colorTheme);
   const darkMode = useThemeStore((s) => s.darkMode);
   const themeMode = useThemeStore((s) => s.themeMode);
@@ -67,29 +37,17 @@ export function MobileBottomNav() {
     ? 'Sunlight'
     : `${activeThemeMeta.name} · ${themeMode === 'system' ? 'Auto' : darkMode ? 'Dark' : 'Light'}`;
 
-  const tabs: MobileNavItemConfig[] = useMemo(() => {
-    if (workMode) {
-      return [
-        { id: 'my-shift', label: 'Shift', route: '/shift', icon: CalendarCheck },
-        { id: 'activities', label: 'Activities', route: '/activities', icon: ListChecks },
-        { id: 'history', label: 'History', route: '/history', icon: History },
-        { id: 'alerts', label: 'Alerts', route: '/alerts', icon: Bell, badge: 'alerts' },
-      ];
-    }
-    return [
-      { id: 'dashboard', label: 'Pulse', route: '/', icon: LayoutDashboard, end: true },
-      { id: 'ro-trains', label: 'Logbook', route: '/ro-trains', icon: ROTrainIcon },
-      { id: 'data-corrections', label: 'Review', route: '/data-corrections', icon: ClipboardCheck, badge: 'review' },
-      { id: 'alerts', label: 'Alerts', route: '/alerts', icon: Bell, badge: 'alerts' },
-    ];
-  }, [workMode]);
-
-  const moreGroups = groups.map(group => ({
-    ...group,
-    items: group.items.filter(item => !tabs.some(tab => tab.id === item.id)),
-  })).filter(group => group.items.length > 0);
-  const hasMoreBadge = updateAvailable || moreGroups.some(group => group.items.some(item => item.badge));
-
+  const tabs = groups
+    .flatMap((group) => group.items)
+    .filter((tab) => tab.priority != null)
+    .sort((a, b) => a.priority! - b.priority!);
+  const moreGroups = groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !tabs.some((tab) => tab.id === item.id)),
+    }))
+    .filter((group) => group.items.length > 0);
+  const moreActive = moreGroups.some((group) => group.items.some((item) => isNavItemActive(item, pathname)));
   const handleVersionAction = async () => {
     if (updateAvailable) {
       toast.info('Applying update and reloading...');
@@ -105,7 +63,9 @@ export function MobileBottomNav() {
       toast.success(`New app version ready${target}! Tap "Update Now" to install.`, {
         action: {
           label: 'Update now',
-          onClick: () => { void applyUpdate(); },
+          onClick: () => {
+            void applyUpdate();
+          },
         },
       });
     } else if (result === 'up-to-date') {
@@ -118,37 +78,30 @@ export function MobileBottomNav() {
     }
   };
 
-  const renderTabButton = (tab: MobileNavItemConfig) => {
-    const active = workMode && tab.id === 'activities' && ['/ro-trains', '/operations'].includes(pathname) ? true : tab.end
-      ? pathname === tab.route
-      : pathname === tab.route || (tab.route !== '/' && pathname.startsWith(`${tab.route}/`));
-    const Icon = tab.icon;
-
+  const renderTabButton = (tab: NavItem) => {
+    const active =
+      isNavItemActive(tab, pathname) ||
+      (workMode && tab.id === 'activities' && ['/ro-trains', '/operations'].includes(pathname));
+    const label = tab.mobileLabel ?? tab.label;
     return (
       <button
         key={tab.id}
         type="button"
         onClick={() => navigate(tab.route)}
-        aria-label={tab.label}
+        aria-label={label}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[48px] h-full border-t-2 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+          'relative flex items-center justify-center px-1 min-h-[48px] h-full border-t-2 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ring',
           active
             ? 'border-primary text-primary font-semibold'
             : 'border-transparent text-muted-foreground hover:text-foreground font-medium',
         )}
       >
-        <span className="relative flex items-center justify-center">
-          <Icon className="h-5 w-5" aria-hidden="true" />
+        <span className="relative text-[13px] leading-none">
+          {label}
           {tab.badge && (
-            <NavItemBadge
-              kind={tab.badge}
-              className="absolute -top-1.5 -right-2.5 ring-2 ring-card"
-            />
+            <NavItemBadge kind={tab.badge} className="absolute -top-4 -right-2 ring-2 ring-card" />
           )}
-        </span>
-        <span className="text-xs leading-none">
-          {tab.label}
         </span>
       </button>
     );
@@ -169,23 +122,25 @@ export function MobileBottomNav() {
         'pb-[env(safe-area-inset-bottom)]',
       )}
     >
-      <div className="grid grid-cols-5 items-center max-w-md mx-auto h-16">
+      <div
+        className="grid items-center max-w-lg mx-auto h-16"
+        style={{ gridTemplateColumns: 'repeat(' + (tabs.length + 1) + ',minmax(0,1fr))' }}
+      >
         {tabs.map(renderTabButton)}
 
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
           <SheetTrigger asChild>
             <button
               type="button"
-              className="flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[48px] h-full border-t-2 border-transparent text-muted-foreground hover:text-foreground font-medium focus:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
+              className="relative flex items-center justify-center px-1 min-h-[48px] h-full border-t-2 border-transparent text-muted-foreground hover:text-foreground font-medium focus:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
               aria-label="More Options Menu"
             >
-              <span className="relative flex items-center justify-center">
-                <Menu className="h-5 w-5" aria-hidden="true" />
-                {hasMoreBadge && (
-                  <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-warn ring-2 ring-card" />
+              <span className={cn('relative text-[13px]', moreActive && 'text-primary font-semibold')}>
+                More
+                {updateAvailable && (
+                  <span className="absolute -top-1 -right-2 h-2 w-2 rounded-full bg-warn" />
                 )}
               </span>
-              <span className="text-xs leading-none">More</span>
             </button>
           </SheetTrigger>
 
@@ -205,7 +160,9 @@ export function MobileBottomNav() {
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-semibold text-foreground truncate">
-                    {[profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || profile?.username || 'User Profile'}
+                    {[profile?.first_name, profile?.last_name].filter(Boolean).join(' ') ||
+                      profile?.username ||
+                      'User Profile'}
                   </div>
                   <div className="text-xs text-muted-foreground truncate">
                     {roles.join(', ') || profile?.designation || 'Staff'}
@@ -290,7 +247,11 @@ export function MobileBottomNav() {
                     type="button"
                     onClick={() => void handleVersionAction()}
                     disabled={isChecking}
-                    aria-label={updateAvailable ? `Update app from v${appVersion}` : `App version v${appVersion}, check for updates`}
+                    aria-label={
+                      updateAvailable
+                        ? `Update app from v${appVersion}`
+                        : `App version v${appVersion}, check for updates`
+                    }
                     className={cn(
                       'flex items-center justify-between w-full px-3 min-h-10 py-2 rounded-lg text-xs transition-colors cursor-pointer text-left',
                       updateAvailable
@@ -299,13 +260,14 @@ export function MobileBottomNav() {
                     )}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-
                       <span className="flex flex-col min-w-0">
                         <span className="font-medium truncate">
                           {updateAvailable ? 'New Version Available' : `App Version v${appVersion}`}
                         </span>
                         <span className="text-2xs text-muted-foreground truncate">
-                          {updateAvailable ? `Current: v${appVersion} · Tap to install` : `Build ${buildDate}`}
+                          {updateAvailable
+                            ? `Current: v${appVersion} · Tap to install`
+                            : `Build ${buildDate}`}
                         </span>
                       </span>
                     </span>

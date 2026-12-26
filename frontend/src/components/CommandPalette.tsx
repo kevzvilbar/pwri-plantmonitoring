@@ -36,7 +36,7 @@ import { Building2, Droplets, MapPin, Gauge, Layers } from 'lucide-react';
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const navigate = useNavigate();
   const can = useCan();
-  const groups = useNavGroups();
+  const groups = useNavGroups('auto');
   const { plants, plantIds } = useVisiblePlants();
   const [query, setQuery] = useState('');
   useEffect(() => {

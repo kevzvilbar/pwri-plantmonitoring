@@ -5,6 +5,7 @@
 
 export function escapeCSVField(v: unknown): string {
   if (v === null || v === undefined) return '';
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   let s = typeof v === 'object' ? JSON.stringify(v) : String(v);
 
   // Prevent spreadsheet formula execution if string starts with formula triggers (=, +, -, @, tab, CR, pipe, percent)

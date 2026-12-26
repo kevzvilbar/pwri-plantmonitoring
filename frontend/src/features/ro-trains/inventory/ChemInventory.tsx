@@ -163,8 +163,8 @@ export function ChemInventory() {
           Stock = Received Deliveries − Actual Dosing Consumption
         </p>
         <div className="flex gap-2">
-          <ExportButton table="chemical_deliveries" label="Deliveries" />
-          <ExportButton table="chemical_dosing_logs" label="Dosing" />
+          <ExportButton filters={{plant_id:selectedPlantId}} table="chemical_deliveries" label="Deliveries" />
+          <ExportButton filters={{plant_id:selectedPlantId}} table="chemical_dosing_logs" label="Dosing" />
           {isManager && <AddStockDialog />}
         </div>
       </div>

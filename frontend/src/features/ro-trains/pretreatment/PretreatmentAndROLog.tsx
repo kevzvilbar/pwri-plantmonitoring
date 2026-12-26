@@ -423,7 +423,7 @@ function TrainRound({ onFinish, draftStarted, plantId, trainId, dt, setDt, setTr
           >
             <Upload className="h-3.5 w-3.5" /> Import CSV
           </Button>
-          <ExportButton table="ro_pretreatment_readings" filters={plantId ? { plant_id: plantId } : undefined} />
+          <ExportButton table="ro_pretreatment_readings" filters={{ plant_id: plantId, train_id: trainId }} />
         </div>}
         {showImport && (
           <ImportROReadingsDialog

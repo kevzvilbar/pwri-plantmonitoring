@@ -12,6 +12,8 @@ import { cn } from '@/lib/utils';
 const DAYS_OPTIONS = ['7', '30', '90', 'custom'] as const;
 
 interface DosingHistoryLogFiltersProps {
+  from: string;
+  to: string;
   filterPlantId: string;
   setFilterPlantId: (id: string) => void;
   selectedPlantId: string | null | undefined;
@@ -27,7 +29,7 @@ interface DosingHistoryLogFiltersProps {
 }
 
 export function DosingHistoryLogFilters({
-  filterPlantId, setFilterPlantId, selectedPlantId, setSelectedPlantId,
+  from, to, filterPlantId, setFilterPlantId, selectedPlantId, setSelectedPlantId,
   days, setDays, customFrom, setCustomFrom, customTo, setCustomTo,
   lastSyncedPlantRef, plants,
 }: DosingHistoryLogFiltersProps) {
@@ -37,7 +39,7 @@ export function DosingHistoryLogFilters({
         <History className="h-4 w-4 text-primary shrink-0" />
         <h4 className="text-sm font-semibold text-foreground">Dosing History</h4>
         <div className="ml-auto flex items-center gap-2 flex-wrap justify-end">
-          <ExportButton table="chemical_dosing_logs" label="Export" />
+          <ExportButton table="chemical_dosing_logs" filters={{plant_id:filterPlantId}} start={from} end={to} label="Export" />
         </div>
       </div>
 

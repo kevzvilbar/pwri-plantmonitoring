@@ -64,7 +64,7 @@ export function CipHistoryTable({
         <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           CIP History {selectedTrain ? `— Train ${selectedTrain.train_number}` : ''}
         </h4>
-        <ExportButton table="cip_logs" label="Export" />
+        <ExportButton table="cip_logs" filters={{plant_id:plantId}} label="Export plant history" />
       </div>
       <p className="text-2xs text-muted-foreground/70 italic">
         Operators may edit or delete their own records within {EDIT_WINDOW_HOURS} hrs. Managers can edit or delete any record.

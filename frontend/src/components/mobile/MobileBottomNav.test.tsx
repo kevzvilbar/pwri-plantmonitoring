@@ -47,7 +47,7 @@ describe('MobileBottomNav Component (Work mode + Review mode)', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Shift' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Activities' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Alerts' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'More Options Menu' })).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe('MobileBottomNav Component (Work mode + Review mode)', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Shift' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Activities' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Log' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Alerts' })).toBeInTheDocument();
   });
@@ -75,8 +75,8 @@ describe('MobileBottomNav Component (Work mode + Review mode)', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('button', { name: 'Pulse' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Logbook' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Alerts' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'More Options Menu' })).toBeInTheDocument();

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildNavConfig, isNavItemActive, isWorkMode, type Can, type NavItem } from '@/navConfig';
+import { workspaceNav, buildNavConfig, isNavItemActive, isWorkMode, type Can, type NavItem } from '@/navConfig';
 import { hasPermission, MODULE_LABELS, type Role } from '@/lib/permissions';
 import { OPERATOR_ALLOWED_PATHS } from '@/lib/operatorAllowedPaths';
 
@@ -213,5 +213,20 @@ describe('Work mode navConfig (WS2)', () => {
       (r) => !OPERATOR_ALLOWED_PATHS.some((p) => (p === '/' ? r === '/' : r.startsWith(p))),
     );
     expect(blocked).toEqual([]);
+  });
+});
+
+describe('active workspace',()=>{
+  it('keeps restricted links out of the navigation and the mobile bar',()=>{
+    const groups=workspaceNav(module=>module==='operations');
+    const links=groups.flatMap(group=>group.items);
+    expect(links.map(item=>item.route)).toEqual(['/shift','/activities','/history']);
+    expect(links.map(item=>item.mobileLabel)).toEqual(['Shift','Log','History']);
+  });
+  it('uses the same four manager destinations as the desktop groups',()=>{
+    const links=workspaceNav(()=>true).flatMap(group=>group.items);
+    expect(links.filter(item=>item.priority).sort((a,b)=>a.priority!-b.priority!).map(item=>item.mobileLabel)).toEqual(['Overview','Review','History','Alerts']);
+    expect(links.find(item=>item.route==='/exports')?.label).toBe('Reports');
+    expect(new Set(links.map(item=>item.route)).size).toBe(links.length);
   });
 });

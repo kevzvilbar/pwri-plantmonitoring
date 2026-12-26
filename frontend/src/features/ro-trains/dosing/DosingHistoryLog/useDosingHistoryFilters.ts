@@ -16,7 +16,10 @@ export function useDosingHistoryFilters(selectedPlantId: string | null | undefin
   }, [selectedPlantId]);
 
   const { from, to } = useMemo(() => {
-    if (days === 'custom') return { from: customFrom, to: customTo };
+    if (days === 'custom') return {
+      from: customFrom && customFrom + 'T00:00:00+08:00',
+      to: customTo && customTo + 'T23:59:59.999999+08:00',
+    };
     const now  = new Date();
     const past = new Date(now); past.setDate(past.getDate() - +days);
     return { from: past.toISOString(), to: now.toISOString() };

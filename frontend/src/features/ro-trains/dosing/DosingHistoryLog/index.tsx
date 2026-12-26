@@ -32,7 +32,7 @@ export function DosingHistoryLog() {
   return (
     <div className="space-y-3">
       <DosingHistoryLogFilters
-        filterPlantId={filterPlantId}
+        from={from} to={to} filterPlantId={filterPlantId}
         setFilterPlantId={setFilterPlantId}
         selectedPlantId={selectedPlantId}
         setSelectedPlantId={setSelectedPlantId}

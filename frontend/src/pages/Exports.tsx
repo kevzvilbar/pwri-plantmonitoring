@@ -1,311 +1,310 @@
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  Download, Building2, Activity, Waves, FlaskConical,
-  Zap, Wrench, ShieldCheck, ShieldAlert, MapPin, BarChart2, ChevronDown,
-  CheckCircle2, Loader2, RefreshCw, Search, CheckSquare, Square,
-  Layers, Package, FileSpreadsheet, Filter,
-} from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { PageHeader } from '@/components/PageHeader';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { DateRangePicker } from '@/components/ui/date-picker';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { supabase } from '@/integrations/supabase/client';
-import { useAppStore } from '@/store/appStore';
 import { usePlants } from '@/hooks/usePlants';
+import { useAppStore } from '@/store/appStore';
 import { usePermission } from '@/hooks/usePermission';
-import { toast } from 'sonner';
-import { format, subDays } from 'date-fns';
-import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import { ExportTable, EXPORT_CATEGORIES, ALL_TABLES, PRESETS, applyPreset } from './Exports/constants';
-import { CategorySection } from './Exports/CategorySection';
-import { useExportActions, useTableSearch } from './Exports/hooks';
+import { useAuth } from '@/hooks/useAuth';
+import { ALL_TABLES, EXPORT_CATEGORIES, PRESETS, type ExportTable } from './Exports/constants';
+import { prepare, type Report } from './Exports/engine';
+import { ReportPreview } from './Exports/ReportPreview';
 import { ExportROPlantLogsDialog } from '@/features/ro-trains/components/ExportROPlantLogsDialog';
-import { ReviewWorkbenchBar } from '@/components/workbench/ReviewWorkbenchBar';
+import { friendlyError } from '@/lib/supabaseErrors';
+
+const control = 'min-h-11 w-full min-w-0 rounded-md border bg-card px-3 text-base font-normal sm:text-sm';
+const packages: Record<string, string[]> = {
+  Operations: [
+    'daily_plant_summary',
+    'locator_readings',
+    'well_readings',
+    'product_meter_readings',
+    'blending_events',
+  ],
+  'RO trains': [
+    'ro_train_readings',
+    'ro_pretreatment_readings',
+    'pump_readings',
+    'afm_readings',
+    'cip_logs',
+    'train_status_log',
+    'ro_train_data_gaps',
+  ],
+  Chemicals: [
+    'chemical_dosing_logs',
+    'chemical_deliveries',
+    'chemical_inventory',
+    'chemical_residual_samples',
+  ],
+  Power: ['power_readings', 'electric_bills', 'power_tariffs', 'production_costs'],
+};
+const day = (offset = 0) => new Date(Date.now() + 8 * 3600000 - offset * 86400000).toISOString().slice(0, 10);
+type Failure = { table: ExportTable; message: string };
 
 export default function Exports() {
-  const navigate = useNavigate();
   const canView = usePermission('data_exports', 'view');
-  const { selectedPlantId, setSelectedPlantId } = useAppStore();
-  const { data: plants } = usePlants();
-  const [plantId, setPlantId] = useState(selectedPlantId ?? 'all');
-
-  const lastSyncedPlantRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (selectedPlantId === lastSyncedPlantRef.current) return;
-    lastSyncedPlantRef.current = selectedPlantId;
-    setPlantId(selectedPlantId ?? 'all');
-  }, [selectedPlantId]);
-  const [from, setFrom]       = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'));
-  const [to, setTo]           = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [activePreset, setActivePreset] = useState<number | null>(30);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTableIds, setSelectedTableIds] = useState<Set<string>>(new Set());
-  const [exportState, setExportState] = useState<'idle' | 'busy' | 'done'>('idle');
-  const [roExtractorOpen, setRoExtractorOpen] = useState(false);
-
-  const {
-    toggleSelectTable,
-    selectAll,
-    clearSelection,
-    selectCuratedPackage,
-    exportAll,
-    exportSelected,
-  } = useExportActions(plantId, from, to, selectedTableIds, setSelectedTableIds, setExportState);
-
-  const filteredCategories = useTableSearch(searchQuery);
-
-  const handlePreset = (days: number) => {
-    applyPreset(days, setFrom, setTo);
-    setActivePreset(days);
-  };
-
-  const handleDateChange = (setter: (s: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setter(e.target.value);
-    setActivePreset(null);
-  };
-
-  if (!canView) {
+  const { user, activeOperator } = useAuth();
+  const { selectedPlantId } = useAppStore();
+  if (!canView)
     return (
-      <Card className="p-6 text-center space-y-2" data-testid="exports-access-denied">
-        <ShieldAlert className="h-8 w-8 mx-auto text-danger" />
-        <h2 className="font-semibold">Access denied</h2>
-        <p className="text-sm text-muted-foreground">
-          Data Exports is available to Manager, Data Analyst, and Admin.
-        </p>
-        <button
-          className="text-sm text-accent hover:underline"
-          onClick={() => navigate('/')}
-        >
-          Back to dashboard
-        </button>
-      </Card>
+      <p role="alert" data-testid="exports-access-denied">
+        You do not have access to reports.
+      </p>
     );
-  }
-
-  const selectedPlantName = plantId === 'all'
-    ? 'Fleet Global (All Plants)'
-    : plants?.find(p => p.id === plantId)?.name ?? 'Selected Plant';
-
   return (
-    <div className="space-y-4 animate-fade-in">
-      {/* Page header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <PageHeader
-          title="Data Exports"
-          titleIcon={<FileSpreadsheet className="h-5 w-5 text-primary" />}
-          subtitle={<>Enterprise telemetry and operational database export hub. Download datasets across {ALL_TABLES.length} system tables.</>}
-        />
-        <div className="flex items-center gap-2 flex-wrap">
-          {selectedTableIds.size > 0 && (
-            <Button
-              variant="default"
-              size="sm"
-              onClick={exportSelected}
-              disabled={exportState === 'busy'}
-              className="min-h-9 gap-1.5 font-semibold shrink-0"
-            >
-              {exportState === 'busy' ? (
-                <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Exporting…</>
-              ) : (
-                <><Download className="h-3.5 w-3.5" /> Export Selected ({selectedTableIds.size})</>
-              )}
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={exportAll}
-            disabled={exportState === 'busy'}
-            className={cn(
-              'min-h-9 gap-1.5 shrink-0 font-semibold',
-              exportState === 'done' && 'border-accent/40 text-accent',
-            )}
-          >
-            {exportState === 'busy' ? (
-              <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Exporting…</>
-            ) : exportState === 'done' ? (
-              <><CheckCircle2 className="h-3.5 w-3.5" /> Done</>
-            ) : (
-              <><Download className="h-3.5 w-3.5" /> Export All ({ALL_TABLES.length})</>
-            )}
-          </Button>
-        </div>
-      </div>
+    <ReportBuilder
+      key={[user?.id, activeOperator?.id, selectedPlantId].join(':')}
+      plant={selectedPlantId || 'all'}
+    />
+  );
+}
 
-      <ReviewWorkbenchBar activeSection="exports" />
-
-      {/* Filters & Range Toolbar */}
-      <Card className="p-3.5 space-y-3 border-border/70">
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto_auto] gap-2.5 items-end">
-          {/* Plant */}
-          <div className="space-y-1">
-            <Label htmlFor="exports-plant" className="text-xs font-semibold">Plant Facility</Label>
-            <Select
-              value={plantId}
-              onValueChange={(v) => {
-                lastSyncedPlantRef.current = v === 'all' ? null : v;
-                setPlantId(v);
-                setSelectedPlantId(v === 'all' ? null : v);
-              }}
-            >
-              <SelectTrigger className="h-8 text-xs font-medium" id="exports-plant">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All plants (Fleet Global)</SelectItem>
-                {plants?.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Date Range */}
-          <div className="space-y-1">
-            <Label htmlFor="exports-from" className="text-xs font-semibold">Date Range</Label>
-            <DateRangePicker
-              from={from}
-              to={to}
-              onChange={({ from: f, to: t }) => {
-                setFrom(f);
-                setTo(t);
-              }}
-              size="sm"
-              className="h-8 text-xs min-w-[220px]"
-            />
-          </div>
-
-          {/* Quick presets */}
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-muted-foreground">Range Horizon</p>
-            <div className="flex gap-1">
-              {PRESETS.map(p => (
-                <button
-                  key={p.days}
-                  onClick={() => handlePreset(p.days)}
-                  className={cn(
-                    'h-8 px-2.5 rounded-md border text-xs font-semibold transition-colors',
-                    activePreset === p.days
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border text-muted-foreground hover:bg-muted/40 hover:text-foreground',
-                  )}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Curated Package Presets & Table Search Bar */}
-        <div className="pt-2 border-t border-border/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Curated Packages:</span>
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-h-9 px-2.5 text-xs font-semibold rounded-full"
-              onClick={() => selectCuratedPackage('ops')}
-            >
-              Operations (4)
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-h-9 px-2.5 text-xs font-semibold rounded-full"
-              onClick={() => selectCuratedPackage('ro')}
-            >
-              RO Trains (5)
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-h-9 px-2.5 text-xs font-semibold rounded-full"
-              onClick={() => selectCuratedPackage('chem')}
-            >
-              Chemicals (4)
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-h-9 px-2.5 text-xs font-semibold rounded-full"
-              onClick={() => selectCuratedPackage('power')}
-            >
-              Energy &amp; Costs (4)
-            </Button>
-            {selectedTableIds.size > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="min-h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                onClick={clearSelection}
-              >
-                Clear selection ({selectedTableIds.size})
-              </Button>
-            )}
-          </div>
-
-          <div className="relative w-full md:w-64">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              placeholder="Search tables (e.g. dosing, train)..."
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              className="min-h-9 text-xs pl-8 font-medium"
-            />
-          </div>
-        </div>
-      </Card>
-
-      {/* Featured Manager Extractor: RO Plant Logs & Downtime */}
-      <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-border bg-card">
-        <div className="space-y-0.5 min-w-0">
-          <h2 className="text-sm font-semibold text-foreground">
-            RO Plant Logs &amp; Downtime Extractor
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Extract all RO Train logs, Pre-Treatment logs, CIP logs, and confirmed/missing-hour downtime records for a specific plant in one step.
-          </p>
-        </div>
+function ReportBuilder({ plant }: { plant: string }) {
+  const { data: plants, isLoading, isError } = usePlants();
+  const { setSelectedPlantId } = useAppStore();
+  const [from, setFrom] = useState(() => day(29));
+  const [to, setTo] = useState(() => day());
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const output = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState('');
+  const [results, setResults] = useState<Report[]>([]);
+  const [failed, setFailed] = useState<Failure[]>([]);
+  const [extract, setExtract] = useState(false);
+  const scope = plant === 'all' ? 'All permitted plants' : plants?.find((p) => p.id === plant)?.name;
+  const valid = !!from && !!to && from <= to && !!scope && !isLoading && !isError;
+  const disabled = (t: ExportTable) => plant !== 'all' && t.id === 'reading_normalizations';
+  const groups = EXPORT_CATEGORIES.map((g) => ({
+    ...g,
+    tables: g.tables.filter((t) =>
+      [g.label, t.label, t.description, t.id].join(' ').toLowerCase().includes(search.trim().toLowerCase()),
+    ),
+  })).filter((g) => g.tables.length);
+  function reset() {
+    setResults([]);
+    setFailed([]);
+  }
+  function choose(ids: string[]) {
+    reset();
+    setSelected(ids);
+  }
+  async function run(tables: ExportTable[], retry = false) {
+    const ready = retry ? [...results] : [];
+    const errors: Failure[] = [];
+    reset();
+    output.current?.scrollIntoView?.({ block: 'start' });
+    for (const t of tables) {
+      setBusy(t.label);
+      try {
+        ready.push(await prepare(t, { plant, from, to }));
+      } catch (error) {
+        errors.push({ table: t, message: error instanceof Error ? error.message : friendlyError(error) });
+      }
+    }
+    setResults(ready);
+    setFailed(errors);
+    setBusy('');
+  }
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 pb-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1>Reports</h1>
         <Button
-          type="button"
-          size="sm"
-          className="min-h-10 gap-1.5 shrink-0 font-semibold"
-          onClick={() => setRoExtractorOpen(true)}
+          variant="outline"
+          className="h-11"
+          disabled={!valid || !!busy}
+          onClick={() => setExtract(true)}
         >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Extract RO &amp; Downtime Logs</span>
+          Extract RO logs
         </Button>
-      </Card>
-
-      {/* Category sections */}
-      <div className="space-y-2.5">
-        {filteredCategories.map((cat, i) => (
-          <CategorySection
-            key={cat.label}
-            category={cat}
-            plantId={plantId}
-            from={from}
-            to={to}
-            defaultOpen={i < 2 || searchQuery.length > 0}
-            selectedTableIds={selectedTableIds}
-            onToggleSelect={toggleSelectTable}
-          />
-        ))}
-        {filteredCategories.length === 0 && (
-          <Card className="p-8 text-center text-sm text-muted-foreground">
-            No export tables match "{searchQuery}".
-          </Card>
+      </header>
+      <fieldset disabled={!!busy} className="min-w-0 space-y-3">
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr] sm:gap-4">
+          <label className="col-span-2 grid min-w-0 gap-1 text-sm font-medium sm:col-span-1">
+            Plant
+            <select
+              className={control}
+              value={plant}
+              onChange={(e) => setSelectedPlantId(e.target.value === 'all' ? null : e.target.value)}
+            >
+              <option value="all">All permitted plants</option>
+              {plants?.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid min-w-0 gap-1 text-sm font-medium">
+            From (PHT)
+            <input
+              className={control + ' px-1 sm:px-3'}
+              type="date"
+              value={from}
+              onChange={(e) => {
+                reset();
+                setFrom(e.target.value);
+              }}
+            />
+          </label>
+          <label className="grid min-w-0 gap-1 text-sm font-medium">
+            Through (PHT)
+            <input
+              className={control + ' px-1 sm:px-3'}
+              type="date"
+              value={to}
+              onChange={(e) => {
+                reset();
+                setTo(e.target.value);
+              }}
+            />
+          </label>
+        </div>
+        <div className="grid grid-cols-4 gap-1 text-sm sm:flex sm:items-center sm:gap-2">
+          <span className="hidden text-muted-foreground sm:inline">Last</span>
+          {PRESETS.map((p) => (
+            <Button
+              key={p.days}
+              variant={from === day(p.days - 1) && to === day() ? 'secondary' : 'ghost'}
+              className="h-11 px-1 text-xs sm:px-3 sm:text-sm"
+              aria-label={'Last ' + p.days + ' days'}
+              onClick={() => {
+                reset();
+                setFrom(day(p.days - 1));
+                setTo(day());
+              }}
+            >
+              {p.days === 365 ? '365 days' : p.days + ' days'}
+            </Button>
+          ))}
+        </div>
+        {!valid && (
+          <p role="alert">
+            {isLoading
+              ? 'Loading plants…'
+              : isError || !scope
+                ? 'Plant unavailable. Check your selection.'
+                : 'Choose a valid date range.'}
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {Object.entries(packages).map(([name, ids]) => (
+            <Button
+              key={name}
+              aria-pressed={selected.length === ids.length && ids.every((id) => selected.includes(id))}
+              className="h-11 aria-pressed:border-primary aria-pressed:text-primary"
+              variant="outline"
+              onClick={() => {
+                choose(ids);
+                setSearch('');
+              }}
+            >
+              {name}
+            </Button>
+          ))}
+        </div>
+        <input
+          type="search"
+          className={control}
+          placeholder="Find a report"
+          aria-label="Find a report"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </fieldset>
+      <div className="sticky top-14 z-10 flex flex-wrap items-center gap-2 border-y bg-background py-2">
+        <Button
+          className="min-h-11 px-3 sm:px-4"
+          disabled={!valid || !selected.length || !!busy}
+          onClick={() => run(ALL_TABLES.filter((t) => selected.includes(t.id)))}
+        >
+          {busy ? 'Preparing…' : 'Preview (' + selected.length + ')'}
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={!!busy}
+          className="h-11 px-2"
+          onClick={() => choose(groups.flatMap((g) => g.tables.filter((t) => !disabled(t)).map((t) => t.id)))}
+        >
+          {search ? 'Select matches' : 'Select all'}
+        </Button>
+        {!!selected.length && (
+          <Button variant="ghost" className="h-11 px-2" disabled={!!busy} onClick={() => choose([])}>
+            Clear
+          </Button>
         )}
       </div>
+      <div ref={output} className="min-w-0 space-y-3 scroll-mt-48">
+        {busy && <p role="status">Preparing {busy}…</p>}
+        {!!failed.length && (
+          <div role="alert" className="space-y-2 text-sm text-danger-text">
+            {failed.map((f) => (
+              <p key={f.table.id}>
+                {f.table.label} · {f.message}
+              </p>
+            ))}
+            <Button
+              variant="outline"
+              onClick={() =>
+                run(
+                  failed.map((f) => f.table),
+                  true,
+                )
+              }
+            >
+              Retry failed reports
+            </Button>
+          </div>
+        )}
+        {!!results.length && (
+          <section className="space-y-3" aria-label="Report preview">
+            <h2 className="font-semibold">
+              {scope} · {from} to {to}
+            </h2>
+            <p role="status" className="text-sm text-muted-foreground">
+              Showing up to five rows. Downloads include all matching rows from ready reports.
+            </p>
+            <ReportPreview reports={results} />
+          </section>
+        )}
+      </div>
+      {!groups.length && <p>No matching reports. Try another search.</p>}
+      {groups.map((g) => (
+        <section key={g.label} className="space-y-2">
+          <h2 className="font-semibold">{g.label}</h2>
+          <div className="divide-y rounded-lg border bg-card">
+            {g.tables.map((t) => (
+              <label
+                key={t.id}
+                className="flex cursor-pointer items-center gap-4 px-4 py-3 hover:bg-muted has-[:checked]:bg-primary/5"
+              >
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0 accent-primary"
+                  checked={selected.includes(t.id)}
+                  disabled={!!busy || disabled(t)}
+                  onChange={(e) =>
+                    choose(e.target.checked ? [...selected, t.id] : selected.filter((id) => id !== t.id))
+                  }
+                />
+                <span className="text-sm font-medium">
+                  {t.label}
+                  <span className="block text-sm font-normal text-muted-foreground">
+                    {disabled(t) ? 'Available only across all permitted plants.' : t.description}
+                    {t.id === 'chemical_prices'
+                      ? ' · Shared across plants'
+                      : t.id === 'chemical_inventory'
+                        ? ' · Current snapshot, independent of dates'
+                        : ''}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </section>
+      ))}
       <ExportROPlantLogsDialog
-        open={roExtractorOpen}
-        onOpenChange={setRoExtractorOpen}
-        defaultPlantId={plantId !== 'all' ? plantId : null}
+        open={extract}
+        onOpenChange={setExtract}
+        defaultPlantId={plant === 'all' ? null : plant}
         defaultDateFrom={from}
         defaultDateTo={to}
       />

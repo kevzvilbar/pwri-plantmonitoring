@@ -102,7 +102,7 @@ export function AppSidebar() {
                               asChild
                               size="sm"
                               className={cn(
-                                'h-9 w-9 p-0 flex items-center justify-center rounded-md mx-auto',
+                                'h-11 w-11 p-0 flex items-center justify-center rounded-md mx-auto',
                                 'hover:bg-sidebar-accent/80 transition-colors',
                                 isActive && [
                                   'bg-sidebar-accent',
@@ -110,7 +110,7 @@ export function AppSidebar() {
                                 ],
                               )}
                             >
-                              <NavLink to={item.route} end={item.end} className="relative">
+                              <NavLink to={item.route} end={item.end} aria-label={item.label} className="relative">
                                 <item.icon
                                   aria-hidden="true"
                                   className={cn(
@@ -140,7 +140,7 @@ export function AppSidebar() {
                             to={item.route}
                             end={item.end}
                             className={cn(
-                              'flex items-center gap-2.5 w-full px-3 min-h-9 py-2 rounded-md',
+                              'flex items-center gap-2.5 w-full px-3 min-h-11 py-2 rounded-md',
                               'text-sm leading-tight transition-colors group',
                               isActive
                                 ? [
@@ -150,15 +150,6 @@ export function AppSidebar() {
                                 : 'text-sidebar-foreground/85 hover:text-sidebar-foreground hover:bg-sidebar-accent/60',
                             )}
                           >
-                            <item.icon
-                              aria-hidden="true"
-                              className={cn(
-                                'h-4 w-4 shrink-0 transition-colors',
-                                isActive
-                                  ? 'text-sidebar-primary'
-                                  : 'text-sidebar-foreground/70 group-hover:text-sidebar-foreground',
-                              )}
-                            />
                             <span className="truncate">{item.label}</span>
                             {item.badge && <NavItemBadge kind={item.badge} className="ml-auto" />}
                           </NavLink>
@@ -184,8 +175,8 @@ export function AppSidebar() {
                 'flex items-center rounded-md transition-colors',
                 'text-sidebar-foreground/75 hover:text-sidebar-foreground hover:bg-sidebar-accent/60',
                 collapsed
-                  ? 'w-9 h-9 mx-auto justify-center'
-                  : 'w-full h-9 gap-2 px-2.5 justify-start',
+                  ? 'w-9 h-11 mx-auto justify-center'
+                  : 'w-full h-11 gap-2 px-2.5 justify-start',
               )}
             >
               {collapsed ? (

@@ -1,45 +1,70 @@
-import { Button } from '@/components/ui/button';
-import { Download } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { downloadCSV } from '@/lib/csv';
-import { toast } from 'sonner';
-import { friendlyError } from '@/lib/supabaseErrors';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
+import { friendlyError } from '@/lib/supabaseErrors';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+import type { ReportId } from '@/pages/Exports/fields';
+import type { Report } from '@/pages/Exports/engine';
+import { ReportPreview } from '@/pages/Exports/ReportPreview';
 
 interface Props {
-  table: string;
-  filename?: string;
-  filters?: Record<string, any>;
+  table: ReportId;
+  filters?: { plant_id?: string | null; train_id?: string };
+  start?: string;
+  end?: string;
   label?: string;
   size?: 'sm' | 'default';
 }
-
-export function ExportButton({ table, filename, filters, label = 'Export CSV', size = 'sm' }: Props) {
+export function ExportButton(props: Props) {
+  const { user, activeOperator } = useAuth();
+  return <ScopedButton key={JSON.stringify([user?.id, activeOperator?.id, props])} {...props} />;
+}
+function ScopedButton({ table, filters, start, end, label = 'Export CSV', size = 'sm' }: Props) {
   const [busy, setBusy] = useState(false);
-  const run = async () => {
+  const [report, setReport] = useState<Report>();
+  async function run() {
     setBusy(true);
     try {
-      let q = supabase.from(table as any).select('*').limit(10000);
-      if (filters) {
-        Object.entries(filters).forEach(([k, v]) => {
-          if (v != null && v !== '') q = (q as any).eq(k, v);
-        });
-      }
-      const { data, error } = await q;
-      if (error) throw error;
-      if (!data?.length) { toast.info('No rows to export'); return; }
-      downloadCSV(filename ?? `${table}-${new Date().toISOString().slice(0, 10)}.csv`, data as any[]);
-      toast.success(`Exported ${data.length} rows`);
+      const [{ prepare }, { ALL_TABLES }] = await Promise.all([
+        import('@/pages/Exports/engine'),
+        import('@/pages/Exports/constants'),
+      ]);
+      const config = ALL_TABLES.find((t) => t.id === table);
+      if (!config) throw new Error('Unknown report.');
+      const result = await prepare(config, {
+        plant: filters?.plant_id || 'all',
+        train: filters?.train_id,
+        start,
+        end,
+      });
+      if (result.rows.length) setReport(result);
+      else toast.info('No matching records.');
     } catch (e) {
-      toast.error(friendlyError(e));
+      toast.error(e instanceof Error ? e.message : friendlyError(e));
     } finally {
       setBusy(false);
     }
-  };
+  }
   return (
-    <Button onClick={run} variant="outline" size={size} disabled={busy}>
-      <Download className="h-3.5 w-3.5" />
-      {label}
-    </Button>
+    <>
+      <Button onClick={run} type="button" variant="outline" className="min-h-11" size={size} disabled={busy}>
+        {busy ? 'Preparing…' : label}
+      </Button>
+      {report && (
+        <ResponsiveDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setReport(undefined);
+          }}
+          title={report.label}
+          description="Preview of up to five rows. Download includes all matching records."
+          variant="fullscreen-mobile"
+          className="md:max-w-4xl"
+        >
+          <ReportPreview reports={[report]} />
+        </ResponsiveDialog>
+      )}
+    </>
   );
 }

@@ -154,3 +154,21 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.shift-home,.activity-home,.activity-entry) * { transition: none; animation: none; }
 }
+
+/* Keep navigation and input focus legible in the light, dark and sunlight palettes. */
+.plant-workspace :is(a, button, input, select, summary, textarea):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.plant-workspace main :is(a, button, input, select, textarea, summary) {
+  scroll-margin-block: 8rem;
+}
+.plant-workspace main :is(table, input[type=number]) { font-variant-numeric: tabular-nums; }
+.plant-workspace [data-sidebar=group-label] { letter-spacing: .035em; }
+@media (max-width: 767px) {
+  .plant-workspace main :is(input:not([type=checkbox],[type=radio],[type=range]), textarea, select) {
+    font-size: 1rem;
+    min-height: 44px;
+  }
+  .workspace-bar button { min-height: 44px; }
+}

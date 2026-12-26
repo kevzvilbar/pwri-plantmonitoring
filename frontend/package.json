@@ -60,6 +60,7 @@
     "d3-shape": "^3.2.0",
     "date-fns": "^3.6.0",
     "embla-carousel-react": "^8.6.0",
+    "fflate": "0.8.2",
     "idb-keyval": "^6.3.0",
     "input-otp": "^1.4.2",
     "lucide-react": "^1.27.0",

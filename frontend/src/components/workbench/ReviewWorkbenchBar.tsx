@@ -1,13 +1,4 @@
-import type { ComponentType } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Award,
-  ClipboardCheck,
-  Download,
-  FlaskConical,
-  Upload,
-} from 'lucide-react';
-import { PesoSignIcon } from '@/components/icons/water-icons';
 import { useCan } from '@/hooks/usePermission';
 import type { ModuleKey } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
@@ -23,16 +14,15 @@ interface WorkbenchItem {
   label: string;
   route: '/data-corrections' | '/data-analysis' | '/manager-scorecard' | '/costs' | '/exports' | '/import';
   module: ModuleKey;
-  icon: ComponentType<{ className?: string }>;
 }
 
 const REVIEW_ITEMS: ReadonlyArray<WorkbenchItem> = [
-  { id: 'corrections', label: 'Triage & Corrections', route: '/data-corrections', module: 'data_corrections', icon: ClipboardCheck },
-  { id: 'analysis', label: 'Analysis', route: '/data-analysis', module: 'data_analysis_review', icon: FlaskConical },
-  { id: 'scorecard', label: 'Scorecard', route: '/manager-scorecard', module: 'manager_scorecard', icon: Award },
-  { id: 'costs', label: 'Costs', route: '/costs', module: 'costs', icon: PesoSignIcon },
-  { id: 'exports', label: 'Exports', route: '/exports', module: 'data_exports', icon: Download },
-  { id: 'import', label: 'Import', route: '/import', module: 'smart_import', icon: Upload },
+  { id: 'corrections', label: 'Review corrections', route: '/data-corrections', module: 'data_corrections' },
+  { id: 'analysis', label: 'Analysis', route: '/data-analysis', module: 'data_analysis_review' },
+  { id: 'scorecard', label: 'Scorecard', route: '/manager-scorecard', module: 'manager_scorecard' },
+  { id: 'costs', label: 'Costs', route: '/costs', module: 'costs' },
+  { id: 'exports', label: 'Reports', route: '/exports', module: 'data_exports' },
+  { id: 'import', label: 'Import', route: '/import', module: 'smart_import' },
 ];
 
 /**
@@ -53,7 +43,6 @@ export function ReviewWorkbenchBar({ activeSection }: ReviewWorkbenchBarProps) {
       className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-border bg-card p-1"
     >
       {visibleItems.map((item) => {
-        const Icon = item.icon;
         const isActive = activeSection === item.id;
         return (
           <Link
@@ -62,13 +51,12 @@ export function ReviewWorkbenchBar({ activeSection }: ReviewWorkbenchBarProps) {
             aria-current={isActive ? 'page' : undefined}
             data-testid={`review-wb-${item.id}`}
             className={cn(
-              'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs sm:text-sm whitespace-nowrap transition-colors',
+              'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs sm:text-sm whitespace-nowrap transition-colors',
               isActive
                 ? 'bg-primary text-primary-foreground font-semibold'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{item.label}</span>
           </Link>
         );

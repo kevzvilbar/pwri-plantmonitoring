@@ -46,7 +46,7 @@ describe('AppSidebar', () => {
   it('renders the shared groups in order, with no "Other" and no Profile', () => {
     mockRoles = ['Manager'];
     renderSidebar();
-    const labels = ['Pulse', 'Logbook', 'Review & Reports', 'Assets & Setup'];
+    const labels = ['Monitoring', 'Operations', 'Analysis & compliance', 'Assets & setup'];
     const positions = labels.map((l) => screen.getByText(l));
     // DOM order == expected order
     positions.slice(1).forEach((el, i) => {
@@ -60,8 +60,8 @@ describe('AppSidebar', () => {
   it('shows an Operator only what the matrix allows', () => {
     renderSidebar();
     const names = screen.getAllByRole('link').map((l) => l.textContent?.trim()).filter(Boolean);
-    expect(names).toEqual(expect.arrayContaining(['Dashboard', 'Alerts', 'My Shift', 'Activities', 'History', 'Plants', 'Employees']));
-    for (const hidden of ['Data Corrections', 'Costs & Tariffs', 'Admin Console', 'Data Exports']) {
+    expect(names).toEqual(expect.arrayContaining(['Overview', 'Alerts', 'My Shift', 'Log activity', 'History', 'Plants', 'Employees']));
+    for (const hidden of ['Review corrections', 'Costs & Tariffs', 'Admin Console', 'Reports']) {
       expect(names).not.toContain(hidden);
     }
   });
@@ -73,7 +73,7 @@ describe('AppSidebar', () => {
       overrides: [{ module_key: 'data_exports', action: 'view', allowed: false }],
     };
     renderSidebar();
-    expect(screen.queryByRole('link', { name: 'Data Exports' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Reports' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Smart Import' })).toBeInTheDocument();
   });
 
@@ -83,7 +83,7 @@ describe('AppSidebar', () => {
     // so assert on the accent bar that AppSidebar only adds when its own isActive is true.
     const ACTIVE_BAR = 'shadow-[inset_2.5px_0_0_0_hsl(var(--sidebar-primary))]';
     expect(screen.getByRole('link', { name: 'Plants' }).className).toContain(ACTIVE_BAR);
-    expect(screen.getByRole('link', { name: 'Dashboard' }).className).not.toContain(ACTIVE_BAR);
+    expect(screen.getByRole('link', { name: 'Overview' }).className).not.toContain(ACTIVE_BAR);
   });
 
   it('shows the alerts count, and only for unacknowledged critical/warning alerts', () => {

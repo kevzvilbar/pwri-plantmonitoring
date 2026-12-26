@@ -194,3 +194,39 @@ export function isNavItemActive(item: NavItem, pathname: string): boolean {
   if (item.end) return pathname === base;
   return pathname === base || (base !== '/' && pathname.startsWith(`${base}/`));
 }
+
+// Active workspace destinations come from the same permission-filtered registry
+// on desktop, mobile and in search. Legacy menus retain their original ordering.
+export function workspaceNav(can: Can): NavGroup[] {
+  const work = buildNavConfig(can, 'work');
+  const review = buildNavConfig(can, 'review');
+  const operator = isWorkMode(can);
+  const primary = operator ? ['my-shift','activities','history','alerts'] : ['dashboard','data-corrections','history','alerts'];
+  const labels: Record<string,string> = {dashboard:'Overview', activities:'Log activity', exports:'Reports', 'data-corrections':'Review corrections'};
+  const short: Record<string,string> = {'my-shift':'Shift', activities:'Log','data-corrections':'Review'};
+  const assemble = (label:string,items:readonly NavItem[])=>({
+    label,
+    items:items.map(item=>({
+      ...item,
+      label:labels[item.id]??item.label,
+      mobileLabel:short[item.id]??labels[item.id]??item.label,
+      priority:primary.includes(item.id)?primary.indexOf(item.id)+1:undefined,
+      badge:item.id==='data-corrections'?'review' as const:item.badge,
+    })),
+  });
+  if(operator) return work.map(g=>assemble(g.label,g.items));
+  const order: [string,string[]][]=[
+    ['Monitoring',['dashboard','data-corrections','history','alerts','exports']],
+    ['Operations',['activities','ro-trains','operations','incidents','pm-schedule','my-corrections']],
+    ['Analysis & compliance',['costs','compliance','data-analysis','manager-scorecard','import']],
+  ];
+  const pool=new Map([...work,...review].flatMap(g=>g.items).map(item=>[item.id,item]));
+  const groups=order.map(([label,ids])=>assemble(label,ids.flatMap(id=>{
+    const item=pool.get(id);
+    pool.delete(id);
+    return item?[item]:[];
+  })));
+  pool.delete('my-shift');
+  groups.push(assemble('Assets & setup',[...pool.values()]));
+  return groups.filter(g=>g.items.length);
+}
