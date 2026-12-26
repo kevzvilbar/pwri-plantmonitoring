@@ -172,3 +172,16 @@
   }
   .workspace-bar button { min-height: 44px; }
 }
+
+/* Shift: the next task is the one dark surface on the page. */
+.shift-next { background: hsl(var(--sidebar-background)); color: hsl(var(--sidebar-foreground)); padding-block: 1.75rem; }
+.shift-next p { color: hsl(var(--sidebar-foreground) / 0.72); }
+.shift-next h2 { font-size: 1.75rem; letter-spacing: -0.02em; }
+.shift-next a { background: hsl(var(--sidebar-foreground)); color: hsl(var(--sidebar-background)); }
+.shift-next a:hover { background: hsl(var(--sidebar-foreground) / 0.88); }
+/* One notch per asset, so progress can be counted at a glance. */
+.shift-meter { display: block; height: 8px; margin-top: .625rem; background: hsl(var(--muted));
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--steps) - 3px), transparent 0 calc(100% / var(--steps)));
+  mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--steps) - 3px), transparent 0 calc(100% / var(--steps))); }
+aside .shift-row { flex-direction: column; align-items: flex-start; justify-content: center; }
+aside .shift-row > :last-child { text-align: left; }

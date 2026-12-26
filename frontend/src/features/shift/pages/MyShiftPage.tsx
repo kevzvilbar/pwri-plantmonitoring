@@ -139,12 +139,12 @@ export default function MyShiftPage() {
   );
 
   return (
-    <div className="shift-home mx-auto max-w-4xl space-y-5 pb-6" data-testid="my-shift-page">
+    <div className="shift-home mx-auto max-w-5xl space-y-5 pb-6" data-testid="my-shift-page">
       <header className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 className="break-words font-semibold">{plantTitle}</h1>
           <p className="text-sm tabular-nums text-muted-foreground">
-            {fmtDate(now)} · {shiftInfo.label} · {shiftInfo.timeRange} PHT
+            {fmtDate(now)}, {shiftInfo.label.toLowerCase()}, {shiftInfo.timeRange} PHT
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 border-y text-sm">
@@ -184,6 +184,8 @@ export default function MyShiftPage() {
       )}
       {canAlert && criticalAlerts > 0 && alerts}
 
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="min-w-0">
       {summary.isPaused && !summary.hasSnapshot ? (
         <Link className="inline-block py-3 font-medium text-primary" to="/activities">
           Open activities
@@ -428,6 +430,8 @@ export default function MyShiftPage() {
         </section>
       )}
 
+      </div>
+      <aside className="space-y-2">
       <section
         aria-label="Follow-up items"
         className="divide-y overflow-hidden rounded-lg border bg-card text-sm"
@@ -484,6 +488,8 @@ export default function MyShiftPage() {
           Open plant status
         </Link>
       )}
+      </aside>
+      </div>
     </div>
   );
 }
@@ -515,9 +521,9 @@ function CheckCount({
           <span className="font-semibold tabular-nums">{total ? done + ' / ' + total : '—'}</span>
         </span>
         {total > 0 && (
-          <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted">
+          <span className="shift-meter" style={{ '--steps': Math.min(total, 24) } as React.CSSProperties}>
             <span
-              className="block h-full rounded-full bg-primary"
+              className="block h-full bg-primary"
               style={{ width: (100 * done) / total + '%' }}
             />
           </span>
