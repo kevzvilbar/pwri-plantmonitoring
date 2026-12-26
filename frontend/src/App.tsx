@@ -1,3 +1,4 @@
+import { LegacyRedirect } from './components/LegacyRedirect';
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { queryClient } from "@/lib/queryClient";
@@ -8,7 +9,7 @@ import {
   shouldDehydrateQuery,
   shouldDehydrateMutation,
 } from "@/lib/queryPersister";
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/AuthProvider";
@@ -174,7 +175,7 @@ const App = () => (
                   <Route path="/employees" element={<Employees />} />
                   <Route path="/data-corrections" element={<DataCorrections />} />
                   <Route path="/manager-scorecard" element={<ManagerScorecard />} />
-                  <Route path="/scorecard" element={<Navigate to="/manager-scorecard" replace />} />
+                  <Route path="/scorecard" element={<LegacyRedirect to="/manager-scorecard" />} />
                   <Route path="/import" element={<Import />} />
                   <Route path="/exports" element={<Exports />} />
                   <Route path="/compliance" element={<Compliance />} />
@@ -184,20 +185,20 @@ const App = () => (
                   <Route path="/help" element={<Help />} />
                   <Route path="/my-corrections" element={<MyCorrections />} />
                   {/* Phase 1 UI/UX overhaul pillar aliases (non-breaking) */}
-                  <Route path="/pulse" element={<Navigate to="/" replace />} />
-                  <Route path="/logbook" element={<Navigate to="/ro-trains" replace />} />
-                  <Route path="/logbook/hourly" element={<Navigate to="/ro-trains?tab=pretreat-ro" replace />} />
-                  <Route path="/logbook/daily" element={<Navigate to="/operations" replace />} />
-                  <Route path="/logbook/activities" element={<Navigate to="/ro-trains?tab=activities" replace />} />
-                  <Route path="/logbook/shift" element={<Navigate to="/ro-trains?tab=shift" replace />} />
-                  <Route path="/review" element={<Navigate to="/data-corrections" replace />} />
-                  <Route path="/review/analysis" element={<Navigate to="/data-analysis" replace />} />
-                  <Route path="/review/scorecard" element={<Navigate to="/manager-scorecard" replace />} />
-                  <Route path="/review/costs" element={<Navigate to="/costs" replace />} />
-                  <Route path="/review/exports" element={<Navigate to="/exports" replace />} />
-                  <Route path="/assets" element={<Navigate to="/plants" replace />} />
-                  <Route path="/assets/hydraulics" element={<Navigate to="/hydraulics" replace />} />
-                  <Route path="/assets/topology" element={<Navigate to="/topology" replace />} />
+                  <Route path="/pulse" element={<LegacyRedirect to="/?view=pulse" />} />
+                  <Route path="/logbook" element={<LegacyRedirect to="/ro-trains" />} />
+                  <Route path="/logbook/hourly" element={<LegacyRedirect to="/ro-trains?tab=pretreat-ro" />} />
+                  <Route path="/logbook/daily" element={<LegacyRedirect to="/operations" />} />
+                  <Route path="/logbook/activities" element={<LegacyRedirect to="/ro-trains?tab=activities" />} />
+                  <Route path="/logbook/shift" element={<LegacyRedirect to="/ro-trains?tab=shift" />} />
+                  <Route path="/review" element={<LegacyRedirect to="/data-corrections" />} />
+                  <Route path="/review/analysis" element={<LegacyRedirect to="/data-analysis" />} />
+                  <Route path="/review/scorecard" element={<LegacyRedirect to="/manager-scorecard" />} />
+                  <Route path="/review/costs" element={<LegacyRedirect to="/costs" />} />
+                  <Route path="/review/exports" element={<LegacyRedirect to="/exports" />} />
+                  <Route path="/assets" element={<LegacyRedirect to="/plants" />} />
+                  <Route path="/assets/hydraulics" element={<LegacyRedirect to="/hydraulics" />} />
+                  <Route path="/assets/topology" element={<LegacyRedirect to="/topology" />} />
                   {/* Legacy redirect shim — Chemical Dosing moved to RO Trains */}
                   <Route path="/chemicals" element={<Chemicals />} />
                 </Route>

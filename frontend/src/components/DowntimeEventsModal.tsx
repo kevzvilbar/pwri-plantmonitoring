@@ -2,26 +2,19 @@ import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
-import { DataState } from '@/components/DataState';
 import { supabase } from '@/integrations/supabase/client';
-import { usePlants } from '@/hooks/usePlants';
+import { useVisiblePlants } from '@/hooks/useVisiblePlants';
+import { fmtIsoDate } from '@/shared/format';
 import { useAuth } from '@/hooks/useAuth';
 import { useDebounce } from '@/hooks/useDebounce';
-import { format, subDays } from 'date-fns';
 import { Timer, AlertTriangle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { TopControlsBar } from './DowntimeEventsModal/TopControlsBar';
 import { SubsystemFilterChips } from './DowntimeEventsModal/SubsystemFilterChips';
 import { AddEventForm } from './DowntimeEventsModal/AddEventForm';
 import { EventsTable } from './DowntimeEventsModal/EventsTable';
-import {
-  DowntimeEvent,
-  DowntimeResponse,
-  SUBSYSTEM_OPTIONS,
-  rollup,
-} from './DowntimeEventsModal/types';
+import { DowntimeEvent, DowntimeResponse, rollup } from './DowntimeEventsModal/types';
 
 export type { DowntimeEvent };
 
@@ -30,29 +23,33 @@ export function DowntimeEventsModal({
   onClose,
   plantId: initialPlantId,
   plantName: initialPlantName,
+  initialRange,
 }: {
   open: boolean;
   onClose: () => void;
   plantId?: string;
   plantName?: string;
+  initialRange?: { from: string; to: string };
 }) {
   const qc = useQueryClient();
   const { isAdmin, isManager } = useAuth();
-  const { data: plants = [] } = usePlants();
+  const { plants: accessible } = useVisiblePlants();
+  const plants = useMemo(() => accessible.filter(p => !initialPlantId || initialPlantId === p.id), [accessible, initialPlantId]);
 
   const [selectedPlantId, setSelectedPlantId] = useState<string>(initialPlantId || 'all');
   const effectivePlantId = initialPlantId || (selectedPlantId === 'all' ? undefined : selectedPlantId);
 
-  const [dateRange, setDateRange] = useState<{ from: string; to: string }>(() => ({
-    from: format(subDays(new Date(), 30), 'yyyy-MM-dd'),
-    to: format(new Date(), 'yyyy-MM-dd'),
+  const plantIds = plants.filter(p => !effectivePlantId || p.id === effectivePlantId).map(p => p.id);
+  const [dateRange, setDateRange] = useState<{ from: string; to: string }>(() => initialRange ?? ({
+    from: fmtIsoDate(new Date(Date.now() - 30 * 86400000)),
+    to: fmtIsoDate(new Date()),
   }));
 
   const [subFilter, setSubFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showAddDialog, setShowAddDialog] = useState(false);
 
-  const [newEventDate, setNewEventDate] = useState<string>(format(new Date(), 'yyyy-MM-dd'));
+  const [newEventDate, setNewEventDate] = useState<string>(fmtIsoDate(new Date()));
   const [newEventPlantId, setNewEventPlantId] = useState<string>(initialPlantId || '');
   const [newEventSubsystem, setNewEventSubsystem] = useState<string>('RO Trains');
   const [newEventDuration, setNewEventDuration] = useState<string>('');
@@ -68,8 +65,8 @@ export function DowntimeEventsModal({
   const activePlantLabel = initialPlantName || (effectivePlantId ? plantMap.get(effectivePlantId) : 'All Plants');
 
   const { data, isLoading, error, refetch } = useQuery<DowntimeResponse>({
-    queryKey: ['downtime-events', effectivePlantId, dateRange.from, dateRange.to],
-    enabled: open,
+    queryKey: ['downtime-events', plantIds, dateRange.from, dateRange.to],
+    enabled: open && plantIds.length > 0,
     queryFn: async () => {
       let qEvents = supabase
         .from('downtime_events' as any)
@@ -79,7 +76,7 @@ export function DowntimeEventsModal({
 
       if (dateRange.from) qEvents = qEvents.gte('event_date', dateRange.from);
       if (dateRange.to) qEvents = qEvents.lte('event_date', dateRange.to);
-      if (effectivePlantId) qEvents = qEvents.eq('plant_id', effectivePlantId);
+      qEvents = qEvents.in('plant_id', plantIds);
 
       const { data: eventRows, error: eventErr } = await qEvents;
       if (eventErr) throw new Error(eventErr.message);
@@ -111,7 +108,7 @@ export function DowntimeEventsModal({
 
       if (dateRange.from) qSummary = qSummary.gte('summary_date', dateRange.from);
       if (dateRange.to) qSummary = qSummary.lte('summary_date', dateRange.to);
-      if (effectivePlantId) qSummary = qSummary.eq('plant_id', effectivePlantId);
+      qSummary = qSummary.in('plant_id', plantIds);
 
       const { data: summaryRows } = await qSummary;
 
@@ -167,7 +164,7 @@ export function DowntimeEventsModal({
 
   const handleCreateEvent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newEventPlantId) {
+    if (!plants.some(p => p.id === newEventPlantId)) {
       toast.error('Please select a plant');
       return;
     }
@@ -217,7 +214,7 @@ export function DowntimeEventsModal({
     }
 
     try {
-      const { error: delErr } = await supabase.from('downtime_events' as any).delete().eq('id', id);
+      const { error: delErr } = await supabase.from('downtime_events' as any).delete().eq('id', id).in('plant_id', plantIds).select('id').single();
       if (delErr) throw new Error(delErr.message);
 
       toast.success('Downtime event removed');

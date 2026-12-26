@@ -27,13 +27,13 @@ interface ConfirmBulkDialogProps {
 
 const COPY = {
   acknowledge: {
-    title: 'Acknowledge all alerts?',
+    title: 'Acknowledge matching alerts?',
     verb: 'acknowledge',
     icon: CheckCircle2,
     iconClass: 'text-info',
   },
   snooze: {
-    title: 'Snooze all alerts?',
+    title: 'Snooze matching alerts?',
     verb: 'snooze',
     icon: BellOff,
     iconClass: 'text-warn',

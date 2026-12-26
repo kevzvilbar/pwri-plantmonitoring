@@ -32,7 +32,7 @@ export function OperatorStatsTab() {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Rolling 30-day error rate across locator and well readings. Operators at ≥10% are highlighted.
+          Last 30 days · Locator, well, product and RO readings. Up to 5,000 entries per source.
         </p>
         <Button
           variant="outline"

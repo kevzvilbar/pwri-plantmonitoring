@@ -1,47 +1,29 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAppStore } from '@/store/appStore';
-import { usePlants } from '@/hooks/usePlants';
-import { useDraft } from '@/hooks/useDraft';
+import { usePlantStore } from '@/store/plantStore';
+import { useVisiblePlants } from '@/hooks/useVisiblePlants';
 
-const CLOSE_INITIAL = {
-  root_cause: '',
-  corrective_action: '',
-  preventive_measures: '',
-};
+export const CLOSE_INITIAL = { root_cause: '', corrective_action: '', preventive_measures: '' };
 
-export { CLOSE_INITIAL };
+export function useIncidentScope() {
+  const selectedPlantId = usePlantStore(s => s.selectedPlantId);
+  const { plants, isLoading } = useVisiblePlants();
+  const visible = plants.filter(p => !selectedPlantId || p.id === selectedPlantId);
+  return { selectedPlantId, plants: visible, plantIds: visible.map(p => p.id), isLoading };
+}
 
 export function useIncidentsData() {
-  const { selectedPlantId } = useAppStore();
-  const { data: plants } = usePlants();
-  const activePlant = plants?.find((p) => p.id === selectedPlantId) ?? plants?.[0];
-
-  const { data: openIncidents = [] } = useQuery({
-    queryKey: ['incidents-open-count', selectedPlantId],
+  const scope = useIncidentScope();
+  const { plantIds } = scope;
+  const { data: openIncidents = [], isError, refetch } = useQuery({
+    queryKey: ['incidents-open-count', plantIds],
+    enabled: plantIds.length > 0,
     queryFn: async () => {
-      let q = supabase.from('incidents').select('id,severity,status').in('status', ['Open', 'InProgress']);
-      if (selectedPlantId) q = q.eq('plant_id', selectedPlantId);
-      const { data } = await q;
+      const { data, error } = await supabase.from('incidents').select('id,severity,status')
+        .in('status', ['Open', 'InProgress']).in('plant_id', plantIds);
+      if (error) throw error;
       return data ?? [];
     },
   });
-
-  const { data: resolved30dCount = 0 } = useQuery({
-    queryKey: ['incidents-resolved-30d', selectedPlantId],
-    queryFn: async () => {
-      const since = new Date(Date.now() - 30 * 86400000).toISOString();
-      let q = supabase.from('incidents')
-        .select('id', { count: 'exact', head: true })
-        .in('status', ['Resolved', 'Closed'])
-        .gte('created_at', since);
-      if (selectedPlantId) q = q.eq('plant_id', selectedPlantId);
-      const { count } = await q;
-      return count ?? 0;
-    },
-  });
-
-  const criticalHighCount = openIncidents.filter((i) => i.severity === 'Critical' || i.severity === 'High').length;
-
-  return { selectedPlantId, activePlant, openIncidents, resolved30dCount, criticalHighCount, CLOSE_INITIAL };
+  return { ...scope, openIncidents, isError, refetch };
 }

@@ -1,3 +1,4 @@
+import { ModuleTabs } from '@/components/ModuleTabs';
 /**
  * Compliance.tsx — Compliance & Regulatory Radar page orchestrator.
  *
@@ -249,7 +250,7 @@ export default function CompliancePage() {
   };
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <PageHeader
@@ -314,34 +315,12 @@ export default function CompliancePage() {
 
       {/* Tabs */}
       <Tabs value={complianceTab} onValueChange={setComplianceTab}>
-        <TabsList className="grid grid-cols-2 sm:grid-cols-4 gap-1 h-auto sm:h-10 w-full">
-          <TabsTrigger value="status" className="gap-1.5 text-xs">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Facility Radar &amp; Drill-down
-          </TabsTrigger>
-          <TabsTrigger value="fleet" className="gap-1.5 text-xs">
-            <Layers className="h-3.5 w-3.5" />
-            Fleet Comparative Matrix
-            {totalCriticalViolations > 0 && (
-              <Badge className="ml-1 h-4 min-w-4 px-1 text-2xs bg-destructive text-destructive-foreground">
-                {totalCriticalViolations}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="thresholds" className="gap-1.5 text-xs">
-            <Settings2 className="h-3.5 w-3.5" />
-            Threshold Limits
-          </TabsTrigger>
-          <TabsTrigger value="whatif" className="gap-1.5 text-xs">
-            <Zap className="h-3.5 w-3.5" />
-            What-If Simulator
-            {whatIfViolations !== null && (
-              <Badge className="ml-1 text-2xs h-4 px-1 bg-warn">
-                {whatIfViolations.length}
-              </Badge>
-            )}
-          </TabsTrigger>
-        </TabsList>
+        <ModuleTabs label="Compliance" items={[
+          { value: 'status', label: 'Plant status' },
+          { value: 'fleet', label: 'All plants', count: totalCriticalViolations },
+          { value: 'thresholds', label: 'Thresholds' },
+          { value: 'whatif', label: 'What if', count: whatIfViolations?.length },
+        ]} />
 
         <TabsContent value="status" className="mt-4 space-y-4">
           <StatusTab

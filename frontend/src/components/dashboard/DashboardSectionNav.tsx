@@ -174,12 +174,13 @@ export function DashboardSectionNav({
         )}
 
         {viewMode && onViewModeChange && (
-          <div className="hidden md:flex items-center shrink-0 pl-2 border-l border-border" data-testid="dashboard-view-mode">
+          <details className="relative hidden md:block" data-testid="dashboard-view-mode">
+            <summary className="cursor-pointer py-3 px-2 text-sm text-muted-foreground">Chart layout</summary>
             <ToggleGroup
               type="single"
               value={viewMode}
               onValueChange={(v) => v && onViewModeChange(v as DashboardViewMode)}
-              className="h-11 bg-muted border border-border rounded-md p-0.5 gap-0.5"
+              className="absolute right-0 z-30 h-12 bg-card border rounded-md px-1 shadow-md"
               data-testid="floating-dashboard-view-mode"
             >
               <ToggleGroupItem
@@ -207,7 +208,7 @@ export function DashboardSectionNav({
                 <span className="hidden md:inline font-medium">Dialog</span>
               </ToggleGroupItem>
             </ToggleGroup>
-          </div>
+          </details>
         )}
       </div>
 

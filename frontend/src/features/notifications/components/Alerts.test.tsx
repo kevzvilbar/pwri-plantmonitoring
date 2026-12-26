@@ -46,7 +46,6 @@ describe('Alerts & Notification System UI', () => {
     it('renders search input, filter pills, and triggers actions', () => {
       const setActiveView = vi.fn();
       const setTierFilter = vi.fn();
-      const setPlantFilter = vi.fn();
       const setSearchQuery = vi.fn();
       const onSnoozeAll = vi.fn();
       const onAcknowledgeAll = vi.fn();
@@ -61,17 +60,15 @@ describe('Alerts & Notification System UI', () => {
           setTierFilter={setTierFilter}
           statusFilter="all"
           setStatusFilter={vi.fn()}
-          plantFilter="all"
-          setPlantFilter={setPlantFilter}
           searchQuery=""
           setSearchQuery={setSearchQuery}
           plantAlertsLength={5}
+          targetCount={4}
           criticalCount={2}
           warningCount={3}
           infoCount={0}
           unreadLogsCount={0}
           notifsLength={10}
-          visiblePlants={[{ id: 'plant-1', name: 'Guizo Plant' }]}
           snoozableCount={3}
           onSnoozeAll={onSnoozeAll}
           onAcknowledgeAll={onAcknowledgeAll}
@@ -80,26 +77,26 @@ describe('Alerts & Notification System UI', () => {
         />
       );
 
-      expect(screen.getByText(/Active Alarms/i)).toBeInTheDocument();
-      expect(screen.getByText(/System Log/i)).toBeInTheDocument();
-      expect(screen.getByText(/Snooze all/i)).toBeInTheDocument();
-      expect(screen.getByText(/Acknowledge all/i)).toBeInTheDocument();
-      expect(screen.getByText(/Resolve all/i)).toBeInTheDocument();
+      expect(screen.getByText(/Plant alerts/i)).toBeInTheDocument();
+      expect(screen.getByText(/Activity log/i)).toBeInTheDocument();
+      expect(screen.getByText(/Snooze 1 hour/i)).toBeInTheDocument();
+      expect(screen.getByText(/Acknowledge \(4/i)).toBeInTheDocument();
+      expect(screen.getByText(/Resolve \(4/i)).toBeInTheDocument();
 
-      // Click snooze all
-      fireEvent.click(screen.getByText(/Snooze all/i));
+      fireEvent.click(screen.getByText(/Manage 4 matching active alerts/i));
+      fireEvent.click(screen.getByText(/Snooze 1 hour/i));
       expect(onSnoozeAll).toHaveBeenCalled();
 
       // Click acknowledge all
-      fireEvent.click(screen.getByText(/Acknowledge all/i));
+      fireEvent.click(screen.getByText(/Acknowledge \(4/i));
       expect(onAcknowledgeAll).toHaveBeenCalled();
 
       // Click resolve all
-      fireEvent.click(screen.getByText(/Resolve all/i));
+      fireEvent.click(screen.getByText(/Resolve \(4/i));
       expect(onResolveAll).toHaveBeenCalled();
 
       // Typing in search
-      const searchInput = screen.getByPlaceholderText(/Search by title/i);
+      const searchInput = screen.getByPlaceholderText(/Search plant/i);
       fireEvent.change(searchInput, { target: { value: 'Pump' } });
       expect(setSearchQuery).toHaveBeenCalledWith('Pump');
     });
@@ -161,7 +158,7 @@ describe('Alerts & Notification System UI', () => {
         />
       );
 
-      expect(screen.getByText('No active alarms matching criteria')).toBeInTheDocument();
+      expect(screen.getByText('No alerts match these filters')).toBeInTheDocument();
     });
   });
 });

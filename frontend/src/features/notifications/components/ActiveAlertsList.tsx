@@ -1,5 +1,4 @@
 import { Card } from '@/components/ui/card';
-import { CheckCircle2 } from 'lucide-react';
 import { Signal } from '@/components/ui/Signal';
 import { getAlertIcon, sevTier } from '../lib/constants';
 import { alertStatusLine } from '../lib/alertStatusLine';
@@ -61,16 +60,9 @@ export function ActiveAlertsList({
   }
 
   return (
-    <Card className="py-14 text-center space-y-3 rounded-2xl border-dashed">
-      <div className="h-12 w-12 rounded-full bg-accent/10 text-accent flex items-center justify-center mx-auto">
-        <CheckCircle2 className="h-6 w-6" />
-      </div>
-      <div className="space-y-1">
-        <h4 className="text-sm font-bold text-foreground">No active alarms matching criteria</h4>
-        <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-          All supervised sensors and equipment in this filter set are within operating thresholds.
-        </p>
-      </div>
+    <Card className="rounded-lg px-4 py-10 text-center" role="status">
+      <h4 className="text-sm font-medium">No alerts match these filters</h4>
+      <p className="mt-1 text-sm text-muted-foreground">Try another status, severity or search term.</p>
     </Card>
   );
 }

@@ -1,3 +1,5 @@
+import { usePlantStore } from '@/store/plantStore';
+import { useAuth } from '@/hooks/useAuth';
 /**
  * data/hooks/useCorrections.ts — React Query wrappers for correction data
  * (roadmap Phase 3). These are the component-facing entry points: they wrap
@@ -36,19 +38,29 @@ import {
   type CorrectionRequestUpdate,
 } from '@/data/mutations/corrections';
 
+function useReviewSelection() {
+  const plantId = usePlantStore(s => s.selectedPlantId);
+  const { user } = useAuth();
+  return { plantId, reviewer: user?.id };
+}
+
 /** Pending review readings with count */
 export function usePending() {
+  const { plantId, reviewer } = useReviewSelection();
   return useQuery({
-    queryKey: queryKeys.corrections.pending(),
-    queryFn: () => fetchPending(1000),
+    queryKey: [...queryKeys.corrections.pending(), reviewer, plantId],
+    enabled: Boolean(reviewer),
+    queryFn: () => fetchPending(1000, plantId),
     staleTime: 60_000,
   });
 }
 
 export function usePendingCount() {
+  const { plantId, reviewer } = useReviewSelection();
   return useQuery({
-    queryKey: queryKeys.corrections.pendingCount(),
-    queryFn: fetchPendingCount,
+    queryKey: [...queryKeys.corrections.pendingCount(), reviewer, plantId],
+    enabled: Boolean(reviewer),
+    queryFn: () => fetchPendingCount(plantId),
     staleTime: 60_000,
     refetchInterval: false,
   });
@@ -56,18 +68,22 @@ export function usePendingCount() {
 
 /** Correction requests counts */
 export function useCorrectionRequestsCount() {
+  const { plantId, reviewer } = useReviewSelection();
   return useQuery({
-    queryKey: queryKeys.corrections.requestsCount(),
-    queryFn: fetchCorrectionRequestsCount,
+    queryKey: [...queryKeys.corrections.requestsCount(), reviewer, plantId],
+    enabled: Boolean(reviewer),
+    queryFn: () => fetchCorrectionRequestsCount(plantId),
     staleTime: 60_000,
     refetchInterval: false,
   });
 }
 
 export function useInboxCount() {
+  const { plantId, reviewer } = useReviewSelection();
   return useQuery({
-    queryKey: queryKeys.corrections.inboxCount(),
-    queryFn: fetchInboxCount,
+    queryKey: [...queryKeys.corrections.inboxCount(), reviewer, plantId],
+    enabled: Boolean(reviewer),
+    queryFn: () => fetchInboxCount(plantId),
     staleTime: 60_000,
     refetchInterval: false,
   });
@@ -75,36 +91,44 @@ export function useInboxCount() {
 
 /** Correction inbox */
 export function useCorrectionInbox() {
+  const { plantId, reviewer } = useReviewSelection();
   return useQuery({
-    queryKey: queryKeys.corrections.inbox(),
-    queryFn: () => fetchCorrectionInbox(),
+    queryKey: [...queryKeys.corrections.inbox(), reviewer, plantId],
+    enabled: Boolean(reviewer),
+    queryFn: () => fetchCorrectionInbox(undefined, plantId),
     staleTime: 60_000,
   });
 }
 
 /** Correction requests */
 export function useCorrectionRequests(status?: 'pending' | 'approved' | 'rejected') {
+  const { plantId, reviewer } = useReviewSelection();
   return useQuery({
-    queryKey: queryKeys.corrections.requests(status),
-    queryFn: () => fetchCorrectionRequests(status),
+    queryKey: [...queryKeys.corrections.requests(status), reviewer, plantId],
+    enabled: Boolean(reviewer),
+    queryFn: () => fetchCorrectionRequests(status, plantId),
     staleTime: 60_000,
   });
 }
 
 /** Edit history */
 export function useEditHistory(limit = 200) {
+  const { plantId, reviewer } = useReviewSelection();
   return useQuery({
-    queryKey: queryKeys.corrections.editHistory(limit),
-    queryFn: () => fetchEditHistory(limit),
+    queryKey: [...queryKeys.corrections.editHistory(limit), reviewer, plantId],
+    enabled: Boolean(reviewer),
+    queryFn: () => fetchEditHistory(limit, plantId),
     staleTime: 60_000,
   });
 }
 
 /** Operator stats */
 export function useOperatorStats() {
+  const { plantId, reviewer } = useReviewSelection();
   return useQuery({
-    queryKey: queryKeys.corrections.operatorStats(),
-    queryFn: fetchOperatorStats,
+    queryKey: [...queryKeys.corrections.operatorStats(), reviewer, plantId],
+    enabled: Boolean(reviewer),
+    queryFn: () => fetchOperatorStats(plantId),
     staleTime: 60_000,
   });
 }

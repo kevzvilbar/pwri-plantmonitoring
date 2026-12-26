@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataState } from '@/components/DataState';
 import { CheckCircle2, XCircle, AlertCircle, RefreshCw, Loader2, Search } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -21,13 +20,13 @@ import { PENDING_FETCH_LIMIT_PER_TABLE } from '../api';
 
 export function PendingReviewTab() {
   const {
-    rows, isLoading, error, refetch, truncated,
+    requestSaving, rows, isLoading, error, refetch, truncated,
     selected, setSelected, expanded, setExpanded,
     editRow, setEditRow, rolloverRow, setRolloverRow,
     busy, bulkBusy,
-    searchQ, setSearchQ, plantFilter, setPlantFilter,
+    searchQ, setSearchQ,
     notes, setNotes, customReasons, setCustomReasons, reqNotes, setReqNotes,
-    plants, filtered, allSelected,
+    filtered, allSelected,
     toggleAll, toggleOne, invalidate, corrReqs,
     handleSaveReason, approveRequest, rejectRequest, unlockReading, resolveOne, bulkResolve, recent,
   } = usePendingReviewActions();
@@ -59,15 +58,9 @@ export function PendingReviewTab() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[140px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input placeholder="Search locator or operator…" className="pl-8 h-8 text-xs" value={searchQ} onChange={e => setSearchQ(e.target.value)} />
+          <Input placeholder="Search equipment, operator or reason" className="pl-8 h-11 text-sm" value={searchQ} onChange={e => setSearchQ(e.target.value)} />
         </div>
-        <Select value={plantFilter} onValueChange={setPlantFilter}>
-          <SelectTrigger className="h-8 text-xs w-[140px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All plants</SelectItem>
-            {plants.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-          </SelectContent>
-        </Select>
+
         <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => invalidate()} title="Refresh pending reviews"><RefreshCw className="h-3 w-3" /></Button>
       </div>
 
@@ -97,19 +90,20 @@ export function PendingReviewTab() {
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
               <p className="text-xs font-bold text-foreground uppercase tracking-wide">
-                Operator Correction Requests
+                Correction requests
               </p>
-              <Badge className="h-5 px-2 text-3xs font-bold bg-amber-500 text-white animate-pulse">
-                {corrReqs.length} Awaiting Approval
+              <Badge className="h-5 px-2 text-3xs font-bold bg-muted text-foreground">
+                {corrReqs.length} pending
               </Badge>
             </div>
-            <span className="text-3xs text-muted-foreground">Action required by Manager or Admin</span>
+            <span className="text-3xs text-muted-foreground"></span>
           </div>
 
           <div className="grid gap-3">
             {corrReqs.map(req => (
               <CorrectionRequestCard
                 key={req.id}
+                saving={requestSaving}
                 req={req}
                 reqNotes={reqNotes}
                 onReqNotesChange={setReqNotes}
@@ -133,18 +127,18 @@ export function PendingReviewTab() {
       {filtered.length === 0 ? (
         <Card className="p-8 text-center text-sm text-muted-foreground">
           <CheckCircle2 className="h-6 w-6 mx-auto mb-2 text-accent" />
-          {rows.length === 0 ? 'No readings pending review — all clear.' : 'No results match the current filters.'}
+          {rows.length === 0 ? 'No flagged readings.' : 'No results match the current filters.'}
         </Card>
       ) : (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between px-1 pt-2">
             <div className="flex items-center gap-2">
               <p className="text-xs font-bold text-foreground uppercase tracking-wide">
-                <span className="hidden sm:inline">Flagged Field Readings (Anomaly Quarantine)</span>
-                <span className="sm:hidden">Quarantined Readings</span>
+                <span className="hidden sm:inline">Flagged readings</span>
+                <span className="sm:hidden">Flagged readings</span>
               </p>
               <Badge variant="outline" className="h-5 px-2 text-3xs font-semibold">
-                {filtered.length} Quarantined
+                {filtered.length} pending
               </Badge>
             </div>
             <div className="flex items-center gap-2">

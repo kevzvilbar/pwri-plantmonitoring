@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertOctagon, AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck } from 'lucide-react';
+import { AlertOctagon, AlertTriangle, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAlertStore, type PlantAlert } from '@/store/alertStore';
 import { selectAttentionAlerts } from '@/hooks/useAlertBadge';
@@ -12,6 +12,7 @@ export interface ExceptionStripProps {
   plantIds: string[];
   /** Open incident count for the current plant scope. */
   openIncidentCount?: number;
+  incidentsReady?: boolean;
   /** Called with a resolved deep-link route when an operator taps an alert card. */
   onNavigateProblem?: (path: string) => void;
 }
@@ -21,6 +22,7 @@ const MAX_CARDS = 4;
 export function ExceptionStrip({
   plantIds,
   openIncidentCount = 0,
+  incidentsReady = true,
   onNavigateProblem,
 }: ExceptionStripProps) {
   const { data: plants } = usePlants();
@@ -55,6 +57,7 @@ export function ExceptionStrip({
   if (!plantIds.length || !alertsReady) return null;
 
   if (scopedAlerts.length === 0 && openIncidentCount === 0) {
+    if (!incidentsReady) return null;
     return (
       <div
         role="status"
@@ -62,8 +65,7 @@ export function ExceptionStrip({
         className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <CheckCircle2 className="h-4 w-4 text-ok-text shrink-0" aria-hidden="true" />
-          <span className="font-semibold text-foreground">All assigned systems nominal</span>
+          <span className="font-semibold text-foreground">No critical alerts, warnings or open incidents</span>
           <span className="text-muted-foreground tabular-nums">
             · {plantIds.length} {plantIds.length === 1 ? 'plant' : 'plants'} monitored
           </span>
@@ -73,7 +75,6 @@ export function ExceptionStrip({
           className="inline-flex min-h-8 items-center gap-1 font-medium text-primary hover:underline shrink-0"
         >
           <span>Alert log</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </div>
     );
@@ -122,7 +123,6 @@ export function ExceptionStrip({
               to="/incidents"
               className="inline-flex min-h-8 items-center gap-1 text-foreground hover:text-primary hover:underline tabular-nums"
             >
-              <ClipboardCheck className="h-3.5 w-3.5 text-warn-text shrink-0" aria-hidden="true" />
               <span>
                 {openIncidentCount} open {openIncidentCount === 1 ? 'incident' : 'incidents'}
               </span>
@@ -135,7 +135,6 @@ export function ExceptionStrip({
             <span>
               {remaining > 0 ? `View all ${scopedAlerts.length}` : 'Open alerts'}
             </span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -190,7 +189,7 @@ export function ExceptionStrip({
                   <span className="truncate font-medium">
                     {plantLabel ?? alert.source}
                   </span>
-                  <span className="shrink-0 font-medium text-primary">Fix →</span>
+                  <span className="shrink-0 font-medium text-primary">View details</span>
                 </div>
               </button>
             );

@@ -1,11 +1,4 @@
 import { Link } from 'react-router-dom';
-import {
-  Building2,
-  GitBranch,
-  ShieldAlert,
-  Users,
-  Waves,
-} from 'lucide-react';
 import { useCan } from '@/hooks/usePermission';
 import type { ModuleKey } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
@@ -21,15 +14,14 @@ interface AssetsItem {
   id: AssetsSection;
   label: string;
   modules: readonly ModuleKey[];
-  icon: typeof Building2;
 }
 
 const ASSETS_ITEMS: ReadonlyArray<AssetsItem> = [
-  { id: 'plants', label: 'Facilities', modules: ['plants'], icon: Building2 },
-  { id: 'hydraulics', label: 'Hydraulics', modules: ['hydraulics'], icon: Waves },
-  { id: 'topology', label: 'Topology', modules: ['network_topology'], icon: GitBranch },
-  { id: 'employees', label: 'Employees', modules: ['employees'], icon: Users },
-  { id: 'admin', label: 'Admin', modules: ['admin_users', 'admin_plants', 'admin_audit'], icon: ShieldAlert },
+  { id: 'plants', label: 'Facilities', modules: ['plants'] },
+  { id: 'hydraulics', label: 'Hydraulics', modules: ['hydraulics'] },
+  { id: 'topology', label: 'Topology', modules: ['network_topology'] },
+  { id: 'employees', label: 'Employees', modules: ['employees'] },
+  { id: 'admin', label: 'Admin', modules: ['admin_users', 'admin_plants', 'admin_audit'] },
 ];
 
 function buildAssetsHref(id: AssetsSection, plantId?: string | null): string {
@@ -67,7 +59,6 @@ export function AssetsWorkbenchBar({ activeSection, plantId }: AssetsWorkbenchBa
       className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-border bg-card p-1"
     >
       {visibleItems.map((item) => {
-        const Icon = item.icon;
         const isActive = activeSection === item.id;
         return (
           <Link
@@ -76,13 +67,12 @@ export function AssetsWorkbenchBar({ activeSection, plantId }: AssetsWorkbenchBa
             aria-current={isActive ? 'page' : undefined}
             data-testid={`assets-wb-${item.id}`}
             className={cn(
-              'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs sm:text-sm whitespace-nowrap transition-colors',
+              'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs sm:text-sm whitespace-nowrap transition-colors',
               isActive
                 ? 'bg-primary text-primary-foreground font-semibold'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{item.label}</span>
           </Link>
         );

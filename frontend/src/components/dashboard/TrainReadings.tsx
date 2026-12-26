@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { format, isSameHour } from 'date-fns';
+import { fmtDateTime } from '@/shared/format';
 import { useNow } from '@/hooks/useNow';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
 import { cn } from '@/lib/utils';
@@ -67,7 +67,7 @@ export function TrainReadings({ stats }: { stats: Stats }) {
       const last = rows[0];
       const offline = Boolean(last && isOfflineRORecord(last));
       const stopped = train.status === 'Offline' || train.status === 'Maintenance';
-      const current = Boolean(last && !offline && isSameHour(new Date(last.reading_datetime), now));
+      const current = Boolean(last && !offline && Math.floor(Date.parse(last.reading_datetime) / 3600000) === Math.floor(+now / 3600000));
       const isDue = !stats.readingsLoading && !stats.readingsError && !current && !stopped;
       return [{ id, train, rows, last, current, offline, stopped, isDue }];
     })
@@ -158,7 +158,7 @@ export function TrainReadings({ stats }: { stats: Stats }) {
                     <div className="flex flex-col items-end gap-0.5">
                       {last && (
                         <time className="tabular-nums text-foreground" dateTime={last.reading_datetime}>
-                          {format(new Date(last.reading_datetime), 'd MMM, HH:mm')}
+                          {fmtDateTime(last.reading_datetime)}
                         </time>
                       )}
                       <span

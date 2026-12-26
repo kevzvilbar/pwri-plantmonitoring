@@ -67,7 +67,7 @@ describe('ExceptionStrip', () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId('exception-strip-nominal')).toBeInTheDocument();
-    expect(screen.getByText('All assigned systems nominal')).toBeInTheDocument();
+    expect(screen.getByText('No critical alerts, warnings or open incidents')).toBeInTheDocument();
     expect(screen.getByText(/2 plants monitored/)).toBeInTheDocument();
   });
 

@@ -89,7 +89,8 @@ describe('Dashboard plant scope (P5-1 / D5)', () => {
     usePlantStore.setState({ selectedPlantId: 'p2' });
     render(<Dashboard />);
     expect(lastIds(production)).toEqual([]);
-    expect(lastIds(hero)).toEqual([]);
+    expect(hero).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('No accessible plant');
   });
 
   it('an unassigned user gets the explanation and neither widget', () => {

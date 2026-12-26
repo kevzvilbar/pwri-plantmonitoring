@@ -1,3 +1,4 @@
+import { usePlantStore } from '@/store/plantStore';
 /**
  * DataCorrections.tsx
  * ═══════════════════
@@ -21,7 +22,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ReviewWorkbenchBar } from '@/components/workbench/ReviewWorkbenchBar';
-import { ClipboardCheck, Inbox, History, Users, ShieldAlert } from 'lucide-react';
 import { 
   usePendingCount, 
   useCorrectionRequestsCount, 
@@ -38,6 +38,7 @@ export default function DataCorrectionsPage() {
   const { isAdmin, isManager, isDataAnalyst } = useAuth();
   // The Dashboard links to ?tab=history.
   const [tab, setTab] = useUrlTab('tab', CORRECTION_TABS, 'pending');
+  const plantId = usePlantStore(s => s.selectedPlantId);
   const { data: pendingCount = 0 } = usePendingCount();
   const { data: corrReqsCount = 0 } = useCorrectionRequestsCount();
   const { data: inboxCount = 0 } = useInboxCount();
@@ -46,7 +47,6 @@ export default function DataCorrectionsPage() {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <Card className="p-8 text-center space-y-2 max-w-sm">
-          <ShieldAlert className="h-8 w-8 mx-auto text-danger" />
           <h2 className="font-semibold">Access restricted</h2>
           <p className="text-sm text-muted-foreground">Data Corrections requires Admin, Manager, or Data Analyst access.</p>
         </Card>
@@ -55,18 +55,17 @@ export default function DataCorrectionsPage() {
   }
 
   return (
-    <div className="space-y-3 sm:space-y-4 animate-fade-in">
+    <div className="space-y-3 sm:space-y-4">
       <PageHeader
-        title="Data Corrections"
-        subtitle={<span className="hidden sm:inline">Review flagged readings, approve operator requested corrections, retract errors, and track data quality in one place.</span>}
+        title="Corrections"
+        subtitle={tab === 'pending' ? 'Compare original readings with requested changes.' : undefined}
       />
 
       <ReviewWorkbenchBar activeSection="corrections" />
 
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs key={plantId ?? "all"} value={tab} onValueChange={setTab}>
         <TabsList className="grid grid-cols-2 sm:grid-cols-4 gap-1 h-auto w-full">
-          <TabsTrigger value="pending" className="min-h-10 gap-1.5 text-xs">
-            <ClipboardCheck className="h-3.5 w-3.5" />
+          <TabsTrigger value="pending" className="min-h-11 gap-1.5 text-sm whitespace-normal">
             Pending Reviews
             {(pendingCount > 0 || corrReqsCount > 0) && (
               <Badge className="ml-1 min-h-5 min-w-5 px-1.5 text-xs tabular-nums bg-destructive text-destructive-foreground">
@@ -74,8 +73,7 @@ export default function DataCorrectionsPage() {
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="inbox" className="min-h-10 gap-1.5 text-xs">
-            <Inbox className="h-3.5 w-3.5" />
+          <TabsTrigger value="inbox" className="min-h-11 gap-1.5 text-sm whitespace-normal">
             Inbox
             {inboxCount > 0 && (
               <Badge className="ml-1 min-h-5 min-w-5 px-1.5 text-xs tabular-nums bg-warn text-warn-foreground">
@@ -83,13 +81,11 @@ export default function DataCorrectionsPage() {
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="history" className="min-h-10 gap-1.5 text-xs">
-            <History className="h-3.5 w-3.5" />
-            History &amp; Audits
+          <TabsTrigger value="history" className="min-h-11 gap-1.5 text-sm whitespace-normal">
+            Edit history
           </TabsTrigger>
-          <TabsTrigger value="operators" className="min-h-10 gap-1.5 text-xs">
-            <Users className="h-3.5 w-3.5" />
-            Operator Accuracy
+          <TabsTrigger value="operators" className="min-h-11 gap-1.5 text-sm whitespace-normal">
+            Operator accuracy
           </TabsTrigger>
         </TabsList>
 

@@ -40,7 +40,7 @@ interface GenericReadingRow {
   entity_id: string;
 }
 
-let inflightScopePromise: Promise<string[] | null> | null = null;
+const inflightScopes = new Map<string, Promise<string[] | null>>();
 let cachedScope: { uid: string; scope: string[] | null; expiresAt: number } | null = null;
 const SCOPE_CACHE_TTL_MS = 15_000;
 
@@ -51,32 +51,34 @@ const SCOPE_CACHE_TTL_MS = 15_000;
  * another plant's items. RLS enforces the same rule server-side.
  */
 export async function getReviewPlantScope(): Promise<string[] | null> {
-  if (inflightScopePromise) return inflightScopePromise;
+  // Prefer getSession() (reads local session without a network round-trip to
+  // /auth/v1/user while holding the exclusive Web Lock). Fall back to getUser()
+  // if getSession returns no user (e.g. unit test mocks).
+  let uid: string | null = null;
+  if (typeof supabase.auth.getSession === 'function') {
+    const sessionRes = await supabase.auth.getSession();
+    uid = sessionRes?.data?.session?.user?.id ?? null;
+  }
+  if (!uid && typeof supabase.auth.getUser === 'function') {
+    const userRes = await supabase.auth.getUser();
+    uid = userRes?.data?.user?.id ?? null;
+  }
+  if (!uid) return [];
 
-  inflightScopePromise = (async (): Promise<string[] | null> => {
-    // Prefer getSession() (reads local session without a network round-trip to
-    // /auth/v1/user while holding the exclusive Web Lock). Fall back to getUser()
-    // if getSession returns no user (e.g. unit test mocks).
-    let uid: string | null = null;
-    if (typeof supabase.auth.getSession === 'function') {
-      const sessionRes = await supabase.auth.getSession();
-      uid = sessionRes?.data?.session?.user?.id ?? null;
-    }
-    if (!uid && typeof supabase.auth.getUser === 'function') {
-      const userRes = await supabase.auth.getUser();
-      uid = userRes?.data?.user?.id ?? null;
-    }
-    if (!uid) return [];
+  const now = Date.now();
+  if (cachedScope && cachedScope.uid === uid && now < cachedScope.expiresAt) {
+    return cachedScope.scope;
+  }
 
-    const now = Date.now();
-    if (cachedScope && cachedScope.uid === uid && now < cachedScope.expiresAt) {
-      return cachedScope.scope;
-    }
-
+  const existing = inflightScopes.get(uid);
+  if (existing) return existing;
+  const pending = (async () => {
     const [profileRes, rolesRes] = await Promise.all([
       supabase.from('user_profiles').select('plant_assignments').eq('id', uid).maybeSingle(),
       supabase.from('user_roles').select('role').eq('user_id', uid),
     ]);
+    if (profileRes.error) throw profileRes.error;
+    if (rolesRes.error) throw rolesRes.error;
     const roles = (rolesRes.data ?? []).map(r => String(r.role));
     const scope =
       roles.includes('Admin') || roles.includes('Data Analyst')
@@ -86,10 +88,11 @@ export async function getReviewPlantScope(): Promise<string[] | null> {
     cachedScope = { uid, scope, expiresAt: Date.now() + SCOPE_CACHE_TTL_MS };
     return scope;
   })().finally(() => {
-    inflightScopePromise = null;
+    inflightScopes.delete(uid);
   });
 
-  return inflightScopePromise;
+  inflightScopes.set(uid, pending);
+  return pending;
 }
 
 async function fetchRawPending(
@@ -330,13 +333,20 @@ export async function fetchPlantNames(plantIds: string[]): Promise<Record<string
 }
 
 /** Fetch all pending review readings across all three source tables */
+async function reviewScope(plantId?: string | null) {
+  const allowed = await getReviewPlantScope();
+  if (!plantId) return allowed;
+  return allowed === null || allowed.includes(plantId) ? [plantId] : [];
+}
+
 export async function fetchPending(
   limit = PENDING_FETCH_LIMIT_PER_TABLE,
+  plantId?: string | null,
 ): Promise<{ rows: FlaggedRow[]; truncated: boolean }> {
   const tables: SourceTable[] = ['locator_readings', 'well_readings', 'product_meter_readings'];
   const results: FlaggedRow[] = [];
   let truncated = false;
-  const scope = await getReviewPlantScope();
+  const scope = await reviewScope(plantId);
 
   for (const table of tables) {
     const rows = await fetchRawPending(table, limit, scope);
@@ -549,8 +559,8 @@ export async function fetchPending(
 }
 
 /** Count pending readings for badge */
-export async function fetchPendingCount(): Promise<number> {
-  const scope = await getReviewPlantScope();
+export async function fetchPendingCount(plantId?: string | null): Promise<number> {
+  const scope = await reviewScope(plantId);
   if (scope && scope.length === 0) return 0;
   let q1 = supabase.from('locator_readings').select('id', { count: 'exact', head: true }).eq('norm_status', 'pending_review');
   let q2 = supabase.from('well_readings').select('id', { count: 'exact', head: true }).eq('norm_status', 'pending_review');
@@ -565,18 +575,22 @@ export async function fetchPendingCount(): Promise<number> {
 }
 
 /** Count correction requests pending */
-export async function fetchCorrectionRequestsCount(): Promise<number> {
-  const { count, error } = await supabase
+export async function fetchCorrectionRequestsCount(plantId?: string | null): Promise<number> {
+  const scope = await reviewScope(plantId);
+  if (scope && !scope.length) return 0;
+  let query = supabase
     .from('correction_requests')
     .select('id', { count: 'exact', head: true })
     .eq('status', 'pending');
+  if (scope) query = query.in('plant_id', scope);
+  const { count, error } = await query;
   if (error) throw error;
   return count ?? 0;
 }
 
 /** Count inbox items (negative daily_volume not flagged) */
-export async function fetchInboxCount(): Promise<number> {
-  const scope = await getReviewPlantScope();
+export async function fetchInboxCount(plantId?: string | null): Promise<number> {
+  const scope = await reviewScope(plantId);
   if (scope && scope.length === 0) return 0;
   // Bound by reading_datetime (indexed on all 3 tables) and cap at 100 rows instead of
   // an unbounded `count: 'exact', head: true` full-table scan across hundreds of thousands
@@ -600,17 +614,18 @@ export async function fetchInboxCount(): Promise<number> {
 }
 
 /** Fetch correction inbox items */
-export async function fetchCorrectionInbox(tableFilter?: SourceTable): Promise<FlaggedRow[]> {
+export async function fetchCorrectionInbox(tableFilter?: SourceTable, plantId?: string | null): Promise<FlaggedRow[]> {
   const tables: SourceTable[] = tableFilter
     ? [tableFilter]
     : ['locator_readings', 'well_readings', 'product_meter_readings'];
   const results: FlaggedRow[] = [];
-  const scope = await getReviewPlantScope();
+  const scope = await reviewScope(plantId);
 
+  if (scope && !scope.length) return [];
   for (const table of tables) {
     let rows: GenericReadingRow[] = [];
     if (table === 'locator_readings') {
-      const { data } = await supabase
+      let query = supabase
         .from('locator_readings')
         .select('id, reading_datetime, previous_reading, current_reading, daily_volume, norm_status, recorded_by, plant_id, locator_id')
         .eq('norm_status', 'normal')
@@ -618,6 +633,9 @@ export async function fetchCorrectionInbox(tableFilter?: SourceTable): Promise<F
         .eq('is_meter_replacement', false)
         .order('reading_datetime', { ascending: false })
         .limit(500);
+      if (scope) query = query.in('plant_id', scope);
+      const { data, error } = await query;
+      if (error) throw error;
       rows = (data ?? []).map(r => ({
         id: r.id,
         reading_datetime: r.reading_datetime,
@@ -630,7 +648,7 @@ export async function fetchCorrectionInbox(tableFilter?: SourceTable): Promise<F
         entity_id: r.locator_id,
       }));
     } else if (table === 'well_readings') {
-      const { data } = await supabase
+      let query = supabase
         .from('well_readings')
         .select('id, reading_datetime, previous_reading, current_reading, daily_volume, norm_status, recorded_by, plant_id, well_id')
         .eq('norm_status', 'normal')
@@ -638,6 +656,9 @@ export async function fetchCorrectionInbox(tableFilter?: SourceTable): Promise<F
         .eq('is_meter_replacement', false)
         .order('reading_datetime', { ascending: false })
         .limit(500);
+      if (scope) query = query.in('plant_id', scope);
+      const { data, error } = await query;
+      if (error) throw error;
       rows = (data ?? []).map(r => ({
         id: r.id,
         reading_datetime: r.reading_datetime,
@@ -650,7 +671,7 @@ export async function fetchCorrectionInbox(tableFilter?: SourceTable): Promise<F
         entity_id: r.well_id,
       }));
     } else if (table === 'product_meter_readings') {
-      const { data } = await supabase
+      let query = supabase
         .from('product_meter_readings')
         .select('id, reading_datetime, previous_reading, current_reading, daily_volume, norm_status, recorded_by, plant_id, meter_id')
         .eq('norm_status', 'normal')
@@ -658,6 +679,9 @@ export async function fetchCorrectionInbox(tableFilter?: SourceTable): Promise<F
         .eq('is_meter_replacement', false)
         .order('reading_datetime', { ascending: false })
         .limit(500);
+      if (scope) query = query.in('plant_id', scope);
+      const { data, error } = await query;
+      if (error) throw error;
       rows = (data ?? []).map(r => ({
         id: r.id,
         reading_datetime: r.reading_datetime,
@@ -727,11 +751,14 @@ export async function fetchCorrectionInbox(tableFilter?: SourceTable): Promise<F
 }
 
 /** Fetch correction requests */
-export async function fetchCorrectionRequests(status?: string): Promise<CorrectionRequest[]> {
+export async function fetchCorrectionRequests(status?: string, plantId?: string | null): Promise<CorrectionRequest[]> {
+  const scope = await reviewScope(plantId);
+  if (scope && !scope.length) return [];
   let q = supabase
     .from('correction_requests')
     .select('id, plant_id, source_table, source_id, original_value, proposed_value, reason, note, status, submitted_by, resolution_note, resolved_at, resolved_by, created_at')
     .order('created_at', { ascending: false });
+  if (scope) q = q.in('plant_id', scope);
   if (status) q = q.eq('status', status);
   const { data: reqs, error } = await q;
   if (error) throw error;
@@ -771,18 +798,34 @@ export async function fetchCorrectionRequests(status?: string): Promise<Correcti
 /** Fetch edit history (reading_normalizations) */
 export async function fetchEditHistory(
   limit = 200,
+  plantId?: string | null,
 ): Promise<Database['public']['Tables']['reading_normalizations']['Row'][]> {
+  const scope = await reviewScope(plantId);
+  if (scope && !scope.length) return [];
   const { data, error } = await supabase
     .from('reading_normalizations')
     .select('id, action, adjusted_value, note, original_value, performed_at, performed_by, performed_role, retractable, source_id, source_table')
     .order('performed_at', { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return data ?? [];
+  if (!scope) return data ?? [];
+  // Normalizations have no plant column. Match both the source table and record.
+  const visible = new Set<string>();
+  const sources = ['well_readings', 'locator_readings', 'product_meter_readings', 'ro_train_readings', 'ro_pretreatment_readings'] as const;
+  await Promise.all(sources.map(async table => {
+    const ids = (data ?? []).flatMap(row => row.source_table === table && row.source_id ? [row.source_id] : []);
+    if (!ids.length) return;
+    const result = await supabase.from(table).select('id').in('plant_id', scope).in('id', ids);
+    if (result.error) throw result.error;
+    for (const row of result.data ?? []) visible.add(table + '/' + row.id);
+  }));
+  return (data ?? []).filter(row => visible.has(row.source_table + '/' + row.source_id));
 }
 
 /** Fetch operator error stats (30-day rolling) */
-export async function fetchOperatorStats(): Promise<OperatorStat[]> {
+export async function fetchOperatorStats(plantId?: string | null): Promise<OperatorStat[]> {
+  const scope = await reviewScope(plantId);
+  if (scope && !scope.length) return [];
   // 1. Fetch user profiles and user roles to identify Operator accounts only
   let profiles: Array<{ id: string; username: string | null; first_name: string | null; last_name: string | null; status?: string }> = [];
   try {
@@ -849,28 +892,37 @@ export async function fetchOperatorStats(): Promise<OperatorStat[]> {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
   // Query readings across locator_readings, well_readings, product_meter_readings, ro_train_readings
+  function scoped<T extends { in: (column: 'plant_id', values: string[]) => unknown }>(query: T): T {
+    if (scope) query.in('plant_id', scope);
+    return query;
+  }
   const [locRes, wellRes, prodRes, roRes] = await Promise.allSettled([
-    supabase
+    scoped(supabase
       .from('locator_readings')
       .select('id, recorded_by, reading_datetime, norm_status, daily_volume, is_meter_replacement')
       .gte('reading_datetime', thirtyDaysAgo)
-      .limit(5000),
-    supabase
+      .limit(5000)),
+    scoped(supabase
       .from('well_readings')
       .select('id, recorded_by, reading_datetime, norm_status, daily_volume, is_meter_replacement')
       .gte('reading_datetime', thirtyDaysAgo)
-      .limit(5000),
-    supabase
+      .limit(5000)),
+    scoped(supabase
       .from('product_meter_readings')
       .select('id, recorded_by, reading_datetime, norm_status, daily_volume, is_meter_replacement')
       .gte('reading_datetime', thirtyDaysAgo)
-      .limit(5000),
-    supabase
+      .limit(5000)),
+    scoped(supabase
       .from('ro_train_readings')
       .select('id, recorded_by, reading_datetime, norm_status')
       .gte('reading_datetime', thirtyDaysAgo)
-      .limit(5000),
+      .limit(5000)),
   ]);
+
+  for (const response of [locRes, wellRes, prodRes, roRes]) {
+    if (response.status === 'rejected') throw response.reason;
+    if (response.value.error) throw response.value.error;
+  }
 
   interface ReadingStatItem {
     recorded_by: string | null;
@@ -908,7 +960,9 @@ export async function fetchOperatorStats(): Promise<OperatorStat[]> {
     last_entry_at: string | null;
   }>();
 
+  const contributors = new Set(allReadings.map(r => r.recorded_by));
   for (const op of operatorProfiles) {
+    if (scope && !contributors.has(op.id)) continue;
     statsMap.set(op.id, {
       user_id: op.id,
       username: op.username,
@@ -971,7 +1025,7 @@ export async function fetchOperatorStats(): Promise<OperatorStat[]> {
 
   // For operators who had no entries in the last 30 days, look up their latest historical entry if any
   const operatorsNeedingLastEntry = result.filter(r => !r.last_entry_at && r.user_id);
-  if (operatorsNeedingLastEntry.length > 0) {
+  if (!scope && operatorsNeedingLastEntry.length > 0) {
     const userIds = operatorsNeedingLastEntry.map(r => r.user_id!);
     try {
       const [locLast, wellLast] = await Promise.allSettled([

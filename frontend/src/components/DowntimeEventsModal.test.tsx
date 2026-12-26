@@ -15,7 +15,7 @@ vi.mock('sonner', () => ({
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
-  useAuth: () => ({ isAdmin: true, isManager: true, user: { id: 'u1' } }),
+  useAuth: () => ({ roles: ["Admin"], isAdmin: true, isManager: true, user: { id: 'u1' } }),
 }));
 
 vi.mock('@/hooks/usePlants', () => ({
@@ -27,6 +27,14 @@ vi.mock('@/hooks/usePlants', () => ({
   }),
 }));
 
+const scoped = vi.fn().mockResolvedValue({ data: [], error: null });
+const dateFrom = vi.fn();
+const dateTo = vi.fn();
+const result = () => ({
+  gte: dateFrom.mockReturnThis(),
+  lte: dateTo.mockReturnThis(),
+  in: scoped,
+});
 const insertFn = vi.fn().mockResolvedValue({ error: null });
 
 vi.mock('@/integrations/supabase/client', () => ({
@@ -34,11 +42,11 @@ vi.mock('@/integrations/supabase/client', () => ({
     from: () => ({
       select: () => ({
         order: () => ({
-          limit: () => Promise.resolve({ data: [], error: null }),
+          limit: result,
         }),
         gt: () => ({
           order: () => ({
-            limit: () => Promise.resolve({ data: [], error: null }),
+            limit: result,
           }),
         }),
       }),
@@ -47,13 +55,14 @@ vi.mock('@/integrations/supabase/client', () => ({
   },
 }));
 
-function renderModal(props: { open?: boolean; plantId?: string; plantName?: string } = {}) {
+function renderModal(props: { open?: boolean; plantId?: string; plantName?: string; initialRange?: { from: string; to: string } } = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <DowntimeEventsModal
         open={props.open ?? true}
         onClose={() => {}}
+        initialRange={props.initialRange}
         plantId={props.plantId}
         plantName={props.plantName}
       />
@@ -85,6 +94,13 @@ describe('DowntimeEventsModal regression tests', () => {
     expect(toastError).toHaveBeenCalledWith('Please select a plant');
     expect(insertFn).not.toHaveBeenCalled();
   }, 15_000);
+
+  it('keeps the overview plant and dates on drill-down', async () => {
+    renderModal({ plantId: 'p1', initialRange: { from: '2026-01-01', to: '2026-01-07' } });
+    await waitFor(() => expect(scoped).toHaveBeenCalledWith('plant_id', ['p1']));
+    expect(dateFrom).toHaveBeenCalledWith('event_date', '2026-01-01');
+    expect(dateTo).toHaveBeenCalledWith('event_date', '2026-01-07');
+  });
 
   it('pre-populates plantId when passed as initialPlantId', async () => {
     renderModal({ plantId: 'p2', plantName: 'Umapad' });

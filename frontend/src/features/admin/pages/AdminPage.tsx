@@ -1,3 +1,4 @@
+import { ModuleTabs } from '@/components/ModuleTabs';
 import { useNavigate } from 'react-router-dom';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { useQuery } from '@tanstack/react-query';
@@ -51,27 +52,8 @@ type AdminTab = 'users' | 'plants' | 'audit' | 'migrations' | 'roles';
 export default function AdminPage() {
   const { isAdmin, isManager, isDataAnalyst, loading } = useAuth();
   const navigate = useNavigate();
-  const { data: plants = [] } = usePlants();
-
-  // Queries for admin overview metrics
-  const { data: usersCount = 0 } = useQuery({
-    queryKey: ['admin-stats-users-count'],
-    queryFn: async () => {
-      const { count } = await supabase.from('user_profiles').select('id', { count: 'exact', head: true });
-      return count ?? 0;
-    },
-    staleTime: 60_000,
-  });
-
-  const { data: auditCount = 0 } = useQuery({
-    queryKey: ['admin-stats-audit-count'],
-    queryFn: async () => {
-      const { count } = await supabase.from('deletion_audit_log' as any).select('id', { count: 'exact', head: true });
-      return count ?? 0;
-    },
-    staleTime: 60_000,
-  });
-
+  const canExport = usePermission('data_exports', 'view');
+  const canImport = usePermission('smart_import', 'view');
   const canViewUsers = usePermission('admin_users', 'view');
   const canViewMigrations = usePermission('admin_migrations', 'view');
 
@@ -88,7 +70,7 @@ export default function AdminPage() {
 
   if (loading) return <div className="p-4 text-sm text-muted-foreground">Loading…</div>;
 
-  if (!isManager && !isDataAnalyst) {
+  if (!isAdmin && !isManager && !isDataAnalyst) {
     return (
       <Card className="p-6 text-center space-y-2" data-testid="admin-access-denied">
         <ShieldAlert className="h-8 w-8 mx-auto text-danger" />
@@ -106,9 +88,9 @@ export default function AdminPage() {
     );
   }
 
-  if (isDataAnalyst && !isManager) {
+  if (isDataAnalyst && !isManager && !isAdmin) {
     return (
-      <div className="space-y-4 animate-fade-in" data-testid="admin-page-analyst">
+      <div className="space-y-4" data-testid="admin-page-analyst">
         <PageHeader title="Admin Console" subtitle="Reading corrections and pending reviews have moved to Data Corrections." />
 
         <Card className="p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
@@ -132,100 +114,21 @@ export default function AdminPage() {
   }
 
   const canManageRoles = isAdmin;
-  const tabCount = canViewUsers ? 5 : 2;
-  void tabCount;
-
   return (
-    <div className="space-y-3.5 animate-fade-in font-sans" data-testid="admin-page">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <PageHeader
-            title="Admin & Governance Console"
-            titleIcon={<Server className="h-5 w-5 text-primary" />}
-            subtitle="Enterprise governance hub — manage user profiles, plant topology, role RBAC policies, deletion audit trail, and schema migrations."
-          />
-          <div className="flex items-center gap-2 mt-1.5 flex-wrap text-xs">
-            <span className="text-2xs font-bold uppercase tracking-wider text-muted-foreground">Utilities:</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 px-2 text-2xs font-semibold hover:bg-muted"
-              onClick={() => navigate('/data-corrections')}
-            >
-              <ClipboardCheck className="h-3 w-3 mr-1 text-primary" />
-              Data Corrections &rarr;
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 px-2 text-2xs font-semibold hover:bg-muted"
-              onClick={() => navigate('/compliance')}
-            >
-              <ShieldCheck className="h-3 w-3 mr-1 text-accent" />
-              Compliance Radar &rarr;
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 px-2 text-2xs font-semibold hover:bg-muted"
-              onClick={() => navigate('/manager-scorecard')}
-            >
-              <Activity className="h-3 w-3 mr-1 text-elevated" />
-              Manager Scorecard &rarr;
-            </Button>
-            <div className="text-2xs text-muted-foreground inline-flex items-center gap-1 font-mono-num ml-1 pl-2 border-l border-border/60">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-              <span>PostgreSQL · RLS Active</span>
-            </div>
-          </div>
+    <div className="space-y-4" data-testid="admin-page">
+      <PageHeader title="Administration" actions={
+        <div className="flex flex-wrap gap-2">
+          {canExport && <Button variant="outline" className="min-h-11" onClick={() => navigate('/exports')}>Reports</Button>}
+          {canImport && <Button variant="outline" className="min-h-11" onClick={() => navigate('/import')}>Import data</Button>}
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-2.5 text-xs gap-1.5 font-semibold bg-background border-border/80 hover:bg-muted"
-            onClick={() => navigate('/exports')}
-          >
-            <Download className="h-3.5 w-3.5 text-primary" />
-            <span>Data Export</span>
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-2.5 text-xs gap-1.5 font-semibold bg-background border-border/80 hover:bg-muted"
-            onClick={() => navigate('/import')}
-          >
-            <Upload className="h-3.5 w-3.5 text-primary" />
-            <span>Smart Import</span>
-          </Button>
-        </div>
-      </div>
-
+      } />
       <AssetsWorkbenchBar activeSection="admin" />
 
       <Tabs value={adminTab} onValueChange={setAdminTab}>
-        <TabsList className="grid grid-cols-2 sm:grid-cols-5 gap-1 h-auto sm:h-10 w-full">
-          <TabsTrigger value="users" disabled={!canViewUsers} data-testid="admin-tab-users" className="gap-1.5 text-xs">
-            <Users className="h-3.5 w-3.5" /> Users ({usersCount})
-          </TabsTrigger>
-          <TabsTrigger value="plants" data-testid="admin-tab-plants" className="gap-1.5 text-xs">
-            <Building2 className="h-3.5 w-3.5" /> Plants ({plants.length})
-          </TabsTrigger>
-          <TabsTrigger value="audit" data-testid="admin-tab-audit" className="gap-1.5 text-xs">
-            <ClipboardList className="h-3.5 w-3.5" /> Audit Log
-          </TabsTrigger>
-          {canViewMigrations && (
-            <TabsTrigger value="migrations" data-testid="admin-tab-migrations" className="gap-1.5 text-xs">
-              <Database className="h-3.5 w-3.5" /> Migrations
-            </TabsTrigger>
-          )}
-          {canManageRoles && (
-            <TabsTrigger value="roles" data-testid="admin-tab-roles" className="gap-1.5 text-xs">
-              <KeyRound className="h-3.5 w-3.5" /> Roles (RBAC)
-            </TabsTrigger>
-          )}
-        </TabsList>
+        <ModuleTabs label="Administration" items={visibleAdminTabs.map(value => ({
+          value, testId: 'admin-tab-' + value,
+          label: { users: 'Users', plants: 'Plants', audit: 'Audit log', migrations: 'Migrations', roles: 'Roles' }[value],
+        }))} />
 
                 {canViewUsers && (
           <TabsContent value="users" className="mt-4">

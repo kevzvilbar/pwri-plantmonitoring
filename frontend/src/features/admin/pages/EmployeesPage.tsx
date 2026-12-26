@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/PageHeader';
+import { ModuleTabs } from '@/components/ModuleTabs';
 import React, { useEffect } from 'react';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import { useQuery } from '@tanstack/react-query';
@@ -21,75 +23,23 @@ export default function EmployeesPage() {
   const [tab, setTab] = useUrlTab('tab', EMPLOYEE_TABS, 'staff', { aliases: { info: 'org-chart' } });
 
   const { data: plants = [] } = usePlants();
-  const { data: staffData = [] } = useStaff();
+  const { data: staffData = [], isLoading, error, refetch } = useStaff();
   const staff = staffData as StaffMember[];
   const { data: roles = [] } = useAllUserRoles();
 
-  const { isUserOnline: isEmpOnline } = usePresence();
-
-  // Compute quick stats for the executive header strip
-  const onlineCount = staff.filter((s) => {
-    const p = getPresence(s.last_seen_at, s.status, isEmpOnline(s.id));
-    return p === 'active' || p === 'idle';
-  }).length;
-
   return (
-    <div className="space-y-3 animate-fade-in">
-      {/* ── People & Staff Management Strip ── */}
-      <div className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {/* Title */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-                People &amp; Staff Management
-              </h1>
-              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-primary-soft text-primary border border-primary/30">
-                Staff Registry
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
-              </span>
-              <span>Staff Directory · KPI Heatmap · Org Chart</span>
-            </p>
-          </div>
-
-          {/* Quick status summary chip */}
-          <div className="flex items-center gap-2 shrink-0 font-sans">
-            <div className="px-3 py-1.5 rounded-lg border border-border/60 bg-muted/30 text-xs font-medium text-muted-foreground flex items-center gap-2">
-              <span className="text-foreground font-bold font-mono-num">{staff.length}</span> total staff
-              <span className="text-border">·</span>
-              <span className="text-accent font-bold font-mono-num">{onlineCount}</span> online
-            </div>
-          </div>
-        </div>
-      </div>
-
+    <div className="space-y-4">
+      <PageHeader title="Employees" />
       <AssetsWorkbenchBar activeSection="employees" />
 
+      {error && <p role="alert">Couldn’t load staff. <button className="underline" onClick={() => void refetch()}>Retry</button></p>}
+      {isLoading && <p role="status">Loading staff…</p>}
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex gap-0.5 p-1 rounded-xl">
-          <TabsTrigger value="staff" className="flex items-center gap-1.5 rounded-lg data-[state=active]:shadow-sm">
-            <Users className="h-3.5 w-3.5" />
-            <span>Staff</span>
-            {staff.length > 0 && (
-              <span className="ml-0.5 text-2xs font-bold px-1.5 py-0.5 rounded-full bg-primary/15 text-primary">
-                {staff.length}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="kpi" className="flex items-center gap-1.5 rounded-lg data-[state=active]:shadow-sm">
-            <BarChart2 className="h-3.5 w-3.5" />
-            <span>KPI</span>
-          </TabsTrigger>
-          <TabsTrigger value="org-chart" className="flex items-center gap-1.5 rounded-lg data-[state=active]:shadow-sm">
-            <GitBranch className="h-3.5 w-3.5" />
-            <span>Org chart</span>
-          </TabsTrigger>
-        </TabsList>
+        <ModuleTabs label="People" items={[
+          { value: 'staff', label: 'Staff', count: staff.length },
+          { value: 'kpi', label: 'KPI' },
+          { value: 'org-chart', label: 'Org chart' },
+        ]} />
         <TabsContent value="staff" className="mt-3"><StaffTab /></TabsContent>
         <TabsContent value="kpi" className="mt-3">
           <KpiTab staff={staff} roles={roles} plants={plants} />

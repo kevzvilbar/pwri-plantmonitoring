@@ -25,7 +25,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, subtitle, description, actions, className }: PageHeaderProps) {
   const sub = subtitle ?? description;
   const titleBlock = (
-    <div>
+    <div className="min-w-0 max-w-full [overflow-wrap:anywhere]">
       <h1 className="text-2xl font-semibold leading-tight tracking-[-0.015em] flex items-center gap-2">
         {title}
       </h1>
@@ -36,7 +36,7 @@ export function PageHeader({ title, subtitle, description, actions, className }:
   return (
     <div className={cn('flex items-end justify-between gap-3 flex-wrap border-b border-border pb-4', className)}>
       {titleBlock}
-      {actions}
+      {actions && <div className="flex min-w-0 max-w-full flex-wrap gap-2 [&_button]:min-h-11">{actions}</div>}
     </div>
   );
 }

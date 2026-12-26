@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import { usePlants } from '@/hooks/usePlants';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { Activity, AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 
-import { Lamp, type LampTone } from '@/components/ui/Lamp';
+import { type LampTone } from '@/components/ui/Lamp';
 import { useFleetStatus, type FleetStatus } from '@/hooks/useFleetStatus';
 import { useAlertStore } from '@/store/alertStore';
 import { selectAttentionAlerts } from '@/hooks/useAlertBadge';
@@ -61,7 +61,6 @@ export function PlantHealthStrip({ plantIds, onSelectPlant }: Props) {
       aria-label="Per-plant status strip"
     >
       <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-        <Activity className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
         <span>Fleet Matrix</span>
         <span className="font-normal normal-case tracking-normal tabular-nums">
           ({visiblePlants.length})
@@ -92,7 +91,6 @@ export function PlantHealthStrip({ plantIds, onSelectPlant }: Props) {
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex items-center gap-2 font-semibold text-foreground">
-                  <Lamp tone={statusToLampTone(status)} pulse={false} size={7} />
                   <span className="truncate">{shortName}</span>
                 </div>
                 <div className="truncate text-xs tabular-nums text-muted-foreground">
@@ -126,7 +124,7 @@ export function PlantHealthStrip({ plantIds, onSelectPlant }: Props) {
                         : 'text-muted-foreground',
                   )}
                 >
-                  {status === 'online' ? 'Live' : status === 'stale' ? 'Stale' : 'Idle'}
+                  {status === 'online' ? 'Under 2 h' : status === 'stale' ? '2–8 h' : '8 h+ or missing'}
                 </span>
               )}
             </button>

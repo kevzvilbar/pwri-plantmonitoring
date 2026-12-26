@@ -1,13 +1,10 @@
-import { useMemo } from 'react';
+import { useFleetStatus } from '@/hooks/useFleetStatus';
 import { TrendBadge } from './StatCard';
 import { fmtNum } from '@/lib/calculations';
-import { usePlants } from '@/hooks/usePlants';
-import { useFleetStatus } from '@/hooks/useFleetStatus';
 import { useNow } from '@/hooks/useNow';
 import { describeFreshness } from '@/shared/freshness';
-import { format } from 'date-fns';
+import { fmtDate } from '@/shared/format';
 import { Button } from '@/components/ui/button';
-import { Lamp } from '@/components/ui/Lamp';
 import { Readout } from '@/components/ui/Readout';
 
 interface PlantPulseHeroProps {
@@ -42,28 +39,9 @@ export function PlantPulseHero({
   onSelectPlant,
   onViewIncidents,
 }: PlantPulseHeroProps) {
-  const { data: plants } = usePlants();
   const now = useNow(30_000);
   const freshness = describeFreshness(lastReadingAt ?? null, now.getTime());
-  // Filtered plant list (kept for onSelectPlant drill-down below).
-  // Memoized so the fleet hook receives a referentially stable id array
-  // (its TanStack key is derived from the joined ids).
-  // `plantIds` is authoritative (D5): an empty list means no plants, not "all"
-  // — otherwise a user with no visible plants would see every plant's status.
-  const activePlants = useMemo(
-    () => (plants ?? []).filter((p) => plantIds.includes(p.id)),
-    [plants, plantIds],
-  );
-
-  const heroPlantIds = useMemo(
-    () => (activePlants.length ? activePlants.map((p) => p.id) : plantIds),
-    [activePlants, plantIds],
-  );
-
-  // Single shared fleet snapshot (wells ∪ locators) — same data the
-  // PlantHealthStrip chips render, so hero lamps can never disagree.
-  const { counts: fleetCounts } = useFleetStatus(heroPlantIds);
-
+  const { counts } = useFleetStatus(plantIds);
   const metrics = [
     ['Production today', production == null ? '—' : fmtNum(production), 'm³'],
     ['Raw water', rawWaterVol == null ? '—' : fmtNum(rawWaterVol), 'm³'],
@@ -72,36 +50,57 @@ export function PlantPulseHero({
   ];
   return (
     <section aria-label="Plant overview">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
-          <h1>Plant overview</h1>
-          <p className="text-sm text-muted-foreground mt-1">{selectedPlantName} · {format(now, 'EEE, d MMM yyyy')}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Plant overview</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            {selectedPlantName} · {fmtDate(now)}
+          </p>
         </div>
         <div className="flex items-center gap-4">
-          {openIncidentCount > 0 && <button type="button" className="text-sm font-medium text-danger-text underline"
-            onClick={onViewIncidents}>{openIncidentCount} open incident{openIncidentCount > 1 ? 's' : ''}</button>}
-          <Button variant="outline" onClick={onOpenDowntime}>Downtime log</Button>
+          {openIncidentCount > 0 && (
+            <button
+              type="button"
+              className="text-sm font-medium text-danger-text underline"
+              onClick={onViewIncidents}
+            >
+              {openIncidentCount} open incident{openIncidentCount > 1 ? 's' : ''}
+            </button>
+          )}
+          <Button variant="outline" onClick={onOpenDowntime}>
+            Downtime log
+          </Button>
         </div>
       </div>
-      <div className="relative overflow-hidden rounded-lg border bg-card hero-arrival">
+      <div className="relative overflow-hidden rounded-lg border bg-card">
         <dl className="metric-band">
-          {metrics.map(([name, value, unit], i) => <div key={name}>
-            <dt className="flex flex-wrap gap-2 items-center">{name}
-              {i === 0 && dProduction != null && <TrendBadge delta={dProduction} />}
-            </dt>
-            <dd>
-              <Readout value={value} unit={unit} size="lg" tick />
-            </dd>
-          </div>)}
+          {metrics.map(([name, value, unit], i) => (
+            <div key={name}>
+              <dt className="flex flex-wrap gap-2 items-center">
+                {name}
+                {i === 0 && dProduction != null && <TrendBadge delta={dProduction} />}
+              </dt>
+              <dd>
+                <Readout
+                  value={value}
+                  unit={unit}
+                  size="lg"
+                  unitClassName="block !ml-0 leading-5 sm:inline-block sm:!ml-1 whitespace-nowrap"
+                />
+              </dd>
+            </div>
+          ))}
         </dl>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3 text-xs text-muted-foreground">
-          <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span>Wells and locators</span>
-            <span className="inline-flex items-center gap-1 tabular-nums"><Lamp tone="good" size={6} />{fleetCounts.online} online</span>
-            <span className="inline-flex items-center gap-1 tabular-nums"><Lamp tone="warn" size={6} />{fleetCounts.stale} stale</span>
-            <span className="inline-flex items-center gap-1 tabular-nums"><Lamp tone="muted" size={6} />{fleetCounts.offline} offline</span>
+          <span>
+            {plantIds.length > 1
+              ? `${counts.online} of ${plantIds.length} plants with meter readings in the last 2 hours · `
+              : ''}
+            Manila time
           </span>
-          <span className={freshness.tone === 'stale' ? 'text-danger-text font-medium' : ''}>Latest reading · {freshness.label}</span>
+          <span className={freshness.tone === 'stale' ? 'text-danger-text font-medium' : ''}>
+            Latest reading · {freshness.label}
+          </span>
         </div>
       </div>
     </section>

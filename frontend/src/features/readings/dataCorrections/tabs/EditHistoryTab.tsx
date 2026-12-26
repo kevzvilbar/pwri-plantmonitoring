@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { fmtDateTime } from '@/shared/format';
 import { DataState } from '@/components/DataState';
 import { cn } from '@/lib/utils';
 import { SourceTable, tableLabel, fmtNum } from '../types';
@@ -18,7 +18,7 @@ export function EditHistoryTab() {
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">Last 200 normalization actions across all tables.</p>
+      <p className="text-xs text-muted-foreground">Matching records from the latest 200 normalization actions. Some older changes may be outside this list.</p>
       <DataState
         loading={isLoading}
         error={error}
@@ -40,7 +40,7 @@ export function EditHistoryTab() {
                 {rows.map(r => (
                   <tr key={r.id} className="border-t hover:bg-muted/20">
                     <td className="px-3 py-2 font-mono whitespace-nowrap">
-                      {r.performed_at ? format(new Date(r.performed_at), 'dd MMM yy HH:mm') : '—'}
+                      {r.performed_at ? fmtDateTime(r.performed_at) + ' PHT' : '—'}
                     </td>
                     <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">
                       {tableLabel[r.source_table as SourceTable] ?? r.source_table}

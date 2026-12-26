@@ -3,7 +3,7 @@
  *
  * Types and formatting helpers for the Data Corrections domain.
  */
-import { format } from 'date-fns';
+import { fmtDateTime } from '@/shared/format';
 
 export type SourceTable = 'locator_readings' | 'well_readings' | 'product_meter_readings' | 'ro_train_readings' | 'ro_pretreatment_readings';
 
@@ -130,7 +130,7 @@ export const fmtDt = (s: string | null | undefined) => {
   try {
     const d = new Date(s);
     if (isNaN(d.getTime())) return '—';
-    return format(d, 'dd MMM yy HH:mm');
+    return fmtDateTime(d) + ' PHT';
   } catch {
     return '—';
   }

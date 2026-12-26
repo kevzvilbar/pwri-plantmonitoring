@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { usePlantStore } from '@/store/plantStore';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -26,24 +27,21 @@ import { EditValueModal } from '../components/EditValueModal';
 
 export function CorrectionInboxTab() {
   const { user, roles } = useAuth();
+  const selectedPlantId = usePlantStore(s => s.selectedPlantId);
   const actorRole = pickDisplayRole(roles);
   const qc = useQueryClient();
   const [editRow, setEditRow] = useState<FlaggedRow | null>(null);
-  const [plantFilter, setPlantFilter] = useState('all');
+
   const [tableFilter, setTableFilter] = useState<'all' | SourceTable>('all');
   const recent = useRecentCorrections();
 
   const { data: allRows = [], isLoading, error, refetch } = useQuery({
-    queryKey: ['correction-inbox', tableFilter],
-    queryFn: () => fetchCorrectionInbox(tableFilter === 'all' ? undefined : tableFilter),
+    queryKey: ['correction-inbox', user?.id, selectedPlantId, tableFilter],
+    queryFn: () => fetchCorrectionInbox(tableFilter === 'all' ? undefined : tableFilter, selectedPlantId),
     staleTime: 60_000,
   });
 
-  const plants = useMemo(() => [...new Set(allRows.map(r => r.plant_name))].sort(), [allRows]);
-  const rows = useMemo(() => {
-    if (plantFilter === 'all') return allRows;
-    return allRows.filter(r => r.plant_name === plantFilter);
-  }, [allRows, plantFilter]);
+  const rows = allRows;
 
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
@@ -52,13 +50,13 @@ export function CorrectionInboxTab() {
     setBusy(p => ({ ...p, [row.id]: true }));
     try {
       if (row.source_table === 'locator_readings') {
-        const { error } = await supabase.from('locator_readings').update({ norm_status: 'retracted' }).eq('id', row.id);
+        const { error } = await supabase.from('locator_readings').update({ norm_status: 'retracted' }).eq('id', row.id).eq('plant_id', row.plant_id ?? '').select('id').single();
         if (error) throw error;
       } else if (row.source_table === 'well_readings') {
-        const { error } = await supabase.from('well_readings').update({ norm_status: 'retracted' }).eq('id', row.id);
+        const { error } = await supabase.from('well_readings').update({ norm_status: 'retracted' }).eq('id', row.id).eq('plant_id', row.plant_id ?? '').select('id').single();
         if (error) throw error;
       } else if (row.source_table === 'product_meter_readings') {
-        const { error } = await supabase.from('product_meter_readings').update({ norm_status: 'retracted' }).eq('id', row.id);
+        const { error } = await supabase.from('product_meter_readings').update({ norm_status: 'retracted' }).eq('id', row.id).eq('plant_id', row.plant_id ?? '').select('id').single();
         if (error) throw error;
       }
 
@@ -92,13 +90,13 @@ export function CorrectionInboxTab() {
     setBusy(p => ({ ...p, [row.id]: true }));
     try {
       if (row.source_table === 'locator_readings') {
-        const { error } = await supabase.from('locator_readings').update({ is_meter_replacement: true, norm_status: 'normalized' }).eq('id', row.id);
+        const { error } = await supabase.from('locator_readings').update({ is_meter_replacement: true, norm_status: 'normalized' }).eq('id', row.id).eq('plant_id', row.plant_id ?? '').select('id').single();
         if (error) throw error;
       } else if (row.source_table === 'well_readings') {
-        const { error } = await supabase.from('well_readings').update({ is_meter_replacement: true, norm_status: 'normalized' }).eq('id', row.id);
+        const { error } = await supabase.from('well_readings').update({ is_meter_replacement: true, norm_status: 'normalized' }).eq('id', row.id).eq('plant_id', row.plant_id ?? '').select('id').single();
         if (error) throw error;
       } else if (row.source_table === 'product_meter_readings') {
-        const { error } = await supabase.from('product_meter_readings').update({ is_meter_replacement: true, norm_status: 'normalized' }).eq('id', row.id);
+        const { error } = await supabase.from('product_meter_readings').update({ is_meter_replacement: true, norm_status: 'normalized' }).eq('id', row.id).eq('plant_id', row.plant_id ?? '').select('id').single();
         if (error) throw error;
       }
       toast.success(`${row.entity_name}: marked as meter replacement`);
@@ -116,13 +114,7 @@ export function CorrectionInboxTab() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={plantFilter} onValueChange={setPlantFilter}>
-          <SelectTrigger className="h-8 text-xs w-[130px]"><SelectValue placeholder="All plants" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All plants</SelectItem>
-            {plants.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-          </SelectContent>
-        </Select>
+
         <Select value={tableFilter} onValueChange={v => setTableFilter(v as any)}>
           <SelectTrigger className="h-8 text-xs w-[140px]"><SelectValue placeholder="All types" /></SelectTrigger>
           <SelectContent>

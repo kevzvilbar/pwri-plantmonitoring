@@ -6,22 +6,20 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { usePlantStore } from '@/store/plantStore';
 import { useChartStore } from '@/store/chartStore';
-import { usePlants } from '@/hooks/usePlants';
 import { useVisiblePlants } from '@/hooks/useVisiblePlants';
 import { useCan } from '@/hooks/usePermission';
 import { isWorkMode } from '@/navConfig';
-import { useAlertBadge } from '@/hooks/useAlertBadge';
-import { describeFreshness } from '@/shared/freshness';
 import { cn } from '@/lib/utils';
 import { NoPlantsAssigned } from '@/components/NoPlantsAssigned';
-import { format, subDays } from 'date-fns';
+import { fmtIsoDate } from '@/shared/format';
+import { plantDayBounds } from '@/features/shift/plantDay';
+import { useNow } from '@/hooks/useNow';
 import { DowntimeEventsModal } from '@/components/DowntimeEventsModal';
 import { ExportROPlantLogsDialog } from '@/features/ro-trains/components/ExportROPlantLogsDialog';
 import { extractPlantIdFromPath } from '@/features/notifications/lib/notificationNavigation';
-import { DashboardViewMode, VIEW_MODE_KEY, pctDelta } from '@/components/dashboard/types';
+import { DashboardViewMode, VIEW_MODE_KEY, pctDelta, RANGE_DAYS } from '@/components/dashboard/types';
 import { PlantPulseHero } from '@/components/dashboard/PlantPulseHero';
 import { ExceptionStrip } from '@/components/dashboard/ExceptionStrip';
-import { MobilePlantStatusCard } from '@/components/mobile/MobilePlantStatusCard';
 import { PlantHealthStrip } from '@/components/dashboard/PlantHealthStrip';
 import { DashboardSectionNav, type PulseDomainTab } from '@/components/dashboard/DashboardSectionNav';
 import { loadThresholds, DEFAULT_THRESHOLDS } from '@/pages/Compliance';
@@ -49,21 +47,6 @@ function parseDomainTab(value: string | null | undefined): PulseDomainTab | null
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
-// ── Permeate production helpers ──────────────────────────────────────────────
-// Returns the ISO date string (YYYY-MM-DD, local) that a permeate reading
-// should be attributed to, honouring the optional daily cut-off time.
-//
-// Rule: readings at or before the cut-off time on date D belong to day D.
-// Readings AFTER the cut-off on date D belong to day D+1.
-// When cutoff is disabled (or null) the natural calendar date is used.
-//
-// Example (cutoff 00:20):
-//   May 4 00:05  → May 4  (before cut-off, still "today")
-//   May 4 00:21  → May 5  (after cut-off, first reading of next day's period)
-//   May 3 23:00  → May 4  wait — that's wrong. Let me re-read the rule.
-// Correct rule from UI: "May 4 = readings from May 3 00:21 to May 4 00:20"
-
-
 export default function Dashboard() {
   // Fine-grained selectors so the Dashboard does not re-render on every alert
   // store change. NOTE P3-7: the alarm computation itself now lives in
@@ -73,11 +56,17 @@ export default function Dashboard() {
   const setSelectedPlantId = usePlantStore((s) => s.setSelectedPlantId);
   const [searchParams, setSearchParams] = useSearchParams();
   const deepPlant = searchParams.get('plant');
+  const { plants: allowedPlants, needsAssignment, isLoading: loadingPlants } = useVisiblePlants();
+  const visiblePlants = selectedPlantId ? allowedPlants.filter(p => p.id === selectedPlantId) : allowedPlants;
+  const plantIds = visiblePlants.map(p => p.id);
   useEffect(() => {
-    if (deepPlant && deepPlant !== selectedPlantId) {
-      setSelectedPlantId(deepPlant);
-    }
-  }, [deepPlant, selectedPlantId, setSelectedPlantId]);
+    if (!deepPlant || !allowedPlants.some(p => p.id === deepPlant)) return;
+    setSelectedPlantId(deepPlant);
+    const params = new URLSearchParams(searchParams);
+    params.delete('plant');
+    params.set('view', 'pulse');
+    setSearchParams(params, { replace: true });
+  }, [deepPlant, allowedPlants, setSelectedPlantId, searchParams, setSearchParams]);
   const [exportROOpen, setExportROOpen] = useState(false);
   const chartRange      = useChartStore((s) => s.chartRange);
   const chartFrom       = useChartStore((s) => s.chartFrom);
@@ -87,7 +76,7 @@ export default function Dashboard() {
   const setChartRange   = useChartStore((s) => s.setChartRange);
   const setChartCustomDates   = useChartStore((s) => s.setChartCustomDates);
   const setChartMonthlyPeriod = useChartStore((s) => s.setChartMonthlyPeriod);
-  const { data: plants } = usePlants();
+
   const navigate = useNavigate();
   const [modal, setModal] = useState<null | { metric: string; title: string }>(null);
   const [downtimeOpen, setDowntimeOpen] = useState(false);
@@ -97,7 +86,8 @@ export default function Dashboard() {
   // looks stale while it is logging. One small head query per source;
   // the max timestamp wins. Respects the plant picker via plant_id.
   const { data: latestReadingAt } = useQuery<Date | null>({
-    queryKey: ['latest-reading', selectedPlantId ?? 'all'],
+    queryKey: ['latest-reading', plantIds],
+    enabled: plantIds.length > 0,
     queryFn: async () => {
       const pickLatest = async (table: string): Promise<string | null> => {
         // `as any` matches the codebase pattern for dynamic table names —
@@ -106,9 +96,7 @@ export default function Dashboard() {
           .select('reading_datetime')
           .order('reading_datetime', { ascending: false })
           .limit(1);
-        if (selectedPlantId) {
-          q = q.eq('plant_id', selectedPlantId);
-        }
+        q = q.in('plant_id', plantIds);
         const { data, error } = await q.maybeSingle();
         if (error || !data?.reading_datetime) return null;
         return data.reading_datetime as string;
@@ -142,15 +130,16 @@ export default function Dashboard() {
   const thresholds = complianceThresholds ?? DEFAULT_THRESHOLDS;
 
   // ── Enhancement ⑥: open incident count for the compliance badge ───────────
-  const { data: openIncidentCount = 0 } = useQuery<number>({
-    queryKey: ['open-incidents-count', selectedPlantId],
+  const { data: openIncidentCount, isError: incidentError } = useQuery<number>({
+    queryKey: ['open-incidents-count', plantIds],
+    enabled: plantIds.length > 0,
     queryFn: async () => {
-      let q = supabase
+      const q = supabase
         .from('incidents')
         .select('id', { count: 'exact', head: true })
-        .eq('status', 'Open');
-      if (selectedPlantId) q = (q as any).eq('plant_id', selectedPlantId);
-      const { count } = await q;
+        .in('status', ['Open', 'InProgress']).in('plant_id', plantIds);
+      const { count, error } = await q;
+      if (error) throw error;
       return count ?? 0;
     },
     staleTime: 2 * 60_000,
@@ -203,25 +192,13 @@ export default function Dashboard() {
     };
   };
 
-  // P5-1 (D5): scope to the plants this user may see (this page used to take
-  // every plant regardless of assignment), then narrow by the picker. The
-  // result is the same set <AlertsRuntime /> computes alarms for, so the two
-  // share React Query keys instead of fetching twice.
-  const { plants: allowedPlants, needsAssignment } = useVisiblePlants();
-  const visiblePlants = useMemo(
-    () => (selectedPlantId ? allowedPlants.filter((p) => p.id === selectedPlantId) : allowedPlants),
-    [allowedPlants, selectedPlantId],
-  );
-  const plantIds = visiblePlants.map((p) => p.id);
-
-  // Bug 4 fix: build today/yesterday boundaries in UTC using the local calendar date,
-  // so that readings entered at e.g. 08:00 PST (= 00:00 UTC) are not pushed into yesterday.
-  // We construct YYYY-MM-DD from local time and then parse it as a UTC midnight to avoid
-  // the double-offset problem that startOfDay(new Date()).toISOString() causes in UTC+8.
-  const _localDateStr = format(new Date(), 'yyyy-MM-dd');          // local calendar date
-  const _yesterdayKey = format(subDays(new Date(), 1), 'yyyy-MM-dd'); // promoted here so permeate queries can use it
-  const today     = new Date(_localDateStr + 'T00:00:00').toISOString();   // local midnight → ISO
-  const yesterday = new Date(format(subDays(new Date(), 1), 'yyyy-MM-dd') + 'T00:00:00').toISOString();
+  const _localDateStr = fmtIsoDate(useNow(30000));
+  const [today] = plantDayBounds(_localDateStr);
+  const downtimeRange = chartRange === 'MONTHLY' || chartRange === 'CUSTOM'
+    ? { from: chartFrom, to: chartTo }
+    : { from: fmtIsoDate(new Date(Date.parse(today) - RANGE_DAYS[chartRange] * 86400000)), to: _localDateStr };
+  const yesterday = new Date(Date.parse(today) - 86400000).toISOString();
+  const _yesterdayKey = fmtIsoDate(yesterday);
 
   // ── Domain 1: Production (volume, flow, NRW, blending) ─────────────────────
   const prodStats = useProductionStats({
@@ -235,7 +212,7 @@ export default function Dashboard() {
   // ── Domain 2: Water Quality (RO trains, well quality, recovery, TDS, NTU) ───
   const qualityStats = useQualityStats({
     plantIds,
-    plants,
+    plants: visiblePlants,
     todayWells: prodStats.todayWells,
   });
 
@@ -260,8 +237,8 @@ export default function Dashboard() {
   // checked anything. Do NOT re-add useDashboardAlerts() here — one mounted
   // instance only, or useTrainAutoOffline writes duplicate status-log rows.
 
-  const selectedPlantName = (selectedPlantId ? plants?.find(p => p.id === selectedPlantId)?.name : null) || 'All Production Facilities';
-  const { count: alertBadgeCount } = useAlertBadge();
+  const selectedPlantName = (selectedPlantId ? visiblePlants[0]?.name : 'All plants') || 'Plant unavailable';
+
   const can = useCan();
   const workMode = isWorkMode(can);
   const allowPulseView = Boolean(
@@ -300,19 +277,16 @@ export default function Dashboard() {
 
   const handleNavigateProblem = (path: string) => {
     const pid = extractPlantIdFromPath(path);
+    if (pid && !plantIds.includes(pid)) return;
     if (pid) {
       setSelectedPlantId(pid);
     }
     navigate(path);
   };
 
-  const freshnessInfo = describeFreshness(dataFreshness, Date.now());
-  const mobileFreshnessTone =
-    freshnessInfo.tone === 'fresh' ? 'good' : freshnessInfo.tone === 'aging' ? 'warn' : 'muted';
-
-  // Work-mode roles (Operators/Technicians without review/admin permissions)
-  // land on /shift by default; explicit /?view=pulse, ?domain=, or ?plant=
-  // links still open the full telemetry Dashboard.
+  if (loadingPlants) return <p role="status">Loading plants…</p>;
+  if (deepPlant && !allowedPlants.some(p => p.id === deepPlant))
+    return <p role="alert">This plant is unavailable. <Link to="/?view=pulse" className="underline">Back to overview</Link></p>;
   if (workMode && !allowPulseView) {
     return <Navigate to="/shift" replace />;
   }
@@ -320,46 +294,26 @@ export default function Dashboard() {
   // D5: with no plants, an empty `plantIds` is not "no filter". PlantPulseHero
   // and PlantHealthStrip both read [] as "show every plant", so an unassigned
   // user gets the explanation instead of those widgets.
+  if (!needsAssignment && !plantIds.length) return <p role="alert">No accessible plant in this selection. <button className="underline" onClick={() => setSelectedPlantId(null)}>Clear selection</button></p>;
   if (needsAssignment) {
     return (
-      <div className="space-y-3 animate-fade-in">
+      <div className="space-y-4">
         <NoPlantsAssigned />
       </div>
     );
   }
 
   return (
-    <div className="space-y-3 animate-fade-in">
+    <div className="space-y-4">
+      {incidentError && <p role="alert">Open incident count unavailable.</p>}
       <ExceptionStrip
+        incidentsReady={openIncidentCount != null && !incidentError}
         plantIds={plantIds}
         openIncidentCount={openIncidentCount}
         onNavigateProblem={handleNavigateProblem}
       />
 
-      {/* Mobile-first 2-second glanceable hero card */}
-      <div className="md:hidden">
-        <MobilePlantStatusCard
-          plantName={selectedPlantName}
-          isOnline={true}
-          freshnessLabel={freshnessInfo.label}
-          freshnessTone={mobileFreshnessTone}
-          production={prodStats.production}
-          dProduction={prodStats.dProduction}
-          recovery={qualityStats.avgRecovery}
-          rawWater={prodStats.rawWaterVol}
-          specificPower={powerStats.pv}
-          openIncidentsCount={openIncidentCount}
-          unacknowledgedAlertsCount={alertBadgeCount}
-          trainsCount={qualityStats.qualityTrainIds?.length ?? 0}
-          onlineTrainsCount={qualityStats.roByTrain?.length ?? 0}
-          onOpenLogReading={() => navigate('/activities')}
-          onViewIncidents={() => navigate('/incidents')}
-          onViewAlerts={() => navigate('/alerts')}
-        />
-      </div>
-
-      {/* Desktop telemetry hero */}
-      <div className="hidden md:block">
+      <div>
         <PlantPulseHero
           plantIds={plantIds}
           selectedPlantName={selectedPlantName}
@@ -383,7 +337,7 @@ export default function Dashboard() {
             <Link className="py-3 hover:underline" to="/history">History</Link>
           </>}
           <CanLink module="data_exports">
-            <button type="button" onClick={() => setExportROOpen(true)} className="ml-auto py-3 hover:underline">Extract RO Logs</button>
+            <button type="button" onClick={() => setExportROOpen(true)} className="ml-auto py-3 hover:underline">Export RO logs</button>
           </CanLink>
         </nav>
       )}
@@ -490,6 +444,8 @@ export default function Dashboard() {
         defaultPlantId={selectedPlantId}
       />
       <DowntimeEventsModal
+        key={JSON.stringify([plantIds, downtimeRange])}
+        initialRange={downtimeRange}
         open={downtimeOpen}
         onClose={() => setDowntimeOpen(false)}
         plantId={selectedPlantId || undefined}
