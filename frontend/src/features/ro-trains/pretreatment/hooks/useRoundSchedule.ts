@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { hasQuality, shiftWindow } from '../roundSchedule';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
-import { isSameDay } from 'date-fns';
+import {fmtIsoDate} from '@/shared/format';
 
 export function useRoundSchedule(trainId: string, dt: string, power: boolean) {
   const at = new Date(dt);
@@ -39,7 +39,7 @@ export function useRoundSchedule(trainId: string, dt: string, power: boolean) {
       // Never divide a daily kWh delta by a single hour of production or a truncated interval.
       const volume = data.length >= 500 || data.some(r => r.permeate_meter_delta == null)
         ? null : data.reduce((sum, r) => sum + Number(r.permeate_meter_delta), 0);
-      return { previous: last.power_meter_reading_kwh, minutes, volume, recorded: isSameDay(from, at) };
+      return { previous: last.power_meter_reading_kwh, minutes, volume, recorded: fmtIsoDate(from)===fmtIsoDate(at) };
     },
   });
   return { shift, quality, energy };

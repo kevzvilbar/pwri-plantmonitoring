@@ -1,3 +1,5 @@
+import {useNow} from '@/hooks/useNow';
+import {fmtIsoDate} from '@/shared/format';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { ActivePlantChip } from '@/components/ActivePlantChip';
 import { useActivePlant } from '@/hooks/useActivePlant';
@@ -166,16 +168,17 @@ export function WellReadingForm({ highlightId }: { highlightId?: string | null }
     refetchInterval: false,
   });
 
+  const todayDateStr = fmtIsoDate(useNow());
   const { latestByWell, todayByWell, avgByWell } = useMemo(() => {
     const latest: Record<string, any> = {};
     const today: Record<string, any[]> = {};
     const avgs: Record<string, number | null> = {};
-    const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+
     const tenDaysAgo = new Date(); tenDaysAgo.setDate(tenDaysAgo.getDate() - 10);
     const readingsByWell: Record<string, any[]> = {};
     recentReadings?.forEach((r: any) => {
       if (!latest[r.well_id]) latest[r.well_id] = r;
-      if (new Date(r.reading_datetime) >= startOfDay) (today[r.well_id] ||= []).push(r);
+      if (fmtIsoDate(r.reading_datetime) === todayDateStr) (today[r.well_id] ||= []).push(r);
       // Collect last-10-day readings for Q=V/t average
       if (new Date(r.reading_datetime) >= tenDaysAgo)
         (readingsByWell[r.well_id] ||= []).push(r);
@@ -194,7 +197,7 @@ export function WellReadingForm({ highlightId }: { highlightId?: string | null }
       avgs[wId] = flowRates.length ? flowRates.reduce((s, n) => s + n, 0) / flowRates.length : null;
     }
     return { latestByWell: latest, todayByWell: today, avgByWell: avgs };
-  }, [recentReadings]);
+  }, [recentReadings,todayDateStr]);
 
   // "Last reading" freshness — display-only, deliberately NOT fed into
   // latestByWell above. recentReadings is windowed to 30 days (kept as-is:
@@ -232,7 +235,7 @@ export function WellReadingForm({ highlightId }: { highlightId?: string | null }
   );
 
   // "No reading — why?" gap reasons logged for today, keyed by well ID.
-  const todayDateStr = format(new Date(), 'yyyy-MM-dd');
+
   const { data: gapReasons } = useQuery({
     queryKey: ['well-gap-reasons', plantId, todayDateStr],
     enabled: !!plantId,
@@ -344,7 +347,7 @@ export function WellReadingForm({ highlightId }: { highlightId?: string | null }
               return (
                 <MobileCarousel
                   loading={checkingToday}
-                  meter={({ w }) => ({ id: w.id, name: w.name, recorded: !!todayByWell[w.id]?.length })}
+                  meter={({ w }) => ({ id: w.id, name: w.name, inactive: w.status==='Inactive', explained: !!gapReasonsByWell[w.id], recorded: !!todayByWell[w.id]?.length })}
                   isMobile={isMobile}
                   items={allWellItems}
                   renderItem={(item: typeof allWellItems[number]) => (

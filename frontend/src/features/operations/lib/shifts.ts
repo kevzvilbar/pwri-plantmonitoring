@@ -50,7 +50,7 @@ export const SHIFTS: Record<ShiftCode, ShiftInfo> = {
 
 /** Returns the active shift definition based on the given date/time (default: now) */
 export function getCurrentShift(date: Date = new Date()): ShiftInfo {
-  const hour = date.getHours();
+  const hour = (date.getUTCHours() + 8) % 24; // Manila (UTC+8)
   if (hour >= 7 && hour < 15) {
     return SHIFTS.A;
   } else if (hour >= 15 && hour < 23) {
@@ -67,17 +67,8 @@ export function getCurrentShift(date: Date = new Date()): ShiftInfo {
  */
 export function getShiftCycleKey(date: Date = new Date()): string {
   const shift = getCurrentShift(date);
-  const d = new Date(date);
-
-  // If we are in Shift C before 7 AM, the shift started on previous calendar day
-  if (shift.code === 'C' && d.getHours() < 7) {
-    d.setDate(d.getDate() - 1);
-  }
-
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  const dateKey = `${year}-${month}-${day}`;
+  // Subtract the shift start in plant time so the overnight cycle keeps its start date.
+  const dateKey = new Date(+date + (8 - shift.startHour) * 3600000).toISOString().slice(0, 10);
 
   return `${dateKey}_Shift_${shift.code}`;
 }

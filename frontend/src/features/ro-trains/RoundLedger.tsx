@@ -1,6 +1,7 @@
+import {fmtDate,fmtTime} from '@/shared/format';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { format, isSameHour } from 'date-fns';
+import { isSameHour } from 'date-fns';
 import { usePlantMeterConfig } from '@/features/plants/shared';
 import { useNow } from '@/hooks/useNow';
 import { isOfflineRORecord } from '@/lib/hourlyReadingGuard';
@@ -58,7 +59,7 @@ export function RoundLedger({
   return (
     <div className="space-y-4">
       <section className="rounded-lg border bg-card p-4 text-sm">
-        <h2 className="font-semibold">{shift.label} · {format(start, 'd MMM')} · {shift.timeRange}</h2>
+        <h2 className="font-semibold">{shift.label} · {fmtDate(start)} · {shift.timeRange}</h2>
         <p className="mb-3 mt-1 text-muted-foreground">
           Hourly rounds and the latest complete quality sample per train
         </p>
@@ -92,7 +93,7 @@ export function RoundLedger({
               {sample ? (
                 <div className="tabular-nums">
                   <p>
-                    pH at {format(new Date(sample.reading_datetime), 'HH:mm')} · Feed {sample.feed_ph} / Permeate {sample.permeate_ph} / Reject {sample.reject_ph}
+                    pH at {fmtTime(sample.reading_datetime)} · Feed {sample.feed_ph} / Permeate {sample.permeate_ph} / Reject {sample.reject_ph}
                   </p>
                   <p className="text-xs text-muted-foreground">{sample.temperature_c} °C · {sample.turbidity_ntu} NTU</p>
                 </div>

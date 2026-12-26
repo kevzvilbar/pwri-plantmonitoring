@@ -1,6 +1,6 @@
+import {saveSharedPowerReading} from '@/features/wells/saveSharedPower';
 import React, { useState, useEffect, useRef } from 'react';
 import { useDraft } from '@/hooks/useDraft';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { friendlyError } from '@/lib/supabaseErrors';
 import { format } from 'date-fns';
@@ -33,45 +33,14 @@ export function SharedPowerMeterRow({
     if (!reading) { toast.error(`${groupName}: enter a power meter reading`); return; }
     setSaving(true);
     const val = +reading;
-    const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-
-    // Check if primary well already has a reading today — update it if so
-    const { data: todayRecs, error: checkErr } = await supabase
-      .from('well_readings')
-      .select('id')
-      .eq('well_id', primaryWellId)
-      .gte('reading_datetime', startOfDay.toISOString())
-      .order('reading_datetime', { ascending: false })
-      .limit(1);
-    // Was: error discarded — same duplicate-row risk as elsewhere this
-    // session: a failed check fell through to the INSERT branch below even
-    // when today's well reading already existed, creating a second row.
-    if (checkErr) {
-      setSaving(false);
-      toast.error("Couldn't verify today's existing reading — retry before saving.");
+    try {
+      await saveSharedPowerReading({val,primaryWellId,plantId,customDtIso:new Date(customDt).toISOString()});
+    } catch(error) {
+      toast.error(error instanceof Error?error.message:friendlyError(error));
       return;
-    }
-
-    if (todayRecs?.length) {
-      const { error } = await supabase.from('well_readings')
-        .update({ power_meter_reading: val })
-        .eq('id', (todayRecs[0] as any).id);
+    } finally {
       setSaving(false);
-      if (error) { toast.error(friendlyError(error)); return; }
-    } else {
-      // No water reading yet for today — insert a standalone power record
-      const { error } = await supabase.from('well_readings').insert({
-        well_id: primaryWellId,
-        plant_id: plantId,
-        current_reading: previousPower ?? 0,
-        power_meter_reading: val,
-        recorded_by: userId,
-        reading_datetime: new Date(customDt).toISOString(),
-      } as any);
-      setSaving(false);
-      if (error) { toast.error(friendlyError(error)); return; }
     }
-
     toast.success(`${groupName}: power meter saved`);
     setReading(''); clearDraftReading();
     onSaved();

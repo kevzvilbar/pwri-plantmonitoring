@@ -1,3 +1,4 @@
+import {fmtIsoDate} from '@/shared/format';
 import { useState } from 'react';
 import { ReasonDialog } from '@/components/ReasonDialog';
 import { supabase } from '@/integrations/supabase/client';
@@ -32,7 +33,7 @@ export function GapReasonDialog({
       busy={gapSaving}
       onConfirm={async (category, detail) => {
         setGapSaving(true);
-        const todayDateStr = format(new Date(), 'yyyy-MM-dd');
+        const todayDateStr = fmtIsoDate(new Date());
         const { error } = await (supabase.from('reading_gap_reasons' as any).upsert(
           [{
             entity_type: 'locator', entity_id: locatorId, plant_id: plantId,

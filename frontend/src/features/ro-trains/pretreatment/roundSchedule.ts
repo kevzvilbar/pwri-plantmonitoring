@@ -1,19 +1,11 @@
-import { getCurrentShift } from '@/lib/shifts';
+export { plantShift as shiftWindow } from '@/features/shift/plantDay';
 import type { usePretreatmentFormState } from './hooks/usePretreatmentFormState';
 import { getUnitReasonText } from './types';
 
 export const shiftFields = ['feed_ph', 'permeate_ph', 'reject_ph', 'temperature_c', 'turbidity_ntu'] as const;
 export const isShiftField = (key: string) => shiftFields.some(field => field === key);
 
-export function shiftWindow(at: Date) {
-  const shift = getCurrentShift(at);
-  const start = new Date(at);
-  if (at.getHours() < shift.startHour) start.setDate(start.getDate() - 1);
-  start.setHours(shift.startHour, 0, 0, 0);
-  const end = new Date(start);
-  end.setHours(end.getHours() + 8);
-  return { shift, start, end };
-}
+
 
 export function hasQuality(row: Partial<Record<typeof shiftFields[number], number | null>>) {
   return shiftFields.every(key => row[key] != null);

@@ -4,9 +4,9 @@ import { hasQuality, missingPretreatment, powerInterval, previousBackwashEnds, r
 describe('RO rounds', () => {
   it.each([[6, 'C', 19, 23], [7, 'A', 20, 7], [15, 'B', 20, 15], [23, 'C', 20, 23]] as const)(
     'uses the correct window at %i:00', (hour, code, day, startHour) => {
-      const result = shiftWindow(new Date(2026, 11, 20, hour));
+      const result = shiftWindow(new Date(Date.UTC(2026, 11, 20, hour - 8)));
       expect(result.shift.code).toBe(code);
-      expect(result.start).toEqual(new Date(2026, 11, day, startHour));
+      expect(result.start).toEqual(new Date(Date.UTC(2026, 11, day, startHour - 8)));
       expect(+result.end - +result.start).toBe(8 * 3600000);
     },
   );

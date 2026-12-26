@@ -1,6 +1,6 @@
+import {fmtTime,fmtDateTime} from '@/shared/format';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -85,7 +85,7 @@ export function ShiftQualityDialog({
     [trains, trainId],
   );
 
-  const { data: shiftInfo, isLoading } = useQuery<{
+  const { data: shiftInfo, isLoading, isError: targetFailed, isPaused: targetPaused, refetch: retryTarget } = useQuery<{
     latestActive: ShiftRoRow | null;
     existingSample: ShiftRoRow | null;
   }>({
@@ -97,6 +97,7 @@ export function ShiftQualityDialog({
         .select(
           'id, reading_datetime, feed_flow, permeate_flow, incomplete_reason, feed_ph, permeate_ph, reject_ph, temperature_c, turbidity_ntu',
         )
+        .eq('plant_id', plantId)
         .eq('train_id', trainId)
         .gte('reading_datetime', start.toISOString())
         .lt('reading_datetime', end.toISOString())
@@ -114,7 +115,9 @@ export function ShiftQualityDialog({
   const targetRow = shiftInfo?.latestActive ?? null;
   const turbWarn = turbidity !== '' && Number.isFinite(Number(turbidity)) && Number(turbidity) > 1;
 
+  const unavailable = targetFailed || targetPaused;
   const handleSave = async () => {
+    if (unavailable || saving) return;
     setErrorMsg(null);
     if (!targetRow) {
       setErrorMsg('No active hourly reading found in this shift yet.');
@@ -153,7 +156,10 @@ export function ShiftQualityDialog({
           turbidity_ntu: Number(turbidity),
         })
         .eq('id', targetRow.id)
-        .eq('plant_id', plantId);
+        .eq('plant_id', plantId)
+        .eq('train_id', trainId)
+        .select('id')
+        .single();
       if (error) throw error;
 
       toast.success(
@@ -201,7 +207,7 @@ export function ShiftQualityDialog({
             <Button
               type="button"
               onClick={() => void handleSave()}
-              disabled={saving}
+              disabled={saving || unavailable}
               aria-busy={saving}
               className="min-h-10 gap-2"
             >
@@ -245,11 +251,18 @@ export function ShiftQualityDialog({
           </select>
         </div>
 
+        {(targetFailed || targetPaused) && (
+          <p role="alert" className="text-sm">
+            Couldn’t check hourly readings.{' '}
+            <button type="button" className="underline" onClick={() => void retryTarget()}>Retry</button>
+          </p>
+        )}
+
         {isLoading && (
           <p role="status" className="text-xs text-muted-foreground">Checking current shift readings…</p>
         )}
 
-        {!isLoading && !targetRow && (
+        {!isLoading && !targetFailed && !targetPaused && !targetRow && (
           <div className="rounded-md border border-warn/40 bg-warn/10 p-3 text-xs text-foreground space-y-1">
             <p className="font-semibold text-warn-text">No hourly reading logged this shift yet</p>
             <p className="text-muted-foreground">
@@ -261,9 +274,9 @@ export function ShiftQualityDialog({
         {!isLoading && targetRow && (
           <>
             <p className="text-xs text-muted-foreground tabular-nums">
-              Attaching to {format(new Date(targetRow.reading_datetime), 'd MMM, HH:mm')} reading.
+              Attaching to {fmtDateTime(targetRow.reading_datetime)} reading.
               {shiftInfo?.existingSample && (
-                <> Previous sample recorded at {format(new Date(shiftInfo.existingSample.reading_datetime), 'HH:mm')}.</>
+                <> Previous sample recorded at {fmtTime(shiftInfo.existingSample.reading_datetime)}.</>
               )}
             </p>
 

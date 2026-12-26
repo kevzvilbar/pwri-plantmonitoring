@@ -1,5 +1,5 @@
 import { shiftFields } from '@/features/ro-trains/pretreatment/roundSchedule';
-import { addDays, parseISO } from 'date-fns';
+export {plantDayBounds as bounds} from './plantDay';
 import type { Tables } from '@/integrations/supabase/types';
 import type { CorrectionTarget } from '@/components/CorrectionRequestDialog';
 
@@ -193,11 +193,6 @@ export type HistoryRow = Record<string, unknown> & {
   asset?: { name: string | null; train_number?: number } | null;
   items?: { chemical_name: string; qty: number; unit: string }[];
 };
-
-export function bounds(day: string) {
-  const start = parseISO(day);
-  return [start.toISOString(), addDays(start, 1).toISOString()];
-}
 
 export function toEntry(source: Source, row: HistoryRow) {
   const asset =

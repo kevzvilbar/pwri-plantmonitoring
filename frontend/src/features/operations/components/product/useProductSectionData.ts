@@ -1,3 +1,4 @@
+import {fmtIsoDate} from '@/shared/format';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -194,7 +195,7 @@ export function useProductSectionData({
     return m;
   }, [mirrorSourceLocators, plants]);
 
-  const todayDateStr = format(new Date(), 'yyyy-MM-dd');
+  const todayDateStr = fmtIsoDate(new Date());
 
   const { data: gapReasons } = useQuery({
     queryKey: ['product-gap-reasons', plantId, todayDateStr],

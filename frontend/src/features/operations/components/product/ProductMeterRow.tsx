@@ -1,3 +1,4 @@
+import {fmtIsoDate} from '@/shared/format';
 import { useDraft } from '@/hooks/useDraft';
 import { useReadingSaved } from '@/components/OdometerRollerInput/MeterRound';
 import React, { useState, useEffect, useRef } from 'react';
@@ -361,8 +362,8 @@ function ProductMeterRow({
     );
   }
 
-  const todayDateStr = format(new Date(), 'yyyy-MM-dd');
-  const hasReadingToday = latest?.reading_datetime && format(new Date(latest.reading_datetime), 'yyyy-MM-dd') === todayDateStr;
+  const todayDateStr = fmtIsoDate(new Date());
+  const hasReadingToday = latest?.reading_datetime && fmtIsoDate(latest.reading_datetime) === todayDateStr;
 
   return (
     <div

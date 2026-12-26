@@ -32,6 +32,7 @@ export interface Locator {
    * case so movement while locked can be caught.
    */
   is_locked: boolean;
+  is_derived?: boolean | null;
   meter_multiplier: number;
   multiplier_enabled: boolean;
   created_at: string;
@@ -39,7 +40,7 @@ export interface Locator {
 }
 
 const LOCATOR_COLUMNS =
-  'id, name, plant_id, address, location_desc, gps_lat, gps_lng, meter_brand, meter_size, meter_serial, meter_installed_date, status, is_locked, meter_multiplier, multiplier_enabled, created_at, updated_at';
+  'id, name, plant_id, address, location_desc, gps_lat, gps_lng, meter_brand, meter_size, meter_serial, meter_installed_date, status, is_locked, is_derived, meter_multiplier, multiplier_enabled, created_at, updated_at';
 
 /** Canonical locators fetcher — see fetchWells() for the rationale. */
 export async function fetchLocators(ids: string[] | null): Promise<Locator[]> {

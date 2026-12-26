@@ -205,11 +205,11 @@ export function WellRowInputs({
         {sharedPower && (
           <div className="flex items-center gap-2 pt-1 border-t border-border/40">
             <p className="text-2xs font-bold text-muted-foreground w-24 shrink-0 flex items-center gap-1">
-              <Zap className="h-3 w-3 text-warn" />Shared Power
+              Shared power
             </p>
             <Input
               type="number" step="any" inputMode="decimal"
-              value={sharedPowerReading} onChange={e => onSharedPowerReadingChange(e.target.value)}
+              aria-label="Shared power (kWh)" value={sharedPowerReading} onChange={e => onSharedPowerReadingChange(e.target.value)}
               placeholder={sharedPower.previousPower != null ? `Prev: ${fmtNum(sharedPower.previousPower)}` : 'kWh reading'}
               className="h-8 sm:h-7 flex-1 min-w-0 text-xs border-warn/60 bg-warn-soft/30 font-mono-num focus-visible:ring-warn/30 placeholder:text-muted-foreground/50"
               data-testid={`shared-power-input-${sharedPower.primaryWellId}`}
@@ -227,7 +227,7 @@ export function WellRowInputs({
 
       <div className="px-3.5 py-3 space-y-2.5 bg-muted/10 sm:bg-transparent">
         <p className="text-3xs font-bold uppercase tracking-wider text-muted-foreground sm:hidden">
-          Water Quality &amp; Pressure Telemetry
+          Water quality and pressure
         </p>
 
         <div className="flex items-center gap-2">

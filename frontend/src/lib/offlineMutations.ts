@@ -1,3 +1,4 @@
+import {saveSharedPowerReading} from '@/features/wells/saveSharedPower';
 import type { QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
@@ -207,44 +208,7 @@ export function registerOfflineMutationDefaults(client: QueryClient): void {
 
   // 7. Well Shared Power
   client.setMutationDefaults(['save-well-shared-power'], {
-    mutationFn: async ({ val, primaryWellId, prevPower, customDtIso, plantId, userId }: {
-      val: number;
-      primaryWellId: string;
-      prevPower: number | null;
-      customDtIso: string;
-      plantId?: string;
-      userId?: string | null;
-    }) => {
-      const startOfDay = new Date();
-      startOfDay.setHours(0, 0, 0, 0);
-      const { data: todayRecs, error: fetchErr } = await supabase
-        .from('well_readings')
-        .select('id')
-        .eq('well_id', primaryWellId)
-        .gte('reading_datetime', startOfDay.toISOString())
-        .order('reading_datetime', { ascending: false })
-        .limit(1);
-      if (fetchErr) throw fetchErr;
-      if (todayRecs?.length) {
-        const { error } = await supabase
-          .from('well_readings')
-          .update({ power_meter_reading: val })
-          .eq('id', todayRecs[0].id);
-        if (error) throw error;
-      } else if (plantId) {
-        const insertPayload: WellInsert = {
-          well_id: primaryWellId,
-          plant_id: plantId,
-          current_reading: prevPower ?? 0,
-          previous_reading: prevPower ?? null,
-          power_meter_reading: val,
-          recorded_by: userId ?? null,
-          reading_datetime: customDtIso,
-        };
-        const { error } = await supabase.from('well_readings').insert(insertPayload);
-        if (error) throw error;
-      }
-    },
+    mutationFn: saveSharedPowerReading,
   });
 
   // 8. Well Gap Reason

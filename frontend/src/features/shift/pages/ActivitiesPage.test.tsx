@@ -83,3 +83,11 @@ it('does not open a train form from a restricted deep link', () => {
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByText('RO monitoring')).toBeNull();
 });
+
+it('goes directly to the only train when logging and leaves hourly samples in that form',async()=>{
+ state.hourly=true;
+ open();
+ expect(screen.queryByText('Water quality')).toBeNull();
+ fireEvent.click(screen.getByText('RO monitoring'));
+ expect(await screen.findByText('Finish t1')).toBeVisible();
+});

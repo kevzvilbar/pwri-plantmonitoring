@@ -5,10 +5,10 @@ describe('activity history', () => {
   const row = { id: 'a', reading_datetime: '2026-06-01T02:00:00Z', current_reading: 0, daily_volume: 0 };
   const meter = sources.find((s) => s.table === 'well_readings')!;
   const start = Date.parse(row.reading_datetime);
-  it('uses local midnights across month boundaries', () => {
+  it('uses Manila midnights across month boundaries', () => {
     const [from, to] = bounds('2026-12-31');
-    expect(new Date(from)).toEqual(new Date(2026, 11, 31));
-    expect(new Date(to)).toEqual(new Date(2027, 0, 1));
+    expect(new Date(from)).toEqual(new Date('2026-12-31T00:00:00+08:00'));
+    expect(new Date(to)).toEqual(new Date('2027-01-01T00:00:00+08:00'));
   });
   it('preserves date-only blending records without inventing a time or operator', () => {
     const entry = toEntry(

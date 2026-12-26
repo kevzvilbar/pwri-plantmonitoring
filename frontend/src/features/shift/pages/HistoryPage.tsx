@@ -1,3 +1,4 @@
+import {fmtIsoDate,fmtTime,fmtDateTime} from '@/shared/format';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, format, parseISO } from 'date-fns';
@@ -39,7 +40,7 @@ export function HistoryList({ entries, select }: { entries: RecordItem[]; select
                 dateTime={e.at}
                 className="row-span-3 font-mono text-xs text-muted-foreground sm:row-span-1"
               >
-                {e.at.length === 10 ? '—' : format(parseISO(e.at), 'HH:mm')}
+                {e.at.length === 10 ? '—' : fmtTime(e.at)}
               </time>
               <span className="font-semibold text-primary">{recordTitle(e)}</span>
               <span className="truncate text-muted-foreground">{e.operator}</span>
@@ -106,7 +107,7 @@ function Detail({
       }}
       title={recordTitle(e)}
       description={
-        format(parseISO(e.at), e.at.length === 10 ? 'd MMM yyyy' : 'd MMM yyyy, HH:mm') + ' · ' + e.operator
+        (e.at.length === 10 ? format(parseISO(e.at),'d MMM yyyy') : fmtDateTime(e.at)) + ' · ' + e.operator
       }
       variant="fullscreen-mobile"
       className="md:max-w-2xl"
@@ -124,7 +125,7 @@ function Detail({
       {edits.isError && <p>Edit history unavailable.</p>}
       {edits.data?.map((edit) => (
         <p key={edit.id} className="border-t py-3 text-sm">
-          {[format(parseISO(edit.edited_at), 'd MMM HH:mm'), edit.action, edit.actor_label, edit.reason]
+          {[fmtDateTime(edit.edited_at), edit.action, edit.actor_label, edit.reason]
             .filter(Boolean)
             .join(' · ')}
         </p>
@@ -151,7 +152,7 @@ export default function HistoryPage({ active }: { active: ActivePlant }) {
   const can = useCan();
   const { user, activeOperator } = useAuth();
   const viewer = [user?.id, activeOperator?.id].join(':');
-  const today = dateKey(useNow());
+  const today = fmtIsoDate(useNow());
   const [date, setDate] = useState('');
   const day = date || today;
   const [kind, setKind] = useState('');

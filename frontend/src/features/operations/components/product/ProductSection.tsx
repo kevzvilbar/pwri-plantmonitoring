@@ -1,4 +1,4 @@
-import { isToday } from 'date-fns';
+import {fmtIsoDate} from '@/shared/format';
 import React, { useState } from 'react';
 import { ActivePlantChip } from '@/components/ActivePlantChip';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -183,8 +183,8 @@ export function ProductForm({ highlightId }: { highlightId?: string | null } = {
             ) : meters?.length ? (
               <MobileCarousel
                 loading={checkingToday}
-                meter={m => ({ id: m.id, name: m.name, derived: !!m.is_derived,
-                  recorded: !!latestByMeter[m.id] && isToday(new Date(latestByMeter[m.id].reading_datetime)) })}
+                meter={m => ({ id: m.id, name: m.name, inactive: m.status==='Inactive', explained: !!gapReasonsByMeter[m.id], derived: !!m.is_derived,
+                  recorded: !!latestByMeter[m.id] && fmtIsoDate(latestByMeter[m.id].reading_datetime)===fmtIsoDate(new Date()) })}
                 isMobile={isMobile}
                 items={meters ?? []}
                 renderItem={(m: any) => (

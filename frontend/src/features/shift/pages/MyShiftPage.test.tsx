@@ -1,3 +1,4 @@
+import {meterChecks,plantShift} from '../plantDay';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -196,4 +197,27 @@ it('schedules outstanding shift samples after hourly readings and before daily w
   expect(result.nextDue?.route).toBe('/activities?task=shift_quality&origin=shift&plant=p&train=a');
   expect(result.completed).toBe(1);
   expect(result.total).toBe(3);
+});
+
+it('counts actual active manual meters and sends the operator to the named missing one',()=>{
+ const checks=meterChecks([
+   {id:'one',name:'Well 1'},{id:'two',name:'Well 2'},{id:'three',name:'Well 3'},
+   {id:'four',name:'Well 4',status:'Inactive'},{id:'five',name:'Well 5',is_derived:true}
+ ],['one','one','four','other'],['one','two']);
+ expect(checks.map(c=>c.state)).toEqual(['Due today','Recorded','Explained']);
+ const result=computeShiftProgress({trains:[],hourlyGaps:[],activePlantId:'north',dailySteps:[
+   {key:'well',label:'Wells',detail:'2/3',checks,done:false,route:'/operations'}
+ ]});
+ expect(result.total).toBe(3);
+ expect(result.completed).toBe(2);
+ expect(result.nextDue?.label).toBe('Well 3');
+ expect(result.nextDue?.route).toBe('/activities?origin=shift&task=well&plant=north&asset=three');
+});
+it('keeps the overnight sampling shift across a Manila date boundary',()=>{
+ const start=plantShift(new Date('2026-12-31T16:03:00Z')).start;
+ expect(start.toISOString()).toBe('2026-12-31T15:00:00.000Z');
+});
+it('schedules separate train energy only after the hourly reading and shift sample',()=>{
+ const result=computeShiftProgress({trains:[{id:'r',label:'RO 1',plantId:'p',loggedThisHour:true,qualityRecorded:true,powerRecorded:false}],hourlyGaps:[],dailySteps:[]});
+ expect(result.nextDue?.route).toBe('/activities?task=power_reading&origin=shift&plant=p&train=r');
 });

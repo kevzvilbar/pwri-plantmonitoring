@@ -1,3 +1,5 @@
+import {saveSharedPowerReading} from '@/features/wells/saveSharedPower';
+import {fmtIsoDate} from '@/shared/format';
 import { useReadingSaved } from '@/components/OdometerRollerInput/MeterRound';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -214,37 +216,7 @@ export function useWellRowActions({
 
   const saveSharedPowerMutation = useMutation({
     mutationKey: ['save-well-shared-power', well.id],
-    mutationFn: async ({ val, primaryWellId, prevPower, customDtIso, plantId: overridePlantId, userId: overrideUserId }: {
-      val: number;
-      primaryWellId: string;
-      prevPower: number | null;
-      customDtIso: string;
-      plantId?: string;
-      userId?: string | null;
-    }) => {
-      const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-      const { data: todayRecs, error: fetchErr } = await supabase
-        .from('well_readings').select('id')
-        .eq('well_id', primaryWellId)
-        .gte('reading_datetime', startOfDay.toISOString())
-        .order('reading_datetime', { ascending: false }).limit(1);
-      if (fetchErr) throw fetchErr;
-      if (todayRecs?.length) {
-        const { error } = await supabase.from('well_readings')
-          .update({ power_meter_reading: val }).eq('id', (todayRecs[0] as any).id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('well_readings').insert({
-          well_id: primaryWellId,
-          plant_id: overridePlantId ?? plantId,
-          current_reading: prevPower ?? 0,
-          power_meter_reading: val,
-          recorded_by: overrideUserId !== undefined ? overrideUserId : userId,
-          reading_datetime: customDtIso,
-        } as any);
-        if (error) throw error;
-      }
-    },
+    mutationFn: saveSharedPowerReading,
   });
 
   const saveGapReasonMutation = useMutation({
@@ -628,15 +600,13 @@ export function useWellRowActions({
       await saveSharedPowerMutation.mutateAsync({
         val,
         primaryWellId: sharedPower.primaryWellId,
-        prevPower: sharedPower.previousPower ?? null,
         customDtIso: new Date(customDt).toISOString(),
         plantId,
-        userId,
       });
       toast.success(`${sharedPower.groupName}: power meter saved`);
       setSharedPowerReading(''); onSaved();
     } catch (error: any) {
-      toast.error(friendlyError(error));
+      toast.error(error instanceof Error?error.message:friendlyError(error));
     } finally {
       setSavingSharedPower(false);
     }
@@ -644,7 +614,7 @@ export function useWellRowActions({
 
   const saveGapReason = useCallback(async (category: string, detail: string) => {
     setGapSaving(true);
-    const todayDateStr = format(new Date(), 'yyyy-MM-dd');
+    const todayDateStr = fmtIsoDate(new Date());
     try {
       await saveGapReasonMutation.mutateAsync({
         entity_type: 'well', entity_id: well.id, plant_id: plantId,

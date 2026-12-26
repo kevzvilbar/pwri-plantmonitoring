@@ -1,3 +1,5 @@
+import {useNow} from '@/hooks/useNow';
+import {fmtIsoDate} from '@/shared/format';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { ActivePlantChip } from '@/components/ActivePlantChip';
 import { useActivePlant } from '@/hooks/useActivePlant';
@@ -238,15 +240,16 @@ export function LocatorReadingForm({ highlightId }: { highlightId?: string | nul
     return latest;
   }, [latestReadingsRaw]);
 
+  const todayDateStr = fmtIsoDate(useNow());
   const { todayByLocator, avgByLocator } = useMemo(() => {
     const today: Record<string, any[]> = {};
     const avgs: Record<string, number | null> = {};
-    const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+
     // 10-day window for average flow-rate computation (not 30-day raw volume)
     const tenDaysAgo = new Date(); tenDaysAgo.setDate(tenDaysAgo.getDate() - 10);
     const readingsByLocator: Record<string, any[]> = {};
     recentReadings?.forEach((r: any) => {
-      if (new Date(r.reading_datetime) >= startOfDay) (today[r.locator_id] ||= []).push(r);
+      if (fmtIsoDate(r.reading_datetime) === todayDateStr) (today[r.locator_id] ||= []).push(r);
       // Collect readings within the 10-day window for Q=V/t computation
       if (new Date(r.reading_datetime) >= tenDaysAgo)
         (readingsByLocator[r.locator_id] ||= []).push(r);
@@ -266,10 +269,10 @@ export function LocatorReadingForm({ highlightId }: { highlightId?: string | nul
       avgs[locId] = flowRates.length ? flowRates.reduce((s, n) => s + n, 0) / flowRates.length : null;
     }
     return { todayByLocator: today, avgByLocator: avgs };
-  }, [recentReadings]);
+  }, [recentReadings,todayDateStr]);
 
   // "No reading — why?" gap reasons logged for today, keyed by locator ID.
-  const todayDateStr = format(new Date(), 'yyyy-MM-dd');
+
   const { data: gapReasons } = useQuery({
     queryKey: ['locator-gap-reasons', plantId, todayDateStr],
     enabled: !!plantId,
@@ -326,7 +329,7 @@ export function LocatorReadingForm({ highlightId }: { highlightId?: string | nul
           {locators?.length ? (
             <MobileCarousel
               loading={checkingToday}
-              meter={l => ({ id: l.id, name: l.name, recorded: !!todayByLocator[l.id]?.length, derived: !!l.is_derived })}
+              meter={l => ({ id: l.id, name: l.name, inactive: l.status==='Inactive', explained: !!gapReasonsByLocator[l.id], recorded: !!todayByLocator[l.id]?.length, derived: !!l.is_derived })}
               isMobile={isMobile}
               items={locators ?? []}
               renderItem={(l: any) => (

@@ -33,9 +33,9 @@ describe('Shift Monitoring & Handover Definitions (shifts.ts)', () => {
 
   describe('getCurrentShift', () => {
     it('returns Shift A for times between 07:00 and 14:59', () => {
-      const at0700 = new Date('2026-09-12T07:00:00');
-      const at1130 = new Date('2026-09-12T11:30:00');
-      const at1459 = new Date('2026-09-12T14:59:59');
+      const at0700 = new Date('2026-09-12T07:00:00+08:00');
+      const at1130 = new Date('2026-09-12T11:30:00+08:00');
+      const at1459 = new Date('2026-09-12T14:59:59+08:00');
 
       expect(getCurrentShift(at0700).code).toBe('A');
       expect(getCurrentShift(at1130).code).toBe('A');
@@ -43,9 +43,9 @@ describe('Shift Monitoring & Handover Definitions (shifts.ts)', () => {
     });
 
     it('returns Shift B for times between 15:00 and 22:59', () => {
-      const at1500 = new Date('2026-09-12T15:00:00');
-      const at1830 = new Date('2026-09-12T18:30:00');
-      const at2259 = new Date('2026-09-12T22:59:59');
+      const at1500 = new Date('2026-09-12T15:00:00+08:00');
+      const at1830 = new Date('2026-09-12T18:30:00+08:00');
+      const at2259 = new Date('2026-09-12T22:59:59+08:00');
 
       expect(getCurrentShift(at1500).code).toBe('B');
       expect(getCurrentShift(at1830).code).toBe('B');
@@ -53,10 +53,10 @@ describe('Shift Monitoring & Handover Definitions (shifts.ts)', () => {
     });
 
     it('returns Shift C for night hours (23:00 to 06:59)', () => {
-      const at2300 = new Date('2026-09-12T23:00:00');
-      const atMidnight = new Date('2026-09-13T00:00:00');
-      const at0330 = new Date('2026-09-13T03:30:00');
-      const at0659 = new Date('2026-09-13T06:59:59');
+      const at2300 = new Date('2026-09-12T23:00:00+08:00');
+      const atMidnight = new Date('2026-09-13T00:00:00+08:00');
+      const at0330 = new Date('2026-09-13T03:30:00+08:00');
+      const at0659 = new Date('2026-09-13T06:59:59+08:00');
 
       expect(getCurrentShift(at2300).code).toBe('C');
       expect(getCurrentShift(atMidnight).code).toBe('C');
@@ -67,8 +67,8 @@ describe('Shift Monitoring & Handover Definitions (shifts.ts)', () => {
 
   describe('getShiftCycleKey', () => {
     it('generates correct cycle key for Shift A and B on the same calendar day', () => {
-      const at0800 = new Date(2026, 8, 12, 8, 0, 0); // 2026-09-12 08:00
-      const at1600 = new Date(2026, 8, 12, 16, 0, 0); // 2026-09-12 16:00
+      const at0800 = new Date('2026-09-12T08:00:00+08:00'); // 2026-09-12 08:00
+      const at1600 = new Date('2026-09-12T16:00:00+08:00'); // 2026-09-12 16:00
 
       expect(getShiftCycleKey(at0800)).toBe('2026-09-12_Shift_A');
       expect(getShiftCycleKey(at1600)).toBe('2026-09-12_Shift_B');
@@ -76,19 +76,19 @@ describe('Shift Monitoring & Handover Definitions (shifts.ts)', () => {
 
     it('generates correct cycle key for Shift C spanning midnight to 06:59', () => {
       // 23:30 on Sept 12 -> 2026-09-12_Shift_C
-      const at2330 = new Date(2026, 8, 12, 23, 30, 0);
+      const at2330 = new Date('2026-09-12T23:30:00+08:00');
       expect(getShiftCycleKey(at2330)).toBe('2026-09-12_Shift_C');
 
       // 02:15 on Sept 13 (before 07:00 AM) -> maps back to Sept 12
-      const at0215 = new Date(2026, 8, 13, 2, 15, 0);
+      const at0215 = new Date('2026-09-13T02:15:00+08:00');
       expect(getShiftCycleKey(at0215)).toBe('2026-09-12_Shift_C');
 
       // 06:59 on Sept 13 -> maps back to Sept 12
-      const at0659 = new Date(2026, 8, 13, 6, 59, 0);
+      const at0659 = new Date('2026-09-13T06:59:00+08:00');
       expect(getShiftCycleKey(at0659)).toBe('2026-09-12_Shift_C');
 
       // 07:00 on Sept 13 -> new shift A on Sept 13
-      const at0700 = new Date(2026, 8, 13, 7, 0, 0);
+      const at0700 = new Date('2026-09-13T07:00:00+08:00');
       expect(getShiftCycleKey(at0700)).toBe('2026-09-13_Shift_A');
     });
   });

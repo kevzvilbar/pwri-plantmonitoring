@@ -1,6 +1,8 @@
+import {fmtIsoDate,fmtDateTime} from '@/shared/format';
+import {useNow} from '@/hooks/useNow';
+import {plantDayBounds} from '@/features/shift/plantDay';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { format, isSameDay } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -72,17 +74,18 @@ export function TrainPowerDialog({
     [trains, trainId],
   );
 
-  const { data: targetRow, isLoading: targetLoading } = useQuery<TodayRoRow | null>({
-    queryKey: ['ro-power-target-today', trainId],
+  const day = fmtIsoDate(useNow());
+  const { data: targetRow, isLoading: targetLoading, isError: targetFailed, isPaused: targetPaused, refetch: retryTarget } = useQuery<TodayRoRow | null>({
+    queryKey: ['ro-power-target-today', trainId, day],
     enabled: open && Boolean(trainId),
     queryFn: async () => {
-      const startOfDay = new Date();
-      startOfDay.setHours(0, 0, 0, 0);
+      const [start,end] = plantDayBounds(day);
       const { data, error } = await supabase
         .from('ro_train_readings')
         .select('id, reading_datetime, feed_flow, permeate_flow, incomplete_reason')
+        .eq('plant_id', plantId)
         .eq('train_id', trainId)
-        .gte('reading_datetime', startOfDay.toISOString())
+        .gte('reading_datetime',start).lt('reading_datetime',end)
         .order('reading_datetime', { ascending: false })
         .limit(30);
       if (error) throw error;
@@ -91,7 +94,7 @@ export function TrainPowerDialog({
     },
   });
 
-  const { data: baseline } = useQuery<PowerBaseline>({
+  const { data: baseline, isError: baselineFailed, isPaused: baselinePaused, refetch: retryBaseline } = useQuery<PowerBaseline>({
     queryKey: ['ro-power-dialog-baseline', trainId, targetRow?.id ?? 'none'],
     enabled: open && Boolean(trainId) && Boolean(targetRow),
     queryFn: async () => {
@@ -99,6 +102,7 @@ export function TrainPowerDialog({
       const { data: last, error } = await supabase
         .from('ro_train_readings')
         .select('reading_datetime, power_meter_reading_kwh')
+        .eq('plant_id', plantId)
         .eq('train_id', trainId)
         .not('power_meter_reading_kwh', 'is', null)
         .lt('reading_datetime', targetAt)
@@ -116,6 +120,7 @@ export function TrainPowerDialog({
       const { data: intervalRows, error: intervalErr } = await supabase
         .from('ro_train_readings')
         .select('permeate_meter_delta')
+        .eq('plant_id', plantId)
         .eq('train_id', trainId)
         .gt('reading_datetime', last.reading_datetime)
         .lte('reading_datetime', targetAt)
@@ -133,7 +138,7 @@ export function TrainPowerDialog({
         minutes,
         volume,
         lastAt: last.reading_datetime,
-        recordedToday: isSameDay(from, to),
+        recordedToday: fmtIsoDate(from) === fmtIsoDate(to),
       };
     },
   });
@@ -149,7 +154,9 @@ export function TrainPowerDialog({
     [baseline, reading],
   );
 
+  const unavailable = targetFailed || targetPaused || !baseline || baselineFailed || baselinePaused;
   const handleSave = async () => {
+    if (unavailable || saving) return;
     setErrorMsg(null);
     if (!targetRow) {
       setErrorMsg('No active hourly reading found today yet.');
@@ -184,7 +191,10 @@ export function TrainPowerDialog({
           shared_power_meter_group: selectedTrain?.shared_power_meter_group ?? null,
         })
         .eq('id', targetRow.id)
-        .eq('plant_id', plantId);
+        .eq('plant_id', plantId)
+        .eq('train_id', trainId)
+        .select('id')
+        .single();
       if (error) throw error;
 
       toast.success(
@@ -192,6 +202,7 @@ export function TrainPowerDialog({
       );
       hapticTick();
       await Promise.all([
+        qc.invalidateQueries({ queryKey: ['my-shift-summary'] }),
         qc.invalidateQueries({ queryKey: ['ro-power-period'] }),
         qc.invalidateQueries({ queryKey: ['ro-power-target-today'] }),
         qc.invalidateQueries({ queryKey: ['ro-power-dialog-baseline'] }),
@@ -232,7 +243,7 @@ export function TrainPowerDialog({
             <Button
               type="button"
               onClick={() => void handleSave()}
-              disabled={saving}
+              disabled={saving || unavailable}
               aria-busy={saving}
               className="min-h-10 gap-2"
             >
@@ -282,11 +293,28 @@ export function TrainPowerDialog({
           </p>
         )}
 
+        {(targetFailed || targetPaused) && (
+          <p role="alert" className="text-sm">
+            Couldn’t check hourly readings.{' '}
+            <button type="button" className="underline" onClick={() => void retryTarget()}>Retry</button>
+          </p>
+        )}
+
+        {targetRow && (baselineFailed || baselinePaused) && (
+          <p role="alert" className="text-sm">
+            Couldn’t check the previous power reading.{' '}
+            <button type="button" className="underline" onClick={() => void retryBaseline()}>Retry</button>
+          </p>
+        )}
+        {targetRow && !baseline && !baselineFailed && !baselinePaused && (
+          <p role="status" className="text-sm">Checking the previous power reading…</p>
+        )}
+
         {targetLoading && (
           <p role="status" className="text-xs text-muted-foreground">Checking today&apos;s readings…</p>
         )}
 
-        {!targetLoading && !targetRow && (
+        {!targetLoading && !targetFailed && !targetPaused && !targetRow && (
           <div className="rounded-md border border-warn/40 bg-warn/10 p-3 text-xs text-foreground space-y-1">
             <p className="font-semibold text-warn-text">No hourly reading logged today yet</p>
             <p className="text-muted-foreground">
@@ -298,11 +326,11 @@ export function TrainPowerDialog({
         {!targetLoading && targetRow && (
           <>
             <p className="text-xs text-muted-foreground tabular-nums">
-              Attaching to {format(new Date(targetRow.reading_datetime), 'd MMM, HH:mm')} reading.
+              Attaching to {fmtDateTime(targetRow.reading_datetime)} reading.
               {baseline?.previous != null && (
                 <> Previous: {baseline.previous.toLocaleString('en-PH', { maximumFractionDigits: 2 })} kWh</>
               )}
-              {baseline?.lastAt && <> ({format(new Date(baseline.lastAt), 'd MMM, HH:mm')})</>}
+              {baseline?.lastAt && <> ({fmtDateTime(baseline.lastAt)})</>}
             </p>
 
             <div className="space-y-1">
