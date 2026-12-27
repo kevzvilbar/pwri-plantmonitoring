@@ -1,23 +1,15 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { STALE_READING_HOURS } from '@/lib/format';
+import { fmtIsoDate } from '@/lib/format';
 import { ensureLocators, ensureWells } from '@/lib/referenceData';
 
 /**
- * Detects Active wells/locators with no reading in > STALE_READING_HOURS
- * (48h — the same cutoff WellsList.tsx/LocatorsList.tsx's per-row "Last
- * reading" badge turns 'danger' at, via lib/format.ts's
- * lastReadingFreshness) so the notification bell and the list-page badges
- * always agree on what counts as stale.
+ * Detects Active wells/locators that missed the daily reading: nothing
+ * yesterday or today (Manila calendar days) and no gap reason logged for
+ * yesterday. A day only counts as missed once it has ended.
  *
- * Unlike useTrainAutoOffline, this hook is read-only — it never writes
- * `status`. Wells/locators only surface in their reading-entry forms
- * (WellSection.tsx, LocatorSection.tsx) while status='Active', so an
- * auto-flip to 'Inactive' on a data gap would hide the very entity an
- * operator needs to log a catch-up reading for. Silence is surfaced as an
- * alert instead, exactly like the "Umapad has had no data for days but
- * still shows Active" report this was written for — the fix is telling
- * someone, not quietly relabeling the equipment.
+ * Read-only: it never changes `status`, because an inactive asset would drop
+ * out of the very forms an operator needs to log a catch-up reading.
  */
 export interface ReadingGap {
   entity_id: string;
@@ -42,6 +34,12 @@ export function gapDescription(g: Pick<ReadingGap, 'last_reading_at' | 'hours_ga
   }
   const days = (g.hours_gap / 24).toFixed(g.hours_gap >= 24 ? 0 : 1);
   return `No reading in ${days}d — check the meter/connectivity or log a reading`;
+}
+
+/** True when the last reading is older than the start of yesterday in Manila. */
+export function missedDailyReading(last: string | null, now = Date.now()): boolean {
+  if (!last) return true;
+  return fmtIsoDate(last) < fmtIsoDate(new Date(now - 86_400_000));
 }
 
 type EntityKind = 'well' | 'locator';
@@ -81,6 +79,15 @@ async function fetchReadingGaps(qc: QueryClient, kind: EntityKind, plantIds: str
   (latest ?? []).forEach((r: any) => { lastByEntity.set(r[idCol], r.reading_datetime); });
 
   const now = Date.now();
+  const { data: reasons, error: reasonErr } = await supabase
+    .from('reading_gap_reasons')
+    .select('entity_id')
+    .in('plant_id', plantIds)
+    .eq('entity_type', kind)
+    .eq('gap_date', fmtIsoDate(new Date(now - 86_400_000)))
+    .eq('meter_key', '');
+  if (reasonErr) throw reasonErr;
+  const explained = new Set((reasons ?? []).map((r) => r.entity_id));
   return entities
     .map((e) => {
       const last = lastByEntity.get(e.id) ?? null;
@@ -90,7 +97,7 @@ async function fetchReadingGaps(qc: QueryClient, kind: EntityKind, plantIds: str
         last_reading_at: last, hours_gap: hours,
       };
     })
-    .filter((g) => g.hours_gap > STALE_READING_HOURS);
+    .filter((g) => missedDailyReading(g.last_reading_at, now) && !explained.has(g.entity_id));
 }
 
 export function useReadingGaps(plantIds: string[]) {

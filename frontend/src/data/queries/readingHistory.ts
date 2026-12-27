@@ -223,9 +223,6 @@ export async function resyncLocatorChain(locatorId: string): Promise<void> {
       .eq('id', u.id)));
   }
 
-  if (staleEstimatedIds.length || updates.length) {
-    void Promise.resolve(supabase.rpc('fn_backfill_missing_readings', { p_lookback_days: 14 })).catch(() => {});
-  }
 }
 
 /**

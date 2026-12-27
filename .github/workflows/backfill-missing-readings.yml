@@ -9,11 +9,7 @@ name: Backfill Missing Readings Sweep
 # human entries (is_estimated = false).
 
 on:
-  schedule:
-    - cron: '10 16 * * *'   # 16:10 UTC = 00:10 PHT next day
-    - cron: '10 0 * * *'    # 00:10 UTC = 08:10 PHT
-    - cron: '10 8 * * *'    # 08:10 UTC = 16:10 PHT
-    - cron: '45 15 * * *'  # 15:45 UTC = 23:45 PHT — same-day best-effort sweep
+  # No schedule: a required daily reading must not be filled in automatically.
   workflow_dispatch:
     inputs:
       date:

@@ -112,7 +112,6 @@ export function useReadingHistoryActions(options: {
       options.qc.invalidateQueries({ queryKey: options.queryKey });
     }
 
-    (supabase.rpc as any)('fn_backfill_missing_readings', { p_lookback_days: 14 }).catch(() => {});
   };
 
   const startEdit = (r: any) => {
