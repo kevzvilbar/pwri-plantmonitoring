@@ -29,6 +29,20 @@ function blockedResponse(): Response {
 }
 
 export const supabaseFetch: typeof fetch = async (input, init) => {
+  if (import.meta.env.VITE_GUIZO_PILOT === '1') {
+    const request = input instanceof Request ? input : null;
+    const method = (init?.method ?? request?.method ?? 'GET').toUpperCase();
+    const path = new URL(request?.url ?? String(input), location.origin).pathname;
+    if (!['HEAD', 'GET', 'OPTIONS'].includes(method) && !path.startsWith('/auth/')) {
+      const auth = new Headers(init?.headers ?? request?.headers).get('authorization');
+      const pilot = window as Window & { guizoWrite?: (token?: string) => Promise<boolean> };
+      if (!await pilot.guizoWrite?.(auth?.replace(/^Bearer /i, ''))) {
+        return new Response(JSON.stringify({ message: 'Pilot paused. Reading was not sent.' }), {
+          status: 403, headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    }
+  }
   const { isRestRead } = describe(input, init);
   let gate: ReturnType<typeof gateRead> = 'allow';
   if (isRestRead) {

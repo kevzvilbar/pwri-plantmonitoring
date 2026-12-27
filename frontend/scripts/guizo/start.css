@@ -1,0 +1,6 @@
+.guizo{width:min(88vw,380px);margin:12vh auto;padding:24px;font:16px/1.5 system-ui;color:#143238;background:white;border-radius:12px;border:1px solid #cadad8}
+.guizo::backdrop{background:#102e32e0}
+.guizo h1{font-size:24px;font-weight:600;margin:8px 0 16px}
+.guizo a{display:block;text-decoration:underline;color:#075f60;margin-top:22px}
+.guizo input,.guizo button{display:block;box-sizing:border-box;width:100%;border:1px solid #90aaa9;padding:12px;margin:8px 0 14px;font:inherit;border-radius:6px}
+.guizo button{background:#075f60;color:white;cursor:pointer;margin-top:18px}

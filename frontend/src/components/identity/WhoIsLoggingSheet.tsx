@@ -76,6 +76,7 @@ export function WhoIsLoggingSheet({
   onCancelSave,
   pinSlot,
 }: WhoIsLoggingSheetProps) {
+  const personalLogin = import.meta.env.VITE_GUIZO_PILOT === '1';
   const { user, profile, activeOperator, signOut } = useAuth();
   const queryClient = useQueryClient();
   const selectedPlantId = usePlantStore((s) => s.selectedPlantId);
@@ -104,15 +105,16 @@ export function WhoIsLoggingSheet({
   );
   const sharedPlant = plantAssignments[0] ?? selectedPlantId ?? '';
 
-  const { data: peers = [], isLoading: loadingPeers } = useEligiblePlantPeers(
+  const { data: assignedPeers = [], isLoading: loadingPeers } = useEligiblePlantPeers(
     plantAssignments,
-    open && (mode === 'switch' || mode === 'handover'),
+    !personalLogin && open && (mode === 'switch' || mode === 'handover'),
   );
 
+  const peers = personalLogin ? [] : assignedPeers;
   const { data: activeDuty } = useQuery({
     queryKey: ['active-shift-duty', sharedPlant, currentOpId, cycleKey],
     queryFn: () => fetchActiveShiftDuty(sharedPlant, currentOpId, cycleKey),
-    enabled: Boolean(open && mode === 'switch' && sharedPlant && currentOpId),
+    enabled: Boolean(!personalLogin && open && mode === 'switch' && sharedPlant && currentOpId),
   });
 
   const partnerId = activeDuty?.is_dual_duty
@@ -276,7 +278,9 @@ export function WhoIsLoggingSheet({
       ? 'Shift Handover Verification'
       : "Who's logging?";
 
-  const descriptionText = isConfirmSave
+  const descriptionText = personalLogin && mode === 'switch'
+    ? 'Each pilot operator must sign in with their own account. Sync pending readings before signing out.'
+    : isConfirmSave
     ? 'This phone has been idle or the shift changed. Confirm your name so this reading is attributed correctly.'
     : isHandover
       ? 'Confirm who is actively on duty for this shift so readings and KPIs are credited accurately.'
@@ -419,18 +423,18 @@ export function WhoIsLoggingSheet({
                 type="button"
                 variant="outline"
                 disabled={busy}
-                onClick={() => setHandoverPickerOpen(true)}
+                onClick={() => personalLogin ? void signOut() : setHandoverPickerOpen(true)}
                 className="min-h-11 w-full gap-2"
               >
                 <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Someone else is taking over</span>
+                <span>{personalLogin ? 'Sign out for handover' : 'Someone else is taking over'}</span>
               </Button>
             </div>
           </div>
         )}
 
         {/* Active Partner Controls (Switch Mode) */}
-        {mode === 'switch' && (
+        {!personalLogin && mode === 'switch' && (
           <div className="rounded-lg border border-border bg-card p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-foreground">Pair-duty</span>
@@ -484,7 +488,7 @@ export function WhoIsLoggingSheet({
         )}
 
         {/* Unified Peer Picker (Operators + Technicians) */}
-        {showPeerList && (
+        {showPeerList && !personalLogin && (
           <div className="space-y-2">
             {peers.length > 5 && (
               <div className="relative">
@@ -578,7 +582,7 @@ export function WhoIsLoggingSheet({
         {pinSlot}
 
         {/* Shared-device sign-out action (handover mode) */}
-        {isHandover && (
+        {(isHandover || (personalLogin && mode === 'switch')) && (
           <div className="border-t border-border pt-2 flex justify-end">
             <Button
               type="button"

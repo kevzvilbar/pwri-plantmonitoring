@@ -149,7 +149,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch { /* ignore storage errors */ }
-    await supabase.auth.signOut();
+    if (import.meta.env.VITE_GUIZO_PILOT === '1') {
+      await supabase.auth.signOut({ scope: 'local' });
+    } else {
+      await supabase.auth.signOut();
+    }
   };
 
   const isAdmin = roles.includes('Admin');

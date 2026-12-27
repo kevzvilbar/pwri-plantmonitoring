@@ -54,7 +54,7 @@ window.addEventListener('load', () => {
 // registerType is "prompt": a new service worker waits until activated here, so a
 // tab is only reloaded when it has been idle and nothing is mid-save — or when
 // the operator clicks the toast. See lib/pwaUpdate.ts.
-if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+if (import.meta.env.VITE_GUIZO_PILOT !== '1' && typeof window !== "undefined" && "serviceWorker" in navigator) {
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh: () => controller.onNeedRefresh(),
