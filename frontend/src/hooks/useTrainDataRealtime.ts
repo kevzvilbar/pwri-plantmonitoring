@@ -118,6 +118,7 @@ export const TABLE_INVALIDATION_KEYS: Record<string, string[]> = {
     'locator-readings',
     'locator-gaps',
     'locator-reading-gaps',
+    'daily-missed-alerts',
     'locator-gap-reasons',
     'derived-review-flag',
     'reading-coverage',

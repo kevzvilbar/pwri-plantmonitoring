@@ -9,6 +9,7 @@ import {
 import { computeRate, classifyDeviation } from '@/lib/flowRateGuards';
 import type { PlantAlert, PlantAlertSeverity } from '@/store/alertStore';
 import { useReadingGaps, type ReadingGap, gapDescription } from '@/hooks/useReadingGaps';
+import { useDailyMissedAlerts } from '@/features/readings/hooks/useDailyMissedAlerts';
 import { useTrainHourlyGaps, type TrainHourlyGap } from '@/hooks/useTrainHourlyGaps';
 import { useTrainAutoOffline, type TrainGap } from '@/hooks/useTrainAutoOffline';
 import { DEFAULT_THRESHOLDS, type Thresholds } from '@/features/compliance';
@@ -129,6 +130,7 @@ export function useDashboardAlerts({
   // Alert data hooks
   const internalTrainGaps = useTrainAutoOffline(plantIds);
   const { wellGaps: internalWellGaps, locatorGaps: internalLocatorGaps } = useReadingGaps(plantIds);
+  const dailyMisses = useDailyMissedAlerts(plantIds);
   const internalTrainHourlyGaps = useTrainHourlyGaps(plantIds);
 
   const trainGaps = propTrainGaps ?? internalTrainGaps;
@@ -504,6 +506,19 @@ export function useDashboardAlerts({
       });
     });
 
+    dailyMisses.forEach((m) => {
+      storeAlerts.push({
+        id:          m.id,
+        severity:    'warning',
+        title:       `${m.name} — no reading`,
+        description: 'Nothing logged yesterday or today',
+        source:      m.kind === 'product' ? 'Product meters' : 'Power',
+        plantId:     m.plantId,
+        timestamp:   Date.now(),
+        linkPath:    buildOperationProblemLink({ tab: m.kind, plantId: m.plantId, highlightId: m.meterId }),
+      });
+    });
+
     if (nrwBreached && nrw != null) {
       storeAlerts.push({
         id:          'nrw-threshold',
@@ -748,7 +763,7 @@ export function useDashboardAlerts({
       clearConditionAlerts(clearedConditionIds);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trainGaps, wellGaps, locatorGaps, trainHourlyGaps, latestRO, chemInv, feedAlerts, selectedPlantId, nrw, nrwBreached,
+  }, [dailyMisses, trainGaps, wellGaps, locatorGaps, trainHourlyGaps, latestRO, chemInv, feedAlerts, selectedPlantId, nrw, nrwBreached,
       pretreatmentAlerts, pumpElectricalAlerts, roMeterSpikes, todayPower, powerIsStale, powerAvgByPlant, plantNameById, thresholdsByPlant]);
 
   return { plantNameById, roMeterSpikes, pretreatmentAlerts, pumpElectricalAlerts };
