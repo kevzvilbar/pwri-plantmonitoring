@@ -10,7 +10,7 @@
  * Supports both Per-Event summary windows and Hour-by-Hour breakdowns.
  */
 
-import { format } from 'date-fns';
+import { plantTimestamp } from './plantTimestamp';
 import { downloadCSVMatrix } from '@/shared/csv';
 import { reasonCategoryLabel } from '@/shared/reasonCodes';
 import { isOfflineReadingRow } from './downtimeRowMerger';
@@ -452,11 +452,12 @@ export function downtimeRecordsToCsvMatrix(
     ];
     const rows = records.map((rec) => {
       const startDate = new Date(rec.startAt);
-      const hourSlot = `${format(startDate, 'HH:00')}–${format(startDate, 'HH:59')}`;
+      const hour = plantTimestamp(startDate).slice(11, 13);
+      const hourSlot = hour + ':00–' + hour + ':59';
       return [
         rec.plantName,
         rec.trainLabel,
-        format(startDate, 'yyyy-MM-dd'),
+        plantTimestamp(startDate).slice(0, 10),
         hourSlot,
         rec.durationHours,
         rec.eventType,
@@ -485,13 +486,13 @@ export function downtimeRecordsToCsvMatrix(
   const rows = records.map((rec) => {
     const startDate = new Date(rec.startAt);
     const endFormatted = rec.endAt
-      ? format(new Date(rec.endAt), 'yyyy-MM-dd HH:mm')
+      ? plantTimestamp(new Date(rec.endAt))
       : 'Ongoing';
     return [
       rec.plantName,
       rec.trainLabel,
-      format(startDate, 'yyyy-MM-dd'),
-      format(startDate, 'yyyy-MM-dd HH:mm'),
+      plantTimestamp(startDate).slice(0, 10),
+      plantTimestamp(startDate),
       endFormatted,
       rec.durationHours,
       rec.eventType,

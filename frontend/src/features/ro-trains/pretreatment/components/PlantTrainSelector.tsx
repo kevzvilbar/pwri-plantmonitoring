@@ -1,7 +1,7 @@
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DateTimePicker } from '@/components/ui/date-picker';
-import { cn } from '@/lib/utils';
+import { plantTimestamp } from '../../lib/plantTimestamp';
 
 export interface PlantTrainSelectorProps {
   plantId: string;
@@ -29,24 +29,31 @@ export function PlantTrainSelector({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <div className="space-y-1.5">
-        <Label htmlFor="pretreat-plant" className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
+        <Label
+          htmlFor="pretreat-plant"
+          className="text-xs font-semibold flex items-center gap-1.5 text-foreground"
+        >
           Plant
         </Label>
-        <Select
-          value={plantId}
-          onValueChange={onPlantChange}
-        >
+        <Select value={plantId} onValueChange={onPlantChange}>
           <SelectTrigger className="h-9 font-medium" id="pretreat-plant">
             <SelectValue placeholder="Select Plant" />
           </SelectTrigger>
           <SelectContent>
-            {plants?.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+            {plants?.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="pretreat-train" className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
+        <Label
+          htmlFor="pretreat-train"
+          className="text-xs font-semibold flex items-center gap-1.5 text-foreground"
+        >
           Train
         </Label>
         <Select value={trainId} onValueChange={onTrainChange} disabled={!plantId}>
@@ -55,7 +62,9 @@ export function PlantTrainSelector({
           </SelectTrigger>
           <SelectContent>
             {trains?.map((t: any) => (
-              <SelectItem key={t.id} value={t.id}>{t.name ?? `Train ${t.train_number}`}</SelectItem>
+              <SelectItem key={t.id} value={t.id}>
+                {t.name ?? `Train ${t.train_number}`}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -63,31 +72,37 @@ export function PlantTrainSelector({
 
       <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor="pretreat-reading-date-amp-time" className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
+          <Label
+            htmlFor="pretreat-reading-date-amp-time"
+            className="text-xs font-semibold flex items-center gap-1.5 text-foreground"
+          >
             Reading time
           </Label>
           {isManager ? (
             <span className="text-3xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-              Editable
+              Device time
             </span>
           ) : (
-            <span className="text-3xs font-medium text-muted-foreground">
-              Current hour
-            </span>
+            <span className="text-3xs font-medium text-muted-foreground">Current hour</span>
           )}
         </div>
-        <DateTimePicker
-          value={dt}
-          onChange={isManager ? onDtChange : undefined}
-          disabled={!isManager}
-          placeholder="Select reading timestamp..."
-          size="default"
-          className={cn(
-            "w-full font-mono-num",
-            !isManager && "cursor-not-allowed opacity-80 bg-muted/30"
-          )}
-          id="pretreat-reading-date-amp-time"
-        />
+        {isManager ? (
+          <DateTimePicker
+            value={dt}
+            onChange={onDtChange}
+            placeholder="Select reading timestamp..."
+            size="default"
+            className="w-full font-mono-num"
+            id="pretreat-reading-date-amp-time"
+          />
+        ) : (
+          <output
+            id="pretreat-reading-date-amp-time"
+            className="block rounded-md border bg-muted/30 px-3 py-2 text-sm tabular-nums"
+          >
+            {Number.isFinite(Date.parse(dt)) ? plantTimestamp(new Date(dt)) + ' PHT' : '—'}
+          </output>
+        )}
       </div>
     </div>
   );

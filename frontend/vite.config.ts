@@ -2,7 +2,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
-import fs from "node:fs";
 import { execSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { cspHashes } from "./vite-plugins/cspHashes";
@@ -87,24 +86,6 @@ export default defineConfig(({ mode }) => ({
           ),
         });
       },
-      closeBundle() {
-        const payload = JSON.stringify(
-          {
-            version: buildMeta.appVersion,
-            versionCore: buildMeta.versionCore,
-            buildDate: buildMeta.buildDate,
-            commit: buildMeta.shortSha,
-            timestamp: Date.now(),
-          },
-          null,
-          2,
-        );
-        try {
-          fs.writeFileSync(path.resolve(__dirname, "dist/version.json"), payload, "utf-8");
-        } catch {
-          /* ignore write errors in read-only environments */
-        }
-      },
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           if (req.url && (req.url === "/version.json" || req.url.startsWith("/version.json?"))) {
@@ -164,7 +145,7 @@ export default defineConfig(({ mode }) => ({
         importScripts: ["sw-push.js"],
       },
     }),
-    ...(mode === 'production'
+    ...(mode === 'production' && process.env.PWRI_LOCAL_PILOT !== '1'
       ? (() => {
           try {
             const { sentryVitePlugin } = require('@sentry/vite-plugin');

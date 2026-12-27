@@ -24,7 +24,7 @@ vi.mock('@tanstack/react-query', () => ({
   useQuery: () => ({ data: 0 }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
-vi.mock('@/features/wells', () => ({ WellReadingForm: () => null }));
+vi.mock('@/features/wells/components/WellSection', () => ({ WellReadingForm: () => null }));
 vi.mock('../components/locators/LocatorSection', () => ({ LocatorReadingForm: () => null }));
 vi.mock('../components/blending/BlendingSection', () => ({ BlendingForm: () => null }));
 vi.mock('../components/product/ProductSection', () => ({ ProductForm: () => null }));

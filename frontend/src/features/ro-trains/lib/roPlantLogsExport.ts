@@ -5,6 +5,8 @@
  * downloads flow through `downloadCSV` (`@/lib/csv`) or `downloadDowntimeCSV`
  * (`./downtimeExport`) so every cell is CWE-1236 formula-safe.
  */
+import { plantDayBounds } from '@/features/shift/plantDay';
+import { plantTimestamp } from './plantTimestamp';
 import { supabase } from '@/integrations/supabase/client';
 import { downloadCSV } from '@/lib/csv';
 import {
@@ -197,10 +199,10 @@ function toEntries(raw: unknown): Record<string, unknown>[] {
 
 function fmtIso(value?: string | null): string {
   if (!value) return '';
+  // Unzoned form inputs already represent the plant clock.
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(value)) return value.slice(0, 16).replace('T', ' ');
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return Number.isNaN(d.getTime()) ? value : plantTimestamp(d);
 }
 
 function fmtVal(value: unknown): string | number {
@@ -374,12 +376,6 @@ export function buildExportFilename(
   return `${slugify(plantName)}_${slugify(scopeLabel)}_${slugify(datasetSlug)}_${dateFrom}_to_${dateTo}.csv`;
 }
 
-function nextDayIsoStart(dateStr: string): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const next = new Date(y, m - 1, d + 1);
-  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}T00:00:00`;
-}
-
 async function fetchPaginated<T>(
   table: 'ro_train_readings' | 'ro_pretreatment_readings' | 'cip_logs',
   selectCols: string,
@@ -461,8 +457,8 @@ export async function exportROPlantLogs({
     trainLabelById.set(t.id, formatTrainLabel(t));
   }
 
-  const startIso = `${dateFrom}T00:00:00`;
-  const endIso = nextDayIsoStart(dateTo);
+  const [startIso] = plantDayBounds(dateFrom);
+  const [, endIso] = plantDayBounds(dateTo);
   const rangeStart = new Date(startIso);
   const rangeEnd = new Date(endIso);
   const scopeLabel = targetTrains.length === 1 ? formatTrainLabel(targetTrains[0]) : 'all_trains';

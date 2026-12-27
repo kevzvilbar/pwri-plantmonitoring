@@ -73,7 +73,7 @@ export type UseKpiDataResult = {
   appraisalStats: { outstanding: number; exceeds: number; meets: number; needsImp: number; unsat: number; avgScore: number; totalEvaluated: number };
 };
 
-function buildTeamMatrix(
+export function buildTeamMatrix(
   plantsWithOps: any[],
   days: string[],
   todayStr: string,

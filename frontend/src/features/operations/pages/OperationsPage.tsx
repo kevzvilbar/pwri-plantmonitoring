@@ -5,7 +5,7 @@ import { useAppStore } from '@/store/appStore';
 import { Button } from '@/components/ui/button';
 
 import { LocatorReadingForm } from '../components/locators/LocatorSection';
-import { WellReadingForm }    from '@/features/wells';
+import { WellReadingForm }    from '@/features/wells/components/WellSection';
 import { BlendingForm }       from '../components/blending/BlendingSection';
 import { ProductForm }        from '../components/product/ProductSection';
 import { PowerForm }          from '../components/power/PowerSection';

@@ -8,7 +8,7 @@ vi.mock('@/hooks/usePlants', () => ({ usePlants: () => ({ data: [] }) }));
 vi.mock('@/hooks/useCustomRoles', () => ({ useMyCustomRole: () => ({ data: null }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: () => ({ select: () => ({ eq: () => ({}) }) }) } }));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: 0 }), useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
-vi.mock('@/features/wells', () => ({ WellReadingForm: ({ highlightId }: { highlightId?: string | null }) => <div data-testid="well-form">{highlightId}</div> }));
+vi.mock('@/features/wells/components/WellSection', () => ({ WellReadingForm: ({ highlightId }: { highlightId?: string | null }) => <div data-testid="well-form">{highlightId}</div> }));
 vi.mock('../components/locators/LocatorSection', () => ({ LocatorReadingForm: ({ highlightId }: { highlightId?: string | null }) => <div data-testid="locator-form">{highlightId}</div> }));
 vi.mock('../components/blending/BlendingSection', () => ({ BlendingForm: () => <div data-testid="blending-form" /> }));
 vi.mock('../components/product/ProductSection', () => ({ ProductForm: ({ highlightId }: { highlightId?: string | null }) => <div data-testid="product-form">{highlightId}</div> }));

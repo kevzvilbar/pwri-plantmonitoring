@@ -358,8 +358,8 @@ describe('downtimeExport', () => {
       {
         plantName: 'Mambaling',
         trainLabel: 'Train 1',
-        startAt: new Date('2026-12-14T07:00:00').toISOString(),
-        endAt: new Date('2026-12-14T09:00:00').toISOString(),
+        startAt: new Date('2026-12-14T07:00:00+08:00').toISOString(),
+        endAt: new Date('2026-12-14T09:00:00+08:00').toISOString(),
         durationHours: 2,
         eventType: 'Offline',
         reasonCategory: 'Offline',
@@ -370,7 +370,7 @@ describe('downtimeExport', () => {
       {
         plantName: 'Mambaling',
         trainLabel: 'Train 1',
-        startAt: new Date('2026-12-14T06:00:00').toISOString(),
+        startAt: new Date('2026-12-14T06:00:00+08:00').toISOString(),
         endAt: null,
         durationHours: 1,
         eventType: 'Orange Flag (Missing Hr)',

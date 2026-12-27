@@ -1,3 +1,4 @@
+import { plantTimestamp } from '../lib/plantTimestamp';
 import { HourlyProgress, useHourProgress } from './HourlyProgress';
 import { useRoundDraft } from './hooks/useRoundDraft';
 import { isShiftField, resolveBoosters } from './roundSchedule';
@@ -550,7 +551,7 @@ function TrainRound({ onFinish, draftStarted, plantId, trainId, dt, setDt, setTr
               {!recovery.available && <>
               {previous && (
                 <p className="text-xs text-muted-foreground">
-                  Latest RO entry · {format(new Date(previous.reading_datetime), 'd MMM, HH:mm')}
+                  Latest RO entry · {plantTimestamp(new Date(previous.reading_datetime))} PHT
                   {isSameHour(new Date(previous.reading_datetime), new Date(dt)) && ' · Check the log before adding another reading.'}
                 </p>
               )}
@@ -573,7 +574,7 @@ function TrainRound({ onFinish, draftStarted, plantId, trainId, dt, setDt, setTr
                   siblingTrains={siblingTrains ?? []}
                   form={form}
                   data={{ ...data, prevPowerMeter: period?.previous ?? null }}
-                  qualityTime={!hourlyQuality && quality.data ? format(new Date(quality.data.reading_datetime), 'HH:mm') : undefined}
+                  qualityTime={!hourlyQuality && quality.data ? plantTimestamp(new Date(quality.data.reading_datetime)).slice(11) + ' PHT' : undefined}
                   powerRecorded={!hourlyPower && !!period?.recorded}
                   powerMinutes={period ? Math.round(period.minutes) : null}
                   showQuality={!onFinish || hourlyQuality || expandOptional === 'quality' ||
